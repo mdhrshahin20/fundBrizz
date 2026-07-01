@@ -22,27 +22,25 @@ class SuperAdminSeeder extends Seeder
 
         // Never seed a well-known-password admin into a production database.
         if (app()->isProduction() && $password === self::INSECURE_DEFAULT_PASSWORD) {
-            $this->command?->warn(
-                'SuperAdminSeeder skipped: set SUPER_ADMIN_PASSWORD (and email) before seeding in production.'
-            );
-
             return;
         }
 
         $user = User::firstOrNew(['email' => $email]);
-        $user->name = (string) config('superadmin.name');
 
-        // Only (re)set the password when creating the user, so re-seeding never
+        // forceFill bypasses the model's fillable guard (is_super_admin is not
+        // mass-assignable) and the typed-property checks.
+        $attributes = [
+            'name' => (string) config('superadmin.name'),
+            'is_super_admin' => true,
+        ];
+
+        // Only set the password when creating the user, so re-seeding never
         // clobbers a password the admin has since changed.
         if (! $user->exists) {
-            $user->password = Hash::make($password);
-            $user->email_verified_at = now();
+            $attributes['password'] = Hash::make($password);
+            $attributes['email_verified_at'] = now();
         }
 
-        // is_super_admin is not mass-assignable — set it directly.
-        $user->is_super_admin = true;
-        $user->save();
-
-        $this->command?->info("Super-admin ready: {$email}");
+        $user->forceFill($attributes)->save();
     }
 }

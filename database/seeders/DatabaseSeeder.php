@@ -2,12 +2,13 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    // NOTE: WithoutModelEvents must NOT be used here — stancl/tenancy generates
+    // a tenant's UUID via the Eloquent `creating` model event, which that trait
+    // would mute (resulting in a NULL tenants.id).
 
     /**
      * Seed the application's database.
@@ -19,6 +20,9 @@ class DatabaseSeeder extends Seeder
             PlanSeeder::class,
             // Platform super-admin (operator of /admin).
             SuperAdminSeeder::class,
+            // Demo workspaces (skipped in production). Each provisions its own
+            // isolated database, roles, an owner and members.
+            TenantSeeder::class,
         ]);
     }
 }
