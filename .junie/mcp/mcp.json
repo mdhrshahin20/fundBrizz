@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "/opt/homebrew/Cellar/php/8.4.3/bin/php",
+            "args": [
+                "/Applications/MAMP/htdocs/multitent-boilerplate/multitent-boilerplate/artisan",
+                "boost:mcp"
+            ]
+        }
+    }
+}
