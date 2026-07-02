@@ -1,10 +1,11 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { LogIn, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     destroy,
     loginAs,
+    show,
     suspend,
     unsuspend,
 } from '@/routes/admin/tenants';
@@ -13,7 +14,9 @@ type Tenant = {
     id: string;
     name: string;
     hostname: string | null;
+    url: string | null;
     owner_email: string | null;
+    plan: string | null;
     subscribed: boolean;
     on_trial: boolean;
     suspended: boolean;
@@ -62,6 +65,7 @@ export default function AdminTenants({ tenants }: Props) {
                                 <th className="px-4 py-3 font-medium">
                                     Workspace
                                 </th>
+                                <th className="px-4 py-3 font-medium">Plan</th>
                                 <th className="px-4 py-3 font-medium">Status</th>
                                 <th className="px-4 py-3 font-medium">Created</th>
                                 <th className="px-4 py-3 text-right font-medium">
@@ -73,13 +77,30 @@ export default function AdminTenants({ tenants }: Props) {
                             {tenants.map((tenant) => (
                                 <tr key={tenant.id}>
                                     <td className="px-4 py-3">
-                                        <div className="font-medium">
+                                        <Link
+                                            href={show(tenant.id)}
+                                            className="font-medium hover:underline"
+                                        >
                                             {tenant.name}
-                                        </div>
+                                        </Link>
                                         <div className="text-xs text-muted-foreground">
-                                            {tenant.hostname} ·{' '}
-                                            {tenant.owner_email}
+                                            {tenant.url ? (
+                                                <a
+                                                    href={tenant.url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="hover:underline"
+                                                >
+                                                    {tenant.hostname}
+                                                </a>
+                                            ) : (
+                                                tenant.hostname
+                                            )}{' '}
+                                            · {tenant.owner_email}
                                         </div>
+                                    </td>
+                                    <td className="px-4 py-3 text-muted-foreground">
+                                        {tenant.plan ?? '—'}
                                     </td>
                                     <td className="px-4 py-3">{status(tenant)}</td>
                                     <td className="px-4 py-3 text-muted-foreground">
@@ -123,7 +144,7 @@ export default function AdminTenants({ tenants }: Props) {
                             {tenants.length === 0 && (
                                 <tr>
                                     <td
-                                        colSpan={4}
+                                        colSpan={5}
                                         className="px-4 py-8 text-center text-muted-foreground"
                                     >
                                         No workspaces yet.

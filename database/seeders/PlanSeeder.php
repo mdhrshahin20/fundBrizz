@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Plan;
+use App\Support\PlanFeatures;
+use App\Support\RolesAndPermissions;
 use Illuminate\Database\Seeder;
 
 /**
@@ -26,7 +28,26 @@ class PlanSeeder extends Seeder
                 'interval' => 'month',
                 'stripe_price_id' => config('plans.stripe_prices.starter'),
                 'trial_days' => 14,
-                'features' => ['Up to 3 members', '1 GB storage', 'Email support'],
+                'features' => ['Up to 3 members', 'Up to 5 campaigns', 'Email support'],
+                'entitlements' => [
+                    'flags' => [
+                        PlanFeatures::API_ACCESS => false,
+                        PlanFeatures::CUSTOM_DOMAIN => false,
+                        PlanFeatures::ADVANCED_ROLES => false,
+                        PlanFeatures::AUDIT_LOG => false,
+                        PlanFeatures::PRIORITY_SUPPORT => false,
+                    ],
+                    'limits' => [
+                        PlanFeatures::LIMIT_MEMBERS => 3,
+                        PlanFeatures::LIMIT_CAMPAIGNS => 5,
+                    ],
+                    'permissions' => [
+                        RolesAndPermissions::MEMBERS_INVITE,
+                        RolesAndPermissions::MEMBERS_UPDATE,
+                        RolesAndPermissions::MEMBERS_DELETE,
+                        RolesAndPermissions::BILLING_MANAGE,
+                    ],
+                ],
                 'sort_order' => 1,
             ],
             [
@@ -37,7 +58,26 @@ class PlanSeeder extends Seeder
                 'interval' => 'month',
                 'stripe_price_id' => config('plans.stripe_prices.pro'),
                 'trial_days' => 14,
-                'features' => ['Up to 25 members', '50 GB storage', 'Priority support', 'Advanced roles'],
+                'features' => ['Up to 25 members', 'Up to 50 campaigns', 'Priority support', 'Advanced roles'],
+                'entitlements' => [
+                    'flags' => [
+                        PlanFeatures::API_ACCESS => true,
+                        PlanFeatures::CUSTOM_DOMAIN => false,
+                        PlanFeatures::ADVANCED_ROLES => true,
+                        PlanFeatures::AUDIT_LOG => false,
+                        PlanFeatures::PRIORITY_SUPPORT => true,
+                    ],
+                    'limits' => [
+                        PlanFeatures::LIMIT_MEMBERS => 25,
+                        PlanFeatures::LIMIT_CAMPAIGNS => 50,
+                    ],
+                    'permissions' => [
+                        RolesAndPermissions::MEMBERS_INVITE,
+                        RolesAndPermissions::MEMBERS_UPDATE,
+                        RolesAndPermissions::MEMBERS_DELETE,
+                        RolesAndPermissions::BILLING_MANAGE,
+                    ],
+                ],
                 'sort_order' => 2,
             ],
             [
@@ -48,7 +88,26 @@ class PlanSeeder extends Seeder
                 'interval' => 'month',
                 'stripe_price_id' => config('plans.stripe_prices.business'),
                 'trial_days' => 14,
-                'features' => ['Unlimited members', '500 GB storage', 'Dedicated support', 'SSO & audit logs'],
+                'features' => ['Unlimited members', 'Unlimited campaigns', 'Dedicated support', 'SSO & audit logs'],
+                'entitlements' => [
+                    'flags' => [
+                        PlanFeatures::API_ACCESS => true,
+                        PlanFeatures::CUSTOM_DOMAIN => true,
+                        PlanFeatures::ADVANCED_ROLES => true,
+                        PlanFeatures::AUDIT_LOG => true,
+                        PlanFeatures::PRIORITY_SUPPORT => true,
+                    ],
+                    'limits' => [
+                        PlanFeatures::LIMIT_MEMBERS => null,
+                        PlanFeatures::LIMIT_CAMPAIGNS => null,
+                    ],
+                    'permissions' => [
+                        RolesAndPermissions::MEMBERS_INVITE,
+                        RolesAndPermissions::MEMBERS_UPDATE,
+                        RolesAndPermissions::MEMBERS_DELETE,
+                        RolesAndPermissions::BILLING_MANAGE,
+                    ],
+                ],
                 'sort_order' => 3,
             ],
         ];

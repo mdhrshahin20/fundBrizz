@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Canonical catalogue of everything a plan can control (its "entitlements"):
+ *
+ *  - FLAGS       : boolean feature toggles a tenant either has or doesn't.
+ *  - LIMITS      : numeric caps (null value on a plan == unlimited).
+ *  - gated perms : the subset of tenant permissions (see RolesAndPermissions)
+ *                  that a plan can switch on/off. A gated permission is granted
+ *                  only when BOTH the user's role has it AND the plan unlocks it.
+ *
+ * This is the single source of truth for the plan editor (super-admin), the
+ * entitlements enforcement on the Plan/Tenant models, and the tenant frontend.
+ * Extend these lists as the product grows.
+ */
+final class PlanFeatures
+{
+    // Feature flag keys.
+    public const API_ACCESS = 'api_access';
+
+    public const CUSTOM_DOMAIN = 'custom_domain';
+
+    public const ADVANCED_ROLES = 'advanced_roles';
+
+    public const AUDIT_LOG = 'audit_log';
+
+    public const PRIORITY_SUPPORT = 'priority_support';
+
+    // Usage limit keys.
+    public const LIMIT_MEMBERS = 'members';
+
+    public const LIMIT_CAMPAIGNS = 'campaigns';
+
+    /**
+     * Every feature flag with a human label, keyed by flag key.
+     *
+     * @return array<string, string>
+     */
+    public static function flags(): array
+    {
+        return [
+            self::API_ACCESS => 'API access',
+            self::CUSTOM_DOMAIN => 'Custom domain',
+            self::ADVANCED_ROLES => 'Advanced roles',
+            self::AUDIT_LOG => 'Audit log',
+            self::PRIORITY_SUPPORT => 'Priority support',
+        ];
+    }
+
+    /**
+     * Every usage limit with a human label, keyed by limit key.
+     *
+     * @return array<string, string>
+     */
+    public static function limits(): array
+    {
+        return [
+            self::LIMIT_MEMBERS => 'Members',
+            self::LIMIT_CAMPAIGNS => 'Campaigns',
+        ];
+    }
+
+    /**
+     * Tenant permissions that a plan is allowed to gate. Permissions NOT in this
+     * list are always available (role-permitting) regardless of plan.
+     *
+     * @return array<int, string>
+     */
+    public static function gatedPermissions(): array
+    {
+        return [
+            RolesAndPermissions::MEMBERS_INVITE,
+            RolesAndPermissions::MEMBERS_UPDATE,
+            RolesAndPermissions::MEMBERS_DELETE,
+            RolesAndPermissions::BILLING_MANAGE,
+        ];
+    }
+
+    /**
+     * Whether the given permission is subject to plan gating.
+     */
+    public static function isGatedPermission(string $permission): bool
+    {
+        return in_array($permission, self::gatedPermissions(), true);
+    }
+
+    /**
+     * The entitlements a tenant falls back to when it has no plan assigned yet
+     * (e.g. during the trial before checkout). Deliberately generous so trials
+     * feel complete; tighten to taste.
+     *
+     * @return array{flags: array<string, bool>, limits: array<string, int|null>, permissions: array<int, string>}
+     */
+    public static function defaults(): array
+    {
+        return [
+            'flags' => array_fill_keys(array_keys(self::flags()), false),
+            'limits' => array_fill_keys(array_keys(self::limits()), null),
+            'permissions' => self::gatedPermissions(),
+        ];
+    }
+}

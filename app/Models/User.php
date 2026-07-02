@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\PlanFeatures;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,6 +14,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Permission\Contracts\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -67,9 +69,11 @@ class User extends Authenticatable implements PasskeyUser
 
     /**
      * Guard spatie's permission resolution so gate checks on the central domain
-     * (where the permission tables don't exist) never hit the database.
+     * (where the permission tables don't exist) never hit the database, and
+     * enforce plan-wise gating: a gateable permission requires BOTH the user's
+     * role to grant it AND the tenant's plan to unlock it.
      *
-     * @param  \Spatie\Permission\Contracts\Permission|string|int  $permission
+     * @param  Permission|string|int  $permission
      * @param  string|null  $guardName
      */
     public function checkPermissionTo($permission, $guardName = null): bool
@@ -78,6 +82,16 @@ class User extends Authenticatable implements PasskeyUser
             return false;
         }
 
-        return $this->spatieCheckPermissionTo($permission, $guardName);
+        if (! $this->spatieCheckPermissionTo($permission, $guardName)) {
+            return false;
+        }
+
+        // Plan gating only applies to string permission names that the platform
+        // has marked as gateable (see PlanFeatures). Everything else passes.
+        if (is_string($permission) && PlanFeatures::isGatedPermission($permission)) {
+            return in_array($permission, tenant()->planPermissions(), true);
+        }
+
+        return true;
     }
 }

@@ -45,6 +45,20 @@ class AdminPanelTest extends TestCase
             ->assertOk();
     }
 
+    public function test_a_super_admin_is_redirected_from_the_central_dashboard_to_the_admin_panel(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->get('/dashboard')
+            ->assertRedirect('/admin');
+    }
+
+    public function test_a_regular_central_user_still_sees_the_central_dashboard(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/dashboard')
+            ->assertOk();
+    }
+
     public function test_a_super_admin_can_suspend_and_reactivate_a_tenant(): void
     {
         $admin = $this->superAdmin();

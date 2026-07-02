@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\PlanFeatures;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Laravel\Cashier\Billable;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
@@ -17,10 +19,13 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string $id
  * @property string $name
  * @property string|null $plan_id
- * @property \Illuminate\Support\Carbon|null $trial_ends_at
- * @property \Illuminate\Support\Carbon|null $suspended_at
+ * @property Carbon|null $trial_ends_at
+ * @property Carbon|null $suspended_at
  * @property string|null $owner_name
  * @property string|null $owner_email
+ * @property string|null $stripe_connect_id
+ * @property bool $stripe_connect_charges_enabled
+ * @property bool $stripe_connect_details_submitted
  */
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
@@ -64,6 +69,10 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'stripe_id',
             'pm_type',
             'pm_last_four',
+            // Stripe Connect columns (per-tenant donation payouts):
+            'stripe_connect_id',
+            'stripe_connect_charges_enabled',
+            'stripe_connect_details_submitted',
         ];
     }
 
@@ -75,7 +84,18 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'trial_ends_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'stripe_connect_charges_enabled' => 'boolean',
+            'stripe_connect_details_submitted' => 'boolean',
         ];
+    }
+
+    /**
+     * Whether this tenant has a fully onboarded Stripe Connect account that can
+     * accept charges — the precondition for routing donations to its own payouts.
+     */
+    public function connectReady(): bool
+    {
+        return filled($this->stripe_connect_id) && $this->stripe_connect_charges_enabled;
     }
 
     /**
@@ -94,6 +114,66 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /**
+     * Whether the tenant's current plan unlocks the given feature flag. Falls
+     * back to the platform defaults when the tenant has no plan yet (trial).
+     */
+    public function planAllows(string $flag): bool
+    {
+        $plan = $this->plan;
+
+        if ($plan) {
+            return $plan->allowsFeature($flag);
+        }
+
+        return (bool) (PlanFeatures::defaults()['flags'][$flag] ?? false);
+    }
+
+    /**
+     * The numeric cap for the given limit key on the tenant's plan, or null for
+     * unlimited (also null when no plan / default is unlimited).
+     */
+    public function planLimit(string $key): ?int
+    {
+        $plan = $this->plan;
+
+        if ($plan) {
+            return $plan->limit($key);
+        }
+
+        $default = PlanFeatures::defaults()['limits'][$key] ?? null;
+
+        return $default === null ? null : (int) $default;
+    }
+
+    /**
+     * Whether adding one more of the given resource stays within the plan limit.
+     * Unlimited (null) always passes.
+     */
+    public function withinLimit(string $key, int $current): bool
+    {
+        $limit = $this->planLimit($key);
+
+        return $limit === null || $current < $limit;
+    }
+
+    /**
+     * The tenant permissions unlocked by the current plan (used to gate spatie
+     * permission checks). Falls back to the platform defaults during trials.
+     *
+     * @return array<int, string>
+     */
+    public function planPermissions(): array
+    {
+        $plan = $this->plan;
+
+        if ($plan) {
+            return $plan->gatedPermissions();
+        }
+
+        return PlanFeatures::defaults()['permissions'];
     }
 
     /**

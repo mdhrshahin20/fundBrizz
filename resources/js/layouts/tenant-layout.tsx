@@ -1,36 +1,29 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import { CreditCard, LayoutGrid, LogOut, Users } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { dashboard, logout } from '@/routes';
-import { show as billingShow } from '@/routes/tenant/billing';
-import { index as membersIndex } from '@/routes/tenant/members';
+import { AppContent } from '@/components/app-content';
+import { AppShell } from '@/components/app-shell';
+import { TenantSidebar } from '@/components/tenant-sidebar';
+import { Separator } from '@/components/ui/separator';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 type TenantSharedProps = {
     tenant: { id: string; name: string; hostname: string } | null;
-    auth: {
-        user: { name: string; email: string } | null;
-        role: string | null;
-        permissions: string[];
-    };
     flash: { status: string | null };
 };
 
 /**
- * App shell for the tenant-facing product (served on tenant subdomains).
- * All navigation uses tenant route helpers, which Wayfinder emits as relative
- * URLs so they stay on the current subdomain. The sidebar grows in later phases
- * (members, billing, settings).
+ * App shell for the tenant-facing product (served on tenant subdomains). Uses the
+ * collapsible sidebar with tenant navigation (see TenantSidebar). Flash messages
+ * surface as toasts. All nav uses relative route helpers so links stay on the
+ * current subdomain.
  */
 export default function TenantLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const { tenant, auth, flash } = usePage<TenantSharedProps>().props;
-    const canViewMembers = auth.permissions.includes('members.view');
-    const canViewBilling = auth.permissions.includes('billing.view');
+    const { tenant, flash } = usePage<TenantSharedProps>().props;
 
     useEffect(() => {
         if (flash.status) {
@@ -39,69 +32,22 @@ export default function TenantLayout({
     }, [flash.status]);
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <header className="border-b border-border">
-                <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-                    <Link
-                        href={dashboard()}
-                        className="flex items-center gap-2 font-semibold"
-                    >
-                        <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                            {tenant?.name?.charAt(0).toUpperCase() ?? 'W'}
-                        </span>
+        <AppShell variant="sidebar">
+            <TenantSidebar />
+            <AppContent variant="sidebar" className="overflow-x-hidden">
+                <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border/60 px-4 md:px-6">
+                    <SidebarTrigger className="-ml-1" />
+                    <Separator
+                        orientation="vertical"
+                        className="mr-1 data-[orientation=vertical]:h-5"
+                    />
+                    <span className="text-sm font-medium">
                         {tenant?.name ?? 'Workspace'}
-                    </Link>
+                    </span>
+                </header>
 
-                    <nav className="ml-4 flex items-center gap-1 text-sm">
-                        <Link
-                            href={dashboard()}
-                            className="flex items-center gap-2 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                            <LayoutGrid className="size-4" />
-                            Dashboard
-                        </Link>
-                        {canViewMembers && (
-                            <Link
-                                href={membersIndex()}
-                                className="flex items-center gap-2 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                                <Users className="size-4" />
-                                Members
-                            </Link>
-                        )}
-                        {canViewBilling && (
-                            <Link
-                                href={billingShow()}
-                                className="flex items-center gap-2 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                                <CreditCard className="size-4" />
-                                Billing
-                            </Link>
-                        )}
-                    </nav>
-
-                    <div className="ml-auto flex items-center gap-3">
-                        <div className="hidden text-right sm:block">
-                            <div className="text-sm font-medium">
-                                {auth.user?.name}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                                {auth.user?.email}
-                            </div>
-                        </div>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Log out"
-                            onClick={() => router.post(logout().url)}
-                        >
-                            <LogOut className="size-4" />
-                        </Button>
-                    </div>
-                </div>
-            </header>
-
-            <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-        </div>
+                <div className="flex-1 p-4 md:p-6">{children}</div>
+            </AppContent>
+        </AppShell>
     );
 }

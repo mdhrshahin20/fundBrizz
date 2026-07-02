@@ -71,9 +71,18 @@ return [
     | connection that should be used to manage these sessions. This should
     | correspond to a connection in your database configuration options.
     |
+    | Multi-tenancy note: this app switches the *default* database connection to
+    | the current tenant per-request. If sessions used the default connection
+    | they would be read/written against whichever DB happens to be active when
+    | StartSession runs — which differs between tenant routes and Fortify auth
+    | routes, producing an infinite login redirect loop. We therefore pin
+    | sessions to the central connection (DB_CONNECTION) so they are always
+    | stored centrally. Per-subdomain isolation is still guaranteed by the
+    | host-scoped session cookie (SESSION_DOMAIN=null).
+    |
     */
 
-    'connection' => env('SESSION_CONNECTION'),
+    'connection' => env('SESSION_CONNECTION', env('DB_CONNECTION', 'sqlite')),
 
     /*
     |--------------------------------------------------------------------------

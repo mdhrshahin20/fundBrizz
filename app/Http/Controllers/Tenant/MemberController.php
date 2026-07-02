@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PlanFeatures;
 use App\Support\RolesAndPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,11 @@ class MemberController extends Controller
                 'update' => $request->user()->can(RolesAndPermissions::MEMBERS_UPDATE),
                 'delete' => $request->user()->can(RolesAndPermissions::MEMBERS_DELETE),
             ],
+            // Plan member cap: [used, limit]. limit === null means unlimited.
+            'usage' => [
+                'members' => User::count(),
+                'members_limit' => tenant()->planLimit(PlanFeatures::LIMIT_MEMBERS),
+            ],
         ]);
     }
 
@@ -50,6 +56,13 @@ class MemberController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Enforce the plan's member cap (null == unlimited).
+        if (! tenant()->withinLimit(PlanFeatures::LIMIT_MEMBERS, User::count())) {
+            throw ValidationException::withMessages([
+                'email' => 'Your plan has reached its member limit. Upgrade to invite more people.',
+            ]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],

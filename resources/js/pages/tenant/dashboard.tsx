@@ -1,13 +1,13 @@
 import { Head } from '@inertiajs/react';
-import { CheckCircle2, FolderKanban, ListTodo, Users } from 'lucide-react';
+import { HeartHandshake, Megaphone, Target, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
-type Project = {
+type Campaign = {
     id: number;
-    name: string;
+    title: string;
     status: string;
-    total_tasks: number;
-    completed_tasks: number;
+    goal_amount: number;
+    raised: number;
 };
 
 type Props = {
@@ -18,32 +18,38 @@ type Props = {
         trial_ends_at: string | null;
     };
     stats: {
-        members: number;
-        projects: number;
-        open_tasks: number;
-        completed_tasks: number;
+        campaigns: number;
+        active_campaigns: number;
+        donors: number;
+        total_raised: number;
+        donations: number;
     };
-    recentProjects: Project[];
+    recentCampaigns: Campaign[];
 };
+
+/** Format an amount in minor units (cents) as USD. */
+function money(cents: number): string {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0,
+    }).format(cents / 100);
+}
 
 export default function TenantDashboard({
     workspace,
     stats,
-    recentProjects,
+    recentCampaigns,
 }: Props) {
     const trialEnds = workspace.trial_ends_at
         ? new Date(workspace.trial_ends_at).toLocaleDateString()
         : null;
 
     const cards = [
-        { label: 'Projects', value: stats.projects, icon: FolderKanban },
-        { label: 'Open tasks', value: stats.open_tasks, icon: ListTodo },
-        {
-            label: 'Completed tasks',
-            value: stats.completed_tasks,
-            icon: CheckCircle2,
-        },
-        { label: 'Members', value: stats.members, icon: Users },
+        { label: 'Total raised', value: money(stats.total_raised), icon: Target },
+        { label: 'Donations', value: stats.donations, icon: HeartHandshake },
+        { label: 'Active campaigns', value: stats.active_campaigns, icon: Megaphone },
+        { label: 'Donors', value: stats.donors, icon: Users },
     ];
 
     return (
@@ -56,7 +62,7 @@ export default function TenantDashboard({
                         Welcome to {workspace.name}
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Your isolated workspace at {workspace.hostname}
+                        Your fundraising workspace at {workspace.hostname}
                     </p>
                 </div>
 
@@ -66,17 +72,21 @@ export default function TenantDashboard({
                     </div>
                 )}
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     {cards.map((card) => (
                         <div
                             key={card.label}
-                            className="rounded-xl border border-border p-5"
+                            className="rounded-2xl border border-border bg-card p-5 shadow-sm"
                         >
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <card.icon className="size-4" />
-                                <span className="text-sm">{card.label}</span>
+                            <div className="flex items-center gap-3">
+                                <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                                    <card.icon className="size-4" />
+                                </div>
+                                <span className="text-sm text-muted-foreground">
+                                    {card.label}
+                                </span>
                             </div>
-                            <div className="mt-2 text-3xl font-semibold">
+                            <div className="mt-3 text-3xl font-semibold tracking-tight">
                                 {card.value}
                             </div>
                         </div>
@@ -84,13 +94,13 @@ export default function TenantDashboard({
                 </div>
 
                 <div>
-                    <h2 className="mb-3 font-medium">Recent projects</h2>
+                    <h2 className="mb-3 font-medium">Recent campaigns</h2>
                     <div className="overflow-hidden rounded-xl border border-border">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">
-                                        Project
+                                        Campaign
                                     </th>
                                     <th className="px-4 py-3 font-medium">
                                         Status
@@ -101,31 +111,34 @@ export default function TenantDashboard({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
-                                {recentProjects.map((project) => {
+                                {recentCampaigns.map((campaign) => {
                                     const pct =
-                                        project.total_tasks > 0
-                                            ? Math.round(
-                                                  (project.completed_tasks /
-                                                      project.total_tasks) *
-                                                      100,
+                                        campaign.goal_amount > 0
+                                            ? Math.min(
+                                                  100,
+                                                  Math.round(
+                                                      (campaign.raised /
+                                                          campaign.goal_amount) *
+                                                          100,
+                                                  ),
                                               )
                                             : 0;
 
                                     return (
-                                        <tr key={project.id}>
+                                        <tr key={campaign.id}>
                                             <td className="px-4 py-3 font-medium">
-                                                {project.name}
+                                                {campaign.title}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <Badge
                                                     variant={
-                                                        project.status ===
+                                                        campaign.status ===
                                                         'active'
                                                             ? 'default'
                                                             : 'secondary'
                                                     }
                                                 >
-                                                    {project.status}
+                                                    {campaign.status}
                                                 </Badge>
                                             </td>
                                             <td className="px-4 py-3">
@@ -139,21 +152,21 @@ export default function TenantDashboard({
                                                         />
                                                     </div>
                                                     <span className="text-xs text-muted-foreground">
-                                                        {project.completed_tasks}/
-                                                        {project.total_tasks}
+                                                        {money(campaign.raised)}{' '}
+                                                        / {money(campaign.goal_amount)}
                                                     </span>
                                                 </div>
                                             </td>
                                         </tr>
                                     );
                                 })}
-                                {recentProjects.length === 0 && (
+                                {recentCampaigns.length === 0 && (
                                     <tr>
                                         <td
                                             colSpan={3}
                                             className="px-4 py-8 text-center text-muted-foreground"
                                         >
-                                            No projects yet.
+                                            No campaigns yet.
                                         </td>
                                     </tr>
                                 )}
@@ -166,4 +179,3 @@ export default function TenantDashboard({
     );
 }
 
-TenantDashboard.layout = {};

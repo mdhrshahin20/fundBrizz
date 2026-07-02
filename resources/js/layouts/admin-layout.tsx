@@ -1,26 +1,26 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import { Building2, LayoutGrid, LogOut, ShieldCheck } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { home, logout } from '@/routes';
-import { dashboard } from '@/routes/admin';
-import { index as tenantsIndex } from '@/routes/admin/tenants';
+import { AdminSidebar } from '@/components/admin-sidebar';
+import { AppContent } from '@/components/app-content';
+import { AppShell } from '@/components/app-shell';
+import { Separator } from '@/components/ui/separator';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 type AdminSharedProps = {
-    auth: { user: { name: string; email: string } | null };
     flash: { status: string | null };
 };
 
 /**
- * Shell for the platform super-admin panel (central domain, /admin).
+ * Shell for the platform super-admin panel (central domain, /admin). Uses the
+ * collapsible sidebar with platform navigation (see AdminSidebar).
  */
 export default function AdminLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const { auth, flash } = usePage<AdminSharedProps>().props;
+    const { flash } = usePage<AdminSharedProps>().props;
 
     useEffect(() => {
         if (flash.status) {
@@ -29,57 +29,20 @@ export default function AdminLayout({
     }, [flash.status]);
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <header className="border-b border-border">
-                <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-                    <Link
-                        href={dashboard()}
-                        className="flex items-center gap-2 font-semibold"
-                    >
-                        <ShieldCheck className="size-5 text-primary" />
-                        Platform Admin
-                    </Link>
+        <AppShell variant="sidebar">
+            <AdminSidebar />
+            <AppContent variant="sidebar" className="overflow-x-hidden">
+                <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border/60 px-4 md:px-6">
+                    <SidebarTrigger className="-ml-1" />
+                    <Separator
+                        orientation="vertical"
+                        className="mr-1 data-[orientation=vertical]:h-5"
+                    />
+                    <span className="text-sm font-medium">Platform Admin</span>
+                </header>
 
-                    <nav className="ml-4 flex items-center gap-1 text-sm">
-                        <Link
-                            href={dashboard()}
-                            className="flex items-center gap-2 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                            <LayoutGrid className="size-4" />
-                            Dashboard
-                        </Link>
-                        <Link
-                            href={tenantsIndex()}
-                            className="flex items-center gap-2 rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                            <Building2 className="size-4" />
-                            Tenants
-                        </Link>
-                    </nav>
-
-                    <div className="ml-auto flex items-center gap-3">
-                        <Link
-                            href={home()}
-                            className="text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            Exit admin
-                        </Link>
-                        <span className="text-sm font-medium">
-                            {auth.user?.name}
-                        </span>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Log out"
-                            onClick={() => router.post(logout().url)}
-                        >
-                            <LogOut className="size-4" />
-                        </Button>
-                    </div>
-                </div>
-            </header>
-
-            <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-        </div>
+                <div className="flex-1 p-4 md:p-6">{children}</div>
+            </AppContent>
+        </AppShell>
     );
 }

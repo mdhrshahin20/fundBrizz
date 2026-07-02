@@ -25,12 +25,23 @@ type Props = {
         update: boolean;
         delete: boolean;
     };
+    usage: {
+        members: number;
+        members_limit: number | null;
+    };
 };
 
 const selectClass =
     'h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
-export default function Members({ members, assignableRoles, can }: Props) {
+export default function Members({
+    members,
+    assignableRoles,
+    can,
+    usage,
+}: Props) {
+    const atLimit =
+        usage.members_limit !== null && usage.members >= usage.members_limit;
     const changeRole = (member: Member, role: string) => {
         if (role === member.role) {
             return;
@@ -52,7 +63,16 @@ export default function Members({ members, assignableRoles, can }: Props) {
                 <div>
                     <h1 className="text-2xl font-semibold">Members</h1>
                     <p className="text-sm text-muted-foreground">
-                        Invite teammates and manage their roles.
+                        Invite teammates and manage their roles.{' '}
+                        <span className={atLimit ? 'text-destructive' : ''}>
+                            {usage.members}
+                            {usage.members_limit !== null
+                                ? ` / ${usage.members_limit}`
+                                : ''}{' '}
+                            {usage.members_limit !== null && atLimit
+                                ? '— plan limit reached'
+                                : 'members'}
+                        </span>
                     </p>
                 </div>
 
@@ -207,4 +227,3 @@ export default function Members({ members, assignableRoles, can }: Props) {
     );
 }
 
-Members.layout = {};

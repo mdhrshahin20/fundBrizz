@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PlanFeatures;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -50,11 +51,20 @@ class HandleInertiaRequests extends Middleware
                     : [],
             ],
             // Present on tenant subdomains; null in the central context. Lets any
-            // tenant page / layout show the current workspace.
+            // tenant page / layout show the current workspace and gate features
+            // by the plan's entitlements (flags & limits).
             'tenant' => tenancy()->initialized ? [
                 'id' => tenant()->getTenantKey(),
                 'name' => tenant()->name,
                 'hostname' => tenant()->hostname(),
+                'entitlements' => [
+                    'flags' => collect(array_keys(PlanFeatures::flags()))
+                        ->mapWithKeys(fn (string $flag) => [$flag => tenant()->planAllows($flag)])
+                        ->all(),
+                    'limits' => collect(array_keys(PlanFeatures::limits()))
+                        ->mapWithKeys(fn (string $key) => [$key => tenant()->planLimit($key)])
+                        ->all(),
+                ],
             ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

@@ -2,15 +2,19 @@
 
 namespace App\Providers;
 
+use App\Listeners\CompleteDonationFromWebhook;
+use App\Listeners\SyncConnectedAccountFromWebhook;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
+use Laravel\Cashier\Events\WebhookReceived;
 use Stancl\Tenancy\Exceptions\NotASubdomainException;
 use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
 
@@ -43,6 +47,11 @@ class AppServiceProvider extends ServiceProvider
         Cashier::useCustomerModel(Tenant::class);
         Cashier::useSubscriptionModel(Subscription::class);
         Cashier::useSubscriptionItemModel(SubscriptionItem::class);
+
+        // Finalize public donations when Stripe confirms their Checkout session,
+        // and keep each tenant's Connect onboarding status in sync.
+        Event::listen(WebhookReceived::class, CompleteDonationFromWebhook::class);
+        Event::listen(WebhookReceived::class, SyncConnectedAccountFromWebhook::class);
     }
 
     /**

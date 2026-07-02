@@ -2,8 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\Project;
-use App\Models\Task;
+use App\Models\Campaign;
+use App\Models\Donation;
+use App\Models\Donor;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\RolesAndPermissions;
@@ -91,28 +92,32 @@ class TenantSeeder extends Seeder
                 $this->makeUser($name, $email, $role);
             }
 
-            $this->seedProjects();
+            $this->seedFundraising();
         });
     }
 
     /**
-     * Seed sample projects and tasks, assigned to the tenant's users. Runs inside
-     * the tenant database context (called from within Tenant::run).
+     * Seed sample campaigns, donors, and donations. Runs inside the tenant
+     * database context (called from within Tenant::run).
      */
-    private function seedProjects(): void
+    private function seedFundraising(): void
     {
         /** @var array<int, int> $userIds */
         $userIds = User::query()->pluck('id')->all();
 
-        Project::factory()
+        $donors = Donor::factory()->count(random_int(8, 15))->create();
+
+        Campaign::factory()
             ->count(random_int(3, 5))
             ->create(['created_by' => fn (): int => Arr::random($userIds)])
-            ->each(function (Project $project) use ($userIds): void {
-                Task::factory()
-                    ->count(random_int(4, 10))
+            ->each(function (Campaign $campaign) use ($donors): void {
+                Donation::factory()
+                    ->count(random_int(5, 20))
                     ->create([
-                        'project_id' => $project->id,
-                        'assigned_to' => fn (): ?int => random_int(1, 10) <= 7 ? Arr::random($userIds) : null,
+                        'campaign_id' => $campaign->id,
+                        'currency' => $campaign->currency,
+                        'donor_id' => fn (): ?int => random_int(1, 10) <= 8 ? $donors->random()->id : null,
+                        'is_anonymous' => fn (array $attributes): bool => $attributes['donor_id'] === null,
                     ]);
             });
     }

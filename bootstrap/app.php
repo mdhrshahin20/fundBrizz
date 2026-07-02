@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsurePlanAllowsFeature;
+use App\Http\Middleware\EnsureTenantIsNotSuspended;
+use App\Http\Middleware\EnsureTenantIsSubscribed;
+use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -22,7 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Identify the tenant from the subdomain on every web request. On the
         // central domain this is a no-op (see AppServiceProvider::configureTenancy).
         // TenancyServiceProvider raises this middleware's priority so it runs
-        // before StartSession — the session then lives in the tenant's database.
+        // before StartSession. Sessions themselves are pinned to the central
+        // connection (see config/session.php) so the DB the session lives in
+        // does not flip with tenancy; per-subdomain isolation comes from the
+        // host-scoped session cookie (SESSION_DOMAIN=null).
         $middleware->web(prepend: [
             InitializeTenancyBySubdomain::class,
         ]);
@@ -34,9 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
-            'tenant.subscribed' => \App\Http\Middleware\EnsureTenantIsSubscribed::class,
-            'tenant.active' => \App\Http\Middleware\EnsureTenantIsNotSuspended::class,
-            'super-admin' => \App\Http\Middleware\EnsureUserIsSuperAdmin::class,
+            'tenant.subscribed' => EnsureTenantIsSubscribed::class,
+            'tenant.active' => EnsureTenantIsNotSuspended::class,
+            'super-admin' => EnsureUserIsSuperAdmin::class,
+            'plan.feature' => EnsurePlanAllowsFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

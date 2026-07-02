@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Tenant;
 
-use App\Models\Project;
-use App\Models\Task;
+use App\Models\Campaign;
+use App\Models\Donation;
+use App\Models\Donor;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\RolesAndPermissions;
@@ -43,12 +44,25 @@ class TenantDashboardTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_the_dashboard_reports_tenant_scoped_project_and_task_counts(): void
+    public function test_the_dashboard_reports_tenant_scoped_fundraising_metrics(): void
     {
         $owner = $this->tenant->run(function () {
-            $project = Project::factory()->create();
-            Task::factory()->count(3)->create(['project_id' => $project->id, 'is_completed' => false]);
-            Task::factory()->completed()->create(['project_id' => $project->id]);
+            $donor = Donor::factory()->create();
+            $campaign = Campaign::factory()->active()->create(['goal_amount' => 100000]);
+
+            Donation::factory()->count(2)->create([
+                'campaign_id' => $campaign->id,
+                'donor_id' => $donor->id,
+                'amount' => 25000,
+                'status' => Donation::STATUS_COMPLETED,
+            ]);
+            // A pending donation should not count toward the raised total.
+            Donation::factory()->create([
+                'campaign_id' => $campaign->id,
+                'donor_id' => $donor->id,
+                'amount' => 99999,
+                'status' => Donation::STATUS_PENDING,
+            ]);
 
             $user = User::create([
                 'name' => 'Owner',
@@ -66,11 +80,13 @@ class TenantDashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('tenant/dashboard')
-                ->where('stats.projects', 1)
-                ->where('stats.open_tasks', 3)
-                ->where('stats.completed_tasks', 1)
+                ->where('stats.campaigns', 1)
+                ->where('stats.active_campaigns', 1)
+                ->where('stats.donors', 1)
+                ->where('stats.donations', 2)
+                ->where('stats.total_raised', 50000)
                 ->where('stats.members', 1)
-                ->has('recentProjects', 1)
+                ->has('recentCampaigns', 1)
             );
     }
 }

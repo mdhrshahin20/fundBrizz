@@ -171,4 +171,3 @@ export default function Billing({
     );
 }
 
-Billing.layout = {};

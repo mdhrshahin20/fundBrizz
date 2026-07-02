@@ -20,6 +20,12 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response|RedirectResponse
     {
         if (! tenancy()->initialized) {
+            // Platform operators belong in the super-admin panel, not the
+            // generic central dashboard.
+            if ($request->user()?->isSuperAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+
             return Inertia::render('dashboard');
         }
 
