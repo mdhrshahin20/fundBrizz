@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlatformRole;
+use App\Models\User;
 use App\Support\Audit;
 use App\Support\PlatformRoles;
 use Illuminate\Http\RedirectResponse;

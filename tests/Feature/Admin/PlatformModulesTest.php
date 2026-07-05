@@ -200,19 +200,85 @@ class PlatformModulesTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('admin/notifications')->has('notifications'));
 
         $this->actingAs($admin)->get('/admin/roles')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('admin/roles')->has('staff'));
+            ->assertInertia(fn (Assert $page) => $page->component('admin/roles')->has('roles'));
     }
 
-    public function test_a_platform_role_can_be_assigned(): void
+    public function test_the_staff_screen_lists_operators(): void
     {
         $admin = $this->superAdmin();
-        $staff = User::factory()->create();
+        $this->staff('finance');
 
-        $this->actingAs($admin)
-            ->put("/admin/roles/{$staff->id}/assign", ['role' => 'finance'])
+        $this->actingAs($admin)->get('/admin/staff')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/staff')
+                ->has('roles')
+                ->has('staff', 2));
+    }
+
+    public function test_a_new_operator_can_be_invited(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/staff', [
+                'name' => 'Casey Ops',
+                'email' => 'casey@example.com',
+                'role' => 'finance',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('new_staff_password');
+
+        $user = User::query()->firstWhere('email', 'casey@example.com');
+        $this->assertNotNull($user);
+        $this->assertSame('finance', $user->platformRole());
+        $this->assertFalse($user->isSuperAdmin());
+    }
+
+    public function test_inviting_with_a_full_access_role_grants_super_admin(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/staff', [
+                'name' => 'Owner Two',
+                'email' => 'owner2@example.com',
+                'role' => 'owner',
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue(User::query()->firstWhere('email', 'owner2@example.com')->isSuperAdmin());
+    }
+
+    public function test_an_operators_access_level_can_be_changed(): void
+    {
+        $staff = $this->staff('support');
+
+        $this->actingAs($this->superAdmin())
+            ->put("/admin/staff/{$staff->id}", ['role' => 'finance'])
             ->assertRedirect();
 
         $this->assertSame('finance', $staff->fresh()->platformRole());
+    }
+
+    public function test_revoking_an_operator_strips_platform_access(): void
+    {
+        $staff = $this->staff('finance');
+
+        $this->actingAs($this->superAdmin())
+            ->delete("/admin/staff/{$staff->id}")
+            ->assertRedirect();
+
+        $fresh = $staff->fresh();
+        $this->assertNull($fresh->getAttribute('platform_role'));
+        $this->assertFalse($fresh->isSuperAdmin());
+        $this->assertFalse($fresh->isPlatformStaff());
+    }
+
+    public function test_an_operator_cannot_revoke_their_own_access(): void
+    {
+        $admin = $this->superAdmin();
+
+        $this->actingAs($admin)
+            ->delete("/admin/staff/{$admin->id}")
+            ->assertForbidden();
+
+        $this->assertTrue($admin->fresh()->isSuperAdmin());
     }
 
     public function test_a_custom_role_can_be_created(): void
