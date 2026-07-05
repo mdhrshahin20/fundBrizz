@@ -49,6 +49,14 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => tenancy()->initialized && $request->user()
                     ? $request->user()->getAllPermissions()->pluck('name')->values()
                     : [],
+                // Platform-operator context (central only): which admin sections
+                // this staff member may access. Drives the admin sidebar.
+                'platform' => ! tenancy()->initialized && $request->user()?->isPlatformStaff()
+                    ? [
+                        'role' => $request->user()->platformRole(),
+                        'groups' => $request->user()->platformGroups(),
+                    ]
+                    : null,
             ],
             // Present on tenant subdomains; null in the central context. Lets any
             // tenant page / layout show the current workspace and gate features
@@ -69,6 +77,8 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+                // One-time secrets surfaced right after creation (never persisted).
+                'new_api_key' => fn () => $request->session()->get('new_api_key'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

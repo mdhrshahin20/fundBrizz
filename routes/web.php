@@ -1,12 +1,25 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\ApiKeyController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BillingGatewayController;
 use App\Http\Controllers\Admin\BillingOverviewController;
+use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\Admin\FeatureFlagController;
+use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SystemHealthController;
+use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Admin\WebhookController;
 use App\Http\Controllers\Central\WorkspaceRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,11 +36,30 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Paddle billing webhooks (central, no auth — verified by Cashier Paddle's
+// signature middleware). Registered manually so it doesn't collide with the
+// Stripe Cashier webhook route (see AppServiceProvider::register).
+Route::post('/paddle/webhook', Laravel\Paddle\Http\Controllers\WebhookController::class)
+    ->name('paddle.webhook');
+
 // Root + dashboard are shared entry points (see the controllers).
 Route::get('/', HomeController::class)->name('home');
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
+
+// Public marketing site (central domain). Static Inertia pages.
+Route::controller(MarketingController::class)->name('marketing.')->group(function () {
+    Route::get('/product', 'product')->name('product');
+    Route::get('/features', 'features')->name('features');
+    Route::get('/pricing', 'pricing')->name('pricing');
+    Route::get('/use-cases', 'useCases')->name('use-cases');
+    Route::get('/integrations', 'integrations')->name('integrations');
+    Route::get('/security', 'security')->name('security');
+    Route::get('/about', 'about')->name('about');
+    Route::get('/compare', 'comparison')->name('compare');
+    Route::get('/contact', 'contact')->name('contact');
+});
 
 // Workspace sign-up (central). Guests only.
 Route::middleware('guest')->group(function () {
@@ -35,28 +67,92 @@ Route::middleware('guest')->group(function () {
     Route::post('register', [WorkspaceRegistrationController::class, 'store'])->name('register.store');
 });
 
-// Platform super-admin panel (central users flagged is_super_admin).
-Route::middleware(['auth', 'super-admin'])->prefix('admin')->name('admin.')->group(function () {
+// Platform operator panel (central super-admins + assigned staff). Each section
+// is narrowed to the role's permission groups via `platform.can:<Group>`.
+Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(function () {
+    // The operator home is reachable by any platform staff (their landing page).
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
-    Route::get('/tenants/{tenant}', [TenantController::class, 'show'])->name('tenants.show');
-    Route::post('/tenants/{tenant}/suspend', [TenantController::class, 'suspend'])->name('tenants.suspend');
-    Route::post('/tenants/{tenant}/unsuspend', [TenantController::class, 'unsuspend'])->name('tenants.unsuspend');
-    Route::get('/tenants/{tenant}/login-as', [TenantController::class, 'loginAs'])->name('tenants.login-as');
-    Route::delete('/tenants/{tenant}', [TenantController::class, 'destroy'])->name('tenants.destroy');
+    Route::middleware('platform.can:Customers')->group(function () {
+        Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
+        Route::get('/tenants/{tenant}', [TenantController::class, 'show'])->name('tenants.show');
+        Route::post('/tenants/{tenant}/suspend', [TenantController::class, 'suspend'])->name('tenants.suspend');
+        Route::post('/tenants/{tenant}/unsuspend', [TenantController::class, 'unsuspend'])->name('tenants.unsuspend');
+        Route::post('/tenants/{tenant}/reset-trial', [TenantController::class, 'resetTrial'])->name('tenants.reset-trial');
+        Route::get('/tenants/{tenant}/login-as', [TenantController::class, 'loginAs'])->name('tenants.login-as');
+        Route::delete('/tenants/{tenant}', [TenantController::class, 'destroy'])->name('tenants.destroy');
+    });
 
     // Dynamic subscription plans (pricing + entitlements).
-    Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
-    Route::get('/plans/create', [PlanController::class, 'create'])->name('plans.create');
-    Route::post('/plans', [PlanController::class, 'store'])->name('plans.store');
-    Route::get('/plans/{plan}/edit', [PlanController::class, 'edit'])->name('plans.edit');
-    Route::put('/plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
-    Route::post('/plans/{plan}/toggle', [PlanController::class, 'toggle'])->name('plans.toggle');
-    Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
+    Route::middleware('platform.can:Plans')->group(function () {
+        Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
+        Route::get('/plans/create', [PlanController::class, 'create'])->name('plans.create');
+        Route::post('/plans', [PlanController::class, 'store'])->name('plans.store');
+        Route::get('/plans/{plan}/edit', [PlanController::class, 'edit'])->name('plans.edit');
+        Route::put('/plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
+        Route::post('/plans/{plan}/toggle', [PlanController::class, 'toggle'])->name('plans.toggle');
+        Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
+    });
 
-    // Read-only platform billing overview.
-    Route::get('/billing', [BillingOverviewController::class, 'index'])->name('billing.index');
+    // Read-only platform billing overview + gateway (Stripe/Paddle) setup.
+    Route::middleware('platform.can:Billing')->group(function () {
+        Route::get('/billing', [BillingOverviewController::class, 'index'])->name('billing.index');
+        Route::get('/billing-gateway', [BillingGatewayController::class, 'show'])->name('billing-gateway.show');
+        Route::put('/billing-gateway', [BillingGatewayController::class, 'update'])->name('billing-gateway.update');
+    });
+
+    // Invoices (platform billing ledger).
+    Route::get('/invoices', [InvoiceController::class, 'index'])
+        ->middleware('platform.can:Invoices')->name('invoices.index');
+
+    // Tax rules.
+    Route::middleware('platform.can:Billing')->group(function () {
+        Route::get('/taxes', [TaxController::class, 'index'])->name('taxes.index');
+        Route::post('/taxes', [TaxController::class, 'store'])->name('taxes.store');
+        Route::delete('/taxes/{taxRate}', [TaxController::class, 'destroy'])->name('taxes.destroy');
+        Route::put('/taxes/stripe', [TaxController::class, 'toggleStripeTax'])->name('taxes.stripe');
+    });
+
+    // Coupons.
+    Route::middleware('platform.can:Coupons')->group(function () {
+        Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+        Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+        Route::patch('/coupons/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
+        Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
+    });
+
+    // Platform configuration (feature flags, webhooks, API keys, notifications,
+    // roles, settings) — the "Settings" permission group.
+    Route::middleware('platform.can:Settings')->group(function () {
+        Route::get('/features', [FeatureFlagController::class, 'index'])->name('features.index');
+
+        Route::get('/webhooks', [WebhookController::class, 'index'])->name('webhooks.index');
+        Route::post('/webhooks', [WebhookController::class, 'store'])->name('webhooks.store');
+        Route::post('/webhooks/{endpoint}/ping', [WebhookController::class, 'ping'])->name('webhooks.ping');
+        Route::delete('/webhooks/{endpoint}', [WebhookController::class, 'destroy'])->name('webhooks.destroy');
+
+        Route::get('/api-keys', [ApiKeyController::class, 'index'])->name('api-keys.index');
+        Route::post('/api-keys', [ApiKeyController::class, 'store'])->name('api-keys.store');
+        Route::delete('/api-keys/{apiKey}', [ApiKeyController::class, 'destroy'])->name('api-keys.destroy');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::put('/notifications', [NotificationController::class, 'update'])->name('notifications.update');
+
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::put('/roles/{platformRole}', [RoleController::class, 'update'])->name('roles.update');
+        Route::delete('/roles/{platformRole}', [RoleController::class, 'destroy'])->name('roles.destroy');
+        Route::put('/roles/{user}/assign', [RoleController::class, 'assign'])->name('roles.assign');
+
+        Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    });
+
+    // Audit log + system health — the "Logs" permission group.
+    Route::middleware('platform.can:Logs')->group(function () {
+        Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/system', [SystemHealthController::class, 'index'])->name('system.index');
+    });
 });
 
 require __DIR__.'/settings.php';

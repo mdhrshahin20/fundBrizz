@@ -21,9 +21,9 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response|RedirectResponse
     {
         if (! tenancy()->initialized) {
-            // Platform operators belong in the super-admin panel, not the
-            // generic central dashboard.
-            if ($request->user()?->isSuperAdmin()) {
+            // Platform operators belong in the admin panel, not the generic
+            // central dashboard.
+            if ($request->user()?->isPlatformStaff()) {
                 return redirect()->route('admin.dashboard');
             }
 
@@ -40,7 +40,7 @@ class DashboardController extends Controller
             return redirect()->route('tenant.onboarding.show');
         }
 
-        if (! $tenant->subscribed() && ! $tenant->onGenericTrial()) {
+        if (! $tenant->hasActiveSubscription() && ! $tenant->onGenericTrial()) {
             return redirect()->route('tenant.billing.show');
         }
 

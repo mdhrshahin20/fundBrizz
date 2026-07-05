@@ -1,11 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, LogIn, Minus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, LogIn, Minus, RefreshCw, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     destroy,
     index,
     loginAs,
+    resetTrial,
     suspend,
     unsuspend,
 } from '@/routes/admin/tenants';
@@ -112,6 +113,20 @@ export default function TenantDetail({
                                 Log in as owner
                             </Button>
                         </a>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                                router.post(
+                                    resetTrial(tenant.id).url,
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            <RefreshCw className="size-4" />
+                            Reset trial
+                        </Button>
                         <Button
                             variant="outline"
                             size="sm"

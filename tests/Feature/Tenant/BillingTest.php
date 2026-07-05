@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Tenant;
 
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Billing\StripeSync;
 use App\Support\RolesAndPermissions;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,6 +84,44 @@ class BillingTest extends TestCase
         $this->actingAs($member)
             ->get($this->url('/billing'))
             ->assertForbidden();
+    }
+
+    public function test_selecting_a_plan_resolves_it_from_the_central_db_not_the_tenant_db(): void
+    {
+        // Regression: an `exists:plans` rule would query the tenant DB (no plans
+        // table). The plan must be resolved via the central-connection model.
+        config(['cashier.secret' => 'sk_test_dummy']);
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER);
+
+        $plan = Plan::query()->firstOrFail();
+
+        // Swap runs requestedPlan() against the central `plans` table; with no
+        // active subscription it returns a plan-validation error (not a 500).
+        $this->actingAs($owner)
+            ->from($this->url('/billing'))
+            ->post($this->url('/billing/swap'), ['plan' => $plan->id])
+            ->assertRedirect($this->url('/billing'))
+            ->assertSessionHasErrors('plan');
+    }
+
+    public function test_the_active_subscription_sets_the_tenant_plan(): void
+    {
+        // After checkout, the plan shown comes from mapping the subscription's
+        // Stripe price back to our plan.
+        $plan = Plan::query()->firstOrFail();
+        $plan->forceFill(['stripe_price_id' => 'price_synced'])->save();
+
+        Subscription::create([
+            'tenant_id' => $this->tenant->id,
+            'type' => 'default',
+            'stripe_id' => 'sub_synced',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_synced',
+        ]);
+
+        app(StripeSync::class)->refreshPlanId($this->tenant);
+
+        $this->assertSame($plan->id, $this->tenant->fresh()->plan_id);
     }
 
     public function test_the_app_is_accessible_during_the_trial(): void

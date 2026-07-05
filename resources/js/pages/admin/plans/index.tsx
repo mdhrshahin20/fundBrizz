@@ -11,7 +11,6 @@ type Plan = {
     currency: string;
     interval: string;
     is_active: boolean;
-    purchasable: boolean;
     tenants_count: number;
 };
 
@@ -96,11 +95,6 @@ export default function AdminPlans({ plans }: Props) {
                                             ) : (
                                                 <Badge variant="outline">
                                                     Inactive
-                                                </Badge>
-                                            )}
-                                            {!plan.purchasable && (
-                                                <Badge variant="secondary">
-                                                    No Stripe price
                                                 </Badge>
                                             )}
                                         </div>

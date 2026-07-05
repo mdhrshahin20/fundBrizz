@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -43,6 +46,58 @@ class AdminPanelTest extends TestCase
         $this->actingAs($this->superAdmin())
             ->get('/admin')
             ->assertOk();
+    }
+
+    public function test_the_platform_dashboard_reports_recurring_revenue_metrics(): void
+    {
+        $admin = $this->superAdmin();
+
+        Plan::create([
+            'id' => 'growth',
+            'name' => 'Growth',
+            'price' => 4900,
+            'currency' => 'usd',
+            'interval' => 'month',
+            'stripe_price_id' => 'price_growth',
+            'is_active' => true,
+        ]);
+
+        $tenant = Tenant::create(['name' => 'Acme', 'trial_ends_at' => now()->addDays(7)]);
+
+        Subscription::create([
+            'tenant_id' => $tenant->id,
+            'type' => 'default',
+            'stripe_id' => 'sub_active_1',
+            'stripe_status' => 'active',
+            'stripe_price' => 'price_growth',
+        ]);
+
+        // A churned subscription drives the churn/canceled figures.
+        Subscription::create([
+            'tenant_id' => $tenant->id,
+            'type' => 'default',
+            'stripe_id' => 'sub_canceled_1',
+            'stripe_status' => 'canceled',
+            'stripe_price' => 'price_growth',
+            'ends_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/dashboard')
+                ->where('metrics.mrr.value', 4900)
+                ->where('metrics.arr', 58800)
+                ->where('metrics.active_subscriptions', 1)
+                ->where('metrics.canceled_accounts', 1)
+                ->where('metrics.churn_rate', 50)
+                ->where('metrics.arpu', 4900)
+                ->has('mrrTrend', 12)
+                ->has('newSubscriptions', 12)
+                ->has('revenueByPlan', 1)
+                ->where('revenueByPlan.0.mrr', 4900)
+            );
     }
 
     public function test_a_super_admin_is_redirected_from_the_central_dashboard_to_the_admin_panel(): void

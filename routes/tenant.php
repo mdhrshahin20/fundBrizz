@@ -42,6 +42,7 @@ use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 Route::middleware([
     'web',
     PreventAccessFromCentralDomains::class,
+    'platform.available', // maintenance mode gate (super-admins pass through)
     'tenant.active', // block suspended workspaces entirely
 ])->group(function () {
     // Consume a one-time impersonation token (seamless onboarding + super-admin
@@ -94,6 +95,15 @@ Route::middleware([
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.billing.checkout');
+        Route::post('/billing/paddle-checkout/{plan}', [BillingController::class, 'paddleCheckout'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.paddle-checkout');
+        Route::post('/billing/swap', [BillingController::class, 'swap'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.swap');
+        Route::post('/billing/cancel', [BillingController::class, 'cancel'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.cancel');
         Route::get('/billing/portal', [BillingController::class, 'portal'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.billing.portal');

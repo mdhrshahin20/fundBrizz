@@ -2,7 +2,23 @@ import { Head, router } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { checkout, portal } from '@/routes/tenant/billing';
+import {
+    cancel as cancelRoute,
+    checkout,
+    paddleCheckout,
+    portal,
+    swap,
+} from '@/routes/tenant/billing';
+
+declare global {
+    interface Window {
+        Paddle?: {
+            Environment: { set: (env: string) => void };
+            Initialize: (opts: { token: string }) => void;
+            Checkout: { open: (opts: Record<string, unknown>) => void };
+        };
+    }
+}
 
 type Plan = {
     id: string;
@@ -28,10 +44,41 @@ type Subscription = {
 };
 
 type Props = {
+    provider: string;
     billingConfigured: boolean;
+    paddle: {
+        seller_id: string | null;
+        client_token: string | null;
+        sandbox: boolean;
+    };
     plans: Plan[];
     subscription: Subscription;
 };
+
+/** Load Paddle.js once and initialise it with the platform's client token. */
+function loadPaddle(token: string, sandbox: boolean): Promise<Window['Paddle']> {
+    return new Promise((resolve, reject) => {
+        const init = () => {
+            if (!window.Paddle) {
+                return reject(new Error('Paddle failed to load'));
+            }
+            if (sandbox) {
+                window.Paddle.Environment.set('sandbox');
+            }
+            window.Paddle.Initialize({ token });
+            resolve(window.Paddle);
+        };
+
+        if (window.Paddle) {
+            return init();
+        }
+        const s = document.createElement('script');
+        s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+        s.onload = init;
+        s.onerror = () => reject(new Error('Paddle failed to load'));
+        document.head.appendChild(s);
+    });
+}
 
 function money(cents: number, currency: string): string {
     return new Intl.NumberFormat('en-US', {
@@ -41,12 +88,51 @@ function money(cents: number, currency: string): string {
 }
 
 export default function Billing({
+    provider,
     billingConfigured,
+    paddle,
     plans,
     subscription,
 }: Props) {
     const subscribe = (plan: Plan) => {
-        router.post(checkout().url, { plan: plan.id });
+        if (provider === 'stripe') {
+            router.post(checkout().url, { plan: plan.id });
+            return;
+        }
+
+        // Paddle: fetch the checkout options, then open the client-side overlay.
+        void (async () => {
+            const res = await fetch(paddleCheckout(plan.id).url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': decodeURIComponent(
+                        (document.cookie.match(/XSRF-TOKEN=([^;]+)/) ?? [])[1] ??
+                            '',
+                    ),
+                },
+                credentials: 'same-origin',
+            });
+            if (!res.ok) {
+                return;
+            }
+            const { options } = await res.json();
+            const p = await loadPaddle(
+                paddle.client_token ?? '',
+                paddle.sandbox,
+            );
+            p?.Checkout.open(options);
+        })();
+    };
+
+    const switchPlan = (plan: Plan) => {
+        router.post(swap().url, { plan: plan.id }, { preserveScroll: true });
+    };
+
+    const cancel = () => {
+        if (confirm('Cancel your subscription at the end of the period?')) {
+            router.post(cancelRoute().url, {}, { preserveScroll: true });
+        }
     };
 
     const statusLabel = subscription.active
@@ -81,8 +167,8 @@ export default function Billing({
 
                 {!billingConfigured && (
                     <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-                        Billing isn't configured yet. Add your Stripe keys and
-                        price IDs to the environment to enable checkout.
+                        Billing isn't configured yet — the platform hasn't set up a
+                        payment gateway. Please check back soon.
                     </div>
                 )}
 
@@ -111,6 +197,16 @@ export default function Billing({
                             <p>Card on file ending in {subscription.card_last_four}.</p>
                         )}
                     </div>
+                    {subscription.active && !subscription.on_grace_period && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="mt-3 text-destructive"
+                            onClick={cancel}
+                        >
+                            Cancel subscription
+                        </Button>
+                    )}
                 </div>
 
                 {/* Plans */}
@@ -153,14 +249,27 @@ export default function Billing({
                                 </ul>
                                 <Button
                                     className="mt-6"
+                                    variant={
+                                        subscription.active && !isCurrent
+                                            ? 'outline'
+                                            : 'default'
+                                    }
                                     disabled={
                                         isCurrent ||
                                         !plan.purchasable ||
                                         !billingConfigured
                                     }
-                                    onClick={() => subscribe(plan)}
+                                    onClick={() =>
+                                        subscription.active
+                                            ? switchPlan(plan)
+                                            : subscribe(plan)
+                                    }
                                 >
-                                    {isCurrent ? 'Current plan' : 'Subscribe'}
+                                    {isCurrent
+                                        ? 'Current plan'
+                                        : subscription.active
+                                          ? 'Switch to this plan'
+                                          : 'Subscribe'}
                                 </Button>
                             </div>
                         );

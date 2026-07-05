@@ -22,7 +22,6 @@ type ExistingPlan = {
     price: number;
     currency: string;
     interval: string;
-    stripe_price_id: string | null;
     trial_days: number;
     features: string[];
     flags: Record<string, boolean>;
@@ -49,7 +48,6 @@ export default function PlanForm({ plan, catalogue }: Props) {
         price: plan ? String(plan.price) : '0',
         currency: plan?.currency ?? 'usd',
         interval: plan?.interval ?? 'month',
-        stripe_price_id: plan?.stripe_price_id ?? '',
         trial_days: plan ? String(plan.trial_days) : '14',
         features: (plan?.features ?? []).join('\n'),
         flags: catalogue.flags.reduce<Record<string, boolean>>((acc, f) => {
@@ -207,23 +205,11 @@ export default function PlanForm({ plan, catalogue }: Props) {
                             </div>
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="stripe_price_id">
-                                Stripe price ID
-                            </Label>
-                            <Input
-                                id="stripe_price_id"
-                                placeholder="price_..."
-                                value={data.stripe_price_id}
-                                onChange={(e) =>
-                                    setData('stripe_price_id', e.target.value)
-                                }
-                            />
-                            <InputError message={errors.stripe_price_id} />
-                            <p className="text-xs text-muted-foreground">
-                                Leave blank to show the plan without allowing
-                                checkout.
-                            </p>
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                            Pricing is managed here. The matching product & price
+                            are created automatically in your billing gateway
+                            (Stripe/Paddle) the first time this plan is purchased —
+                            no price IDs to copy.
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">

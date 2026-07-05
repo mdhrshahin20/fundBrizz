@@ -1,11 +1,23 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
+    Activity,
+    Bell,
     Building2,
+    Code2,
     CreditCard,
+    FileText,
+    KeyRound,
     LayoutGrid,
     LogOut,
+    Percent,
+    ScrollText,
+    Settings,
     ShieldCheck,
+    SlidersHorizontal,
+    Tag,
     Tags,
+    UsersRound,
+    Webhook,
 } from 'lucide-react';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -22,20 +34,151 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { home } from '@/routes';
 import { dashboard } from '@/routes/admin';
+import { index as apiKeysIndex } from '@/routes/admin/api-keys';
+import { index as auditIndex } from '@/routes/admin/audit';
 import { index as billingIndex } from '@/routes/admin/billing';
+import { show as billingGatewayShow } from '@/routes/admin/billing-gateway';
+import { index as couponsIndex } from '@/routes/admin/coupons';
+import { index as featuresIndex } from '@/routes/admin/features';
+import { index as invoicesIndex } from '@/routes/admin/invoices';
+import { index as notificationsIndex } from '@/routes/admin/notifications';
 import { index as plansIndex } from '@/routes/admin/plans';
+import { index as rolesIndex } from '@/routes/admin/roles';
+import { edit as settingsEdit } from '@/routes/admin/settings';
+import { index as systemIndex } from '@/routes/admin/system';
+import { index as taxesIndex } from '@/routes/admin/taxes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
+import { index as webhooksIndex } from '@/routes/admin/webhooks';
 import type { NavItem } from '@/types';
 
-const navItems: NavItem[] = [
-    { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
-    { title: 'Tenants', href: tenantsIndex(), icon: Building2 },
-    { title: 'Plans', href: plansIndex(), icon: Tags },
-    { title: 'Billing', href: billingIndex(), icon: CreditCard },
+type AdminNavItem = NavItem & { group?: string };
+
+const groups: { label: string; items: AdminNavItem[] }[] = [
+    {
+        label: 'Overview',
+        items: [
+            { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+            {
+                title: 'Tenants',
+                href: tenantsIndex(),
+                icon: Building2,
+                group: 'Customers',
+            },
+        ],
+    },
+    {
+        label: 'Revenue',
+        items: [
+            { title: 'Plans', href: plansIndex(), icon: Tags, group: 'Plans' },
+            {
+                title: 'Coupons',
+                href: couponsIndex(),
+                icon: Tag,
+                group: 'Coupons',
+            },
+            {
+                title: 'Billing',
+                href: billingIndex(),
+                icon: CreditCard,
+                group: 'Billing',
+            },
+            {
+                title: 'Billing gateway',
+                href: billingGatewayShow(),
+                icon: KeyRound,
+                group: 'Billing',
+            },
+            {
+                title: 'Invoices',
+                href: invoicesIndex(),
+                icon: FileText,
+                group: 'Invoices',
+            },
+            {
+                title: 'Taxes',
+                href: taxesIndex(),
+                icon: Percent,
+                group: 'Billing',
+            },
+        ],
+    },
+    {
+        label: 'Platform',
+        items: [
+            {
+                title: 'Feature flags',
+                href: featuresIndex(),
+                icon: SlidersHorizontal,
+                group: 'Settings',
+            },
+            {
+                title: 'Webhooks',
+                href: webhooksIndex(),
+                icon: Webhook,
+                group: 'Settings',
+            },
+            {
+                title: 'API keys',
+                href: apiKeysIndex(),
+                icon: Code2,
+                group: 'Settings',
+            },
+        ],
+    },
+    {
+        label: 'System',
+        items: [
+            {
+                title: 'Notifications',
+                href: notificationsIndex(),
+                icon: Bell,
+                group: 'Settings',
+            },
+            {
+                title: 'Roles',
+                href: rolesIndex(),
+                icon: UsersRound,
+                group: 'Settings',
+            },
+            {
+                title: 'Audit log',
+                href: auditIndex(),
+                icon: ScrollText,
+                group: 'Logs',
+            },
+            {
+                title: 'System health',
+                href: systemIndex(),
+                icon: Activity,
+                group: 'Logs',
+            },
+            {
+                title: 'Settings',
+                href: settingsEdit(),
+                icon: Settings,
+                group: 'Settings',
+            },
+        ],
+    },
 ];
 
 export function AdminSidebar() {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const accessible =
+        usePage<{ auth: { platform: { groups: string[] } | null } }>().props.auth
+            .platform?.groups ?? null;
+
+    const visibleGroups = groups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter(
+                (item) =>
+                    !item.group ||
+                    accessible === null ||
+                    accessible.includes(item.group),
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -62,25 +205,27 @@ export function AdminSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <SidebarGroup className="px-2 py-0">
-                    <SidebarGroupLabel>Administration</SidebarGroupLabel>
-                    <SidebarMenu>
-                        {navItems.map((item) => (
-                            <SidebarMenuItem key={item.title}>
-                                <SidebarMenuButton
-                                    asChild
-                                    isActive={isCurrentOrParentUrl(item.href)}
-                                    tooltip={{ children: item.title }}
-                                >
-                                    <Link href={item.href} prefetch>
-                                        {item.icon && <item.icon />}
-                                        <span>{item.title}</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        ))}
-                    </SidebarMenu>
-                </SidebarGroup>
+                {visibleGroups.map((group) => (
+                    <SidebarGroup key={group.label} className="px-2 py-0">
+                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                        <SidebarMenu>
+                            {group.items.map((item) => (
+                                <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuButton
+                                        asChild
+                                        isActive={isCurrentOrParentUrl(item.href)}
+                                        tooltip={{ children: item.title }}
+                                    >
+                                        <Link href={item.href} prefetch>
+                                            {item.icon && <item.icon />}
+                                            <span>{item.title}</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            ))}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                ))}
             </SidebarContent>
 
             <SidebarFooter>

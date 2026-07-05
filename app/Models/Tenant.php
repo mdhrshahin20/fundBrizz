@@ -5,7 +5,8 @@ namespace App\Models;
 use App\Support\PlanFeatures;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Laravel\Cashier\Billable;
+use Laravel\Cashier\Billable as StripeBillable;
+use Laravel\Paddle\Billable as PaddleBillable;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
@@ -39,9 +40,44 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  */
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
-    use Billable;
     use HasDatabase;
     use HasDomains;
+
+    // Stripe Cashier (primary) + Paddle Cashier run side by side. Stripe wins the
+    // shared method names; Paddle's are aliased behind a `paddle`/`Paddle` prefix
+    // so both providers are usable on the tenant.
+    use PaddleBillable, StripeBillable {
+        StripeBillable::charge insteadof PaddleBillable;
+        StripeBillable::checkout insteadof PaddleBillable;
+        StripeBillable::hasExpiredGenericTrial insteadof PaddleBillable;
+        StripeBillable::hasExpiredTrial insteadof PaddleBillable;
+        StripeBillable::newSubscription insteadof PaddleBillable;
+        StripeBillable::onGenericTrial insteadof PaddleBillable;
+        StripeBillable::onPrice insteadof PaddleBillable;
+        StripeBillable::onProduct insteadof PaddleBillable;
+        StripeBillable::onTrial insteadof PaddleBillable;
+        StripeBillable::subscribed insteadof PaddleBillable;
+        StripeBillable::subscribedToPrice insteadof PaddleBillable;
+        StripeBillable::subscribedToProduct insteadof PaddleBillable;
+        StripeBillable::subscription insteadof PaddleBillable;
+        StripeBillable::subscriptions insteadof PaddleBillable;
+        StripeBillable::trialEndsAt insteadof PaddleBillable;
+        PaddleBillable::charge as paddleCharge;
+        PaddleBillable::checkout as paddleCheckout;
+        PaddleBillable::hasExpiredGenericTrial as paddleHasExpiredGenericTrial;
+        PaddleBillable::hasExpiredTrial as paddleHasExpiredTrial;
+        PaddleBillable::newSubscription as newPaddleSubscription;
+        PaddleBillable::onGenericTrial as paddleOnGenericTrial;
+        PaddleBillable::onPrice as paddleOnPrice;
+        PaddleBillable::onProduct as paddleOnProduct;
+        PaddleBillable::onTrial as paddleOnTrial;
+        PaddleBillable::subscribed as paddleSubscribed;
+        PaddleBillable::subscribedToPrice as paddleSubscribedToPrice;
+        PaddleBillable::subscribedToProduct as paddleSubscribedToProduct;
+        PaddleBillable::subscription as paddleSubscription;
+        PaddleBillable::subscriptions as paddleSubscriptions;
+        PaddleBillable::trialEndsAt as paddleTrialEndsAt;
+    }
 
     /** Fallback brand colour (emerald) when the org hasn't picked one. */
     public const DEFAULT_PRIMARY_COLOR = '#10b981';
@@ -135,6 +171,15 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function connectReady(): bool
     {
         return filled($this->stripe_connect_id) && $this->stripe_connect_charges_enabled;
+    }
+
+    /**
+     * Whether the tenant has an active paid subscription with EITHER billing
+     * provider (Stripe Cashier or Paddle Cashier). Trials are handled separately.
+     */
+    public function hasActiveSubscription(): bool
+    {
+        return $this->subscribed() || $this->paddleSubscribed();
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterWorkspaceRequest;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\PlatformSettings;
 use App\Support\RolesAndPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
@@ -44,7 +45,7 @@ class WorkspaceRegistrationController extends Controller
             'name' => $data['name'],
             'owner_name' => $data['owner_name'],
             'owner_email' => $data['owner_email'],
-            'trial_ends_at' => now()->addDays(self::TRIAL_DAYS),
+            'trial_ends_at' => now()->addDays(PlatformSettings::int('default_trial_days') ?: self::TRIAL_DAYS),
         ]);
 
         // Creating the domain record wires the subdomain to the tenant. The

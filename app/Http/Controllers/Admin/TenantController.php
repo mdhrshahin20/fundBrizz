@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\PlanFeatures;
+use App\Support\PlatformSettings;
 use App\Support\RolesAndPermissions;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -96,6 +98,8 @@ class TenantController extends Controller
     {
         $tenant->update(['suspended_at' => now()]);
 
+        Audit::record('tenant.suspended', 'tenants', $tenant->name);
+
         return back()->with('status', "{$tenant->name} suspended.");
     }
 
@@ -103,7 +107,26 @@ class TenantController extends Controller
     {
         $tenant->update(['suspended_at' => null]);
 
+        Audit::record('tenant.reactivated', 'tenants', $tenant->name);
+
         return back()->with('status', "{$tenant->name} reactivated.");
+    }
+
+    /**
+     * Support action: restart a workspace's trial and reactivate it.
+     */
+    public function resetTrial(Tenant $tenant): RedirectResponse
+    {
+        $days = PlatformSettings::int('default_trial_days') ?: 14;
+
+        $tenant->update([
+            'trial_ends_at' => now()->addDays($days),
+            'suspended_at' => null,
+        ]);
+
+        Audit::record('tenant.trial_reset', 'tenants', $tenant->name, ['trial_days' => $days]);
+
+        return back()->with('status', "Trial reset to {$days} days for {$tenant->name}.");
     }
 
     /**
@@ -132,7 +155,10 @@ class TenantController extends Controller
 
     public function destroy(Tenant $tenant): RedirectResponse
     {
+        $name = $tenant->name;
         $tenant->delete();
+
+        Audit::record('tenant.deleted', 'tenants', $name);
 
         return back()->with('status', 'Workspace permanently deleted.');
     }

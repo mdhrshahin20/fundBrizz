@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePlanRequest;
 use App\Http\Requests\UpdatePlanRequest;
 use App\Models\Plan;
+use App\Support\Billing\PlanProvisioner;
 use App\Support\PlanFeatures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -28,7 +29,6 @@ class PlanController extends Controller
             'currency' => $plan->currency,
             'interval' => $plan->interval,
             'is_active' => $plan->is_active,
-            'purchasable' => filled($plan->stripe_price_id),
             'tenants_count' => $plan->tenants_count,
         ]);
 
@@ -67,7 +67,6 @@ class PlanController extends Controller
                 'price' => $plan->price / 100,
                 'currency' => $plan->currency,
                 'interval' => $plan->interval,
-                'stripe_price_id' => $plan->stripe_price_id,
                 'trial_days' => $plan->trial_days,
                 'features' => $plan->features ?? [],
                 'flags' => $plan->entitlements['flags'] ?? [],
@@ -80,9 +79,21 @@ class PlanController extends Controller
         ]);
     }
 
-    public function update(UpdatePlanRequest $request, Plan $plan): RedirectResponse
+    public function update(UpdatePlanRequest $request, Plan $plan, PlanProvisioner $provisioner): RedirectResponse
     {
-        $plan->update($request->planAttributes());
+        $attributes = $request->planAttributes();
+
+        // Gateway prices are immutable — if the pricing changed, drop the cached
+        // ids so a fresh price is auto-provisioned on the next checkout.
+        $pricingChanged = (int) $attributes['price'] !== $plan->price
+            || $attributes['currency'] !== $plan->currency
+            || $attributes['interval'] !== $plan->interval;
+
+        $plan->update($attributes);
+
+        if ($pricingChanged) {
+            $provisioner->reset($plan);
+        }
 
         return redirect()
             ->route('admin.plans.index')

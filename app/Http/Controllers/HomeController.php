@@ -22,6 +22,6 @@ class HomeController extends Controller
             return redirect('/dashboard');
         }
 
-        return Inertia::render('welcome');
+        return Inertia::render('marketing/home');
     }
 }

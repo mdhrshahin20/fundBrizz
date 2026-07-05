@@ -31,7 +31,6 @@ class StorePlanRequest extends FormRequest
             'price' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'currency' => ['required', 'string', 'size:3'],
             'interval' => ['required', Rule::in(['month', 'year'])],
-            'stripe_price_id' => ['nullable', 'string', 'max:255'],
             'trial_days' => ['required', 'integer', 'min:0', 'max:365'],
             'features' => ['array'],
             'features.*' => ['string', 'max:255'],
@@ -61,7 +60,6 @@ class StorePlanRequest extends FormRequest
             'price' => (int) round(((float) $this->input('price')) * 100),
             'currency' => strtolower($this->string('currency')->toString()),
             'interval' => $this->string('interval')->toString(),
-            'stripe_price_id' => $this->input('stripe_price_id') ?: null,
             'trial_days' => (int) $this->input('trial_days'),
             'features' => array_values(array_filter(
                 (array) $this->input('features', []),

@@ -13,3 +13,6 @@ Schedule::command('campaigns:publish-scheduled')->everyMinute()->withoutOverlapp
 
 // Charge due recurring donations (and run dunning) once a day.
 Schedule::command('donations:process-recurring')->dailyAt('06:00')->withoutOverlapping();
+
+// Suspend workspaces whose trial expired without a subscription.
+Schedule::command('trials:process')->dailyAt('07:00')->withoutOverlapping();

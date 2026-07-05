@@ -18,6 +18,9 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
  * @property string $currency
  * @property string $interval
  * @property string|null $stripe_price_id
+ * @property string|null $stripe_product_id
+ * @property string|null $paddle_price_id
+ * @property string|null $paddle_product_id
  * @property int $trial_days
  * @property array<int, string>|null $features
  * @property array{flags?: array<string, bool>, limits?: array<string, int|null>, permissions?: array<int, string>}|null $entitlements

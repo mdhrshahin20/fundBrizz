@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\PlanFeatures;
+use App\Support\PlatformRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -57,6 +58,55 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'is_super_admin' => 'boolean',
         ];
+    }
+
+    /**
+     * This central operator's platform-staff role label (defaults by super-admin
+     * flag when unset).
+     */
+    public function platformRole(): string
+    {
+        $role = $this->getAttribute('platform_role');
+
+        if (is_string($role) && $role !== '') {
+            return $role;
+        }
+
+        return $this->isSuperAdmin() ? 'super_admin' : 'viewer';
+    }
+
+    /**
+     * Whether this central user operates the platform at all (super-admin or an
+     * explicitly assigned staff role).
+     */
+    public function isPlatformStaff(): bool
+    {
+        return $this->isSuperAdmin() || filled($this->getAttribute('platform_role'));
+    }
+
+    /**
+     * Whether this operator may access a given platform permission group.
+     */
+    public function canAccessPlatformGroup(string $group): bool
+    {
+        return $this->isSuperAdmin()
+            || PlatformRoles::roleCan($this->platformRole(), $group);
+    }
+
+    /**
+     * The permission groups this operator can access (all, for super-admins).
+     *
+     * @return list<string>
+     */
+    public function platformGroups(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return PlatformRoles::GROUPS;
+        }
+
+        return $this->isPlatformStaff()
+            ? PlatformRoles::groupsFor($this->platformRole())
+            : [];
     }
 
     /**

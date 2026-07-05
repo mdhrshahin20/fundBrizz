@@ -17,7 +17,7 @@ class EnsureTenantIsSubscribed
     {
         $tenant = tenant();
 
-        if ($tenant && ! $tenant->subscribed() && ! $tenant->onGenericTrial()) {
+        if ($tenant && ! $tenant->hasActiveSubscription() && ! $tenant->onGenericTrial()) {
             return redirect()
                 ->route('tenant.billing.show')
                 ->with('status', 'Your trial has ended. Choose a plan to continue.');

@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureIsPlatformStaff;
 use App\Http\Middleware\EnsurePlanAllowsFeature;
+use App\Http\Middleware\EnsurePlatformCan;
+use App\Http\Middleware\EnsurePlatformIsAvailable;
 use App\Http\Middleware\EnsureTenantIsNotSuspended;
 use App\Http\Middleware\EnsureTenantIsSubscribed;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
@@ -23,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // External billing webhooks are verified by signature, not CSRF token.
+        $middleware->validateCsrfTokens(except: ['paddle/webhook']);
+
         // Identify the tenant from the subdomain on every web request. On the
         // central domain this is a no-op (see AppServiceProvider::configureTenancy).
         // TenancyServiceProvider raises this middleware's priority so it runs
@@ -43,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.subscribed' => EnsureTenantIsSubscribed::class,
             'tenant.active' => EnsureTenantIsNotSuspended::class,
+            'platform.available' => EnsurePlatformIsAvailable::class,
+            'platform' => EnsureIsPlatformStaff::class,
+            'platform.can' => EnsurePlatformCan::class,
             'super-admin' => EnsureUserIsSuperAdmin::class,
             'plan.feature' => EnsurePlanAllowsFeature::class,
         ]);

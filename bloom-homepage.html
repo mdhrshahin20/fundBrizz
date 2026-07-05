@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bloom — Launch a fundraising campaign in five minutes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* Palette — splose forest green on warm cream, Modern Soft */
+    --forest:      #1f6a47;
+    --forest-deep: #164d34;
+    --forest-ink:  #10362512;
+    --moss:        #3f9c6d;
+    --mint:        #dcece1;
+    --mint-soft:   #ecf4ee;
+    --cream:       #f5f2e9;
+    --paper:       #fffdf7;
+    --ink:         #1b2a22;
+    --ink-soft:    #4c5b52;
+    --honey:       #eaa95a;   /* used sparingly: progress + one highlight */
+    --line:        #e4e0d2;
+
+    --radius-lg: 30px;
+    --radius-md: 20px;
+    --radius-sm: 14px;
+    --shadow-soft: 0 18px 44px -22px rgba(22, 77, 52, .40);
+    --shadow-lift: 0 26px 60px -26px rgba(22, 77, 52, .48);
+    --shadow-card: 0 8px 24px -14px rgba(22, 77, 52, .30);
+    --maxw: 1140px;
+    --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --serif: "Fraunces", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--cream);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3 { margin: 0; line-height: 1.08; letter-spacing: -.02em; }
+  p { margin: 0; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: .5em;
+    font-family: var(--sans); font-weight: 700; font-size: 1rem;
+    padding: .85em 1.6em; border-radius: 999px; border: 0; cursor: pointer;
+    transition: transform .25s cubic-bezier(.2,.7,.3,1), box-shadow .25s, background .2s;
+    line-height: 1; white-space: nowrap;
+  }
+  .btn-primary { background: var(--forest); color: #fff; box-shadow: var(--shadow-card); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); background: var(--forest-deep); }
+  .btn-ghost { background: transparent; color: var(--forest-deep); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn-ghost:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--moss); }
+  .btn-white { background: var(--paper); color: var(--forest-deep); box-shadow: var(--shadow-card); }
+  .btn-white:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .btn-lg { font-size: 1.05rem; padding: 1em 1.9em; }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    transition: background .3s, box-shadow .3s, backdrop-filter .3s;
+    padding: 14px 0;
+  }
+  header.scrolled {
+    background: rgba(245,242,233,.82);
+    backdrop-filter: saturate(140%) blur(14px);
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 600; font-size: 1.4rem; color: var(--forest-deep); }
+  .brand .mark { width: 34px; height: 34px; flex: none; }
+  .nav-links { display: flex; gap: 30px; align-items: center; font-weight: 600; font-size: .95rem; color: var(--ink-soft); }
+  .nav-links a { transition: color .2s; }
+  .nav-links a:hover { color: var(--forest-deep); }
+  .nav-cta { display: flex; align-items: center; gap: 16px; }
+  .nav-cta .login { font-weight: 700; font-size: .95rem; color: var(--forest-deep); }
+  .burger { display: none; background: none; border: 0; cursor: pointer; padding: 8px; color: var(--forest-deep); }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; padding: 64px 0 40px; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(8px); z-index: 0; pointer-events: none; }
+  .blob-a { width: 620px; height: 620px; right: -180px; top: -160px;
+    background: radial-gradient(circle at 30% 30%, #cfe8d8 0%, rgba(207,232,216,0) 68%); }
+  .blob-b { width: 460px; height: 460px; left: -180px; bottom: -120px;
+    background: radial-gradient(circle at 50% 50%, #e9dcc6 0%, rgba(233,220,198,0) 70%); }
+  .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
+
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--mint); color: var(--forest-deep);
+    font-weight: 700; font-size: .82rem; letter-spacing: .01em;
+    padding: .5em 1em; border-radius: 999px; margin-bottom: 22px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--moss); box-shadow: 0 0 0 4px rgba(63,156,109,.2); }
+
+  .hero h1 {
+    font-family: var(--serif); font-weight: 500;
+    font-size: clamp(2.5rem, 5.4vw, 4rem);
+    letter-spacing: -.025em; color: var(--forest-deep);
+  }
+  .hero h1 em { font-style: italic; color: var(--forest); }
+  .hero .sub { margin-top: 22px; font-size: 1.15rem; color: var(--ink-soft); max-width: 30em; }
+  .hero-cta { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .trust-strip { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--ink-soft); font-size: .9rem; font-weight: 600; }
+  .trust-strip span { display: inline-flex; align-items: center; gap: 7px; }
+  .trust-strip svg { color: var(--moss); flex: none; }
+
+  /* ---------- Hero campaign card (signature) ---------- */
+  .card-stack { position: relative; }
+  .camp-card {
+    position: relative; z-index: 2;
+    background: var(--paper); border-radius: var(--radius-lg);
+    padding: 26px; box-shadow: var(--shadow-soft);
+    border: 1px solid #fff;
+  }
+  .camp-media {
+    height: 148px; border-radius: var(--radius-md); position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--moss), var(--forest));
+  }
+  .camp-media .leaf { position: absolute; opacity: .5; }
+  .camp-media .badge {
+    position: absolute; left: 14px; top: 14px; z-index: 2;
+    background: rgba(255,253,247,.92); color: var(--forest-deep);
+    font-weight: 700; font-size: .74rem; padding: .4em .8em; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .camp-media .badge .pulse { width: 7px; height: 7px; border-radius: 50%; background: #e2564c; }
+  .camp-title { font-family: var(--serif); font-weight: 600; font-size: 1.25rem; color: var(--forest-deep); margin: 18px 0 4px; }
+  .camp-org { font-size: .85rem; color: var(--ink-soft); font-weight: 600; }
+
+  .progress-row { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 8px; }
+  .raised { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; color: var(--forest-deep); }
+  .raised small { font-family: var(--sans); font-size: .82rem; font-weight: 600; color: var(--ink-soft); }
+  .goalpct { font-weight: 700; font-size: .85rem; color: var(--moss); }
+  .track { height: 12px; background: var(--mint); border-radius: 999px; overflow: hidden; }
+  .fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--honey), #f0c07f);
+    border-radius: 999px;
+    transition: width 1.8s cubic-bezier(.2,.8,.25,1);
+  }
+  .camp-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+  .donors { display: flex; align-items: center; }
+  .donors .av {
+    width: 30px; height: 30px; border-radius: 50%; margin-left: -8px;
+    border: 2.5px solid var(--paper); font-size: .7rem; font-weight: 700;
+    display: grid; place-items: center; color: #fff;
+  }
+  .donors .av:first-child { margin-left: 0; }
+  .donors .count { margin-left: 12px; font-size: .84rem; font-weight: 600; color: var(--ink-soft); }
+  .give-btn { font-weight: 700; font-size: .9rem; background: var(--forest); color: #fff; padding: .6em 1.2em; border-radius: 999px; }
+
+  /* floating gift pills */
+  .pill-float {
+    position: absolute; z-index: 3;
+    background: var(--paper); box-shadow: var(--shadow-card);
+    border-radius: 999px; padding: .55em .9em; font-size: .82rem; font-weight: 700;
+    color: var(--forest-deep); display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid #fff;
+  }
+  .pill-float .em { width: 22px; height: 22px; border-radius: 50%; background: var(--mint); display: grid; place-items: center; }
+  .pill-1 { top: 10px; right: -18px; animation: floaty 5s ease-in-out infinite; }
+  .pill-2 { bottom: 30px; left: -26px; animation: floaty 6s ease-in-out infinite .8s; }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+  /* ---------- Social proof band ---------- */
+  .proof { padding: 30px 0 8px; }
+  .proof p { text-align: center; color: var(--ink-soft); font-weight: 600; font-size: .95rem; margin-bottom: 18px; }
+  .logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .logos .chip {
+    background: var(--paper); border: 1px solid var(--line); color: var(--forest-deep);
+    font-weight: 700; font-size: .9rem; padding: .6em 1.2em; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .logos .chip svg { color: var(--moss); }
+
+  /* ---------- Section shell ---------- */
+  section { position: relative; }
+  .sec-pad { padding: 84px 0; }
+  .sec-head { max-width: 40rem; margin-bottom: 48px; }
+  .sec-head.center { margin-left: auto; margin-right: auto; text-align: center; }
+  .kicker { font-weight: 700; font-size: .82rem; letter-spacing: .09em; text-transform: uppercase; color: var(--moss); margin-bottom: 14px; }
+  .sec-head h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 2.9rem); color: var(--forest-deep); }
+  .sec-head p { margin-top: 16px; font-size: 1.1rem; color: var(--ink-soft); }
+
+  /* ---------- Value props ---------- */
+  .props { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .prop {
+    background: var(--paper); border-radius: var(--radius-lg); padding: 32px 28px;
+    box-shadow: var(--shadow-card); border: 1px solid #fff;
+    transition: transform .3s cubic-bezier(.2,.7,.3,1), box-shadow .3s;
+  }
+  .prop:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); }
+  .prop .ic { width: 54px; height: 54px; border-radius: 16px; background: var(--mint); display: grid; place-items: center; color: var(--forest); margin-bottom: 20px; }
+  .prop h3 { font-family: var(--serif); font-weight: 600; font-size: 1.35rem; color: var(--forest-deep); margin-bottom: 10px; }
+  .prop p { color: var(--ink-soft); font-size: 1rem; }
+
+  /* ---------- How it works ---------- */
+  .how { background: var(--mint-soft); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 8px; }
+  .step { position: relative; padding-top: 8px; }
+  .step .num {
+    font-family: var(--serif); font-weight: 600; font-size: 1rem;
+    width: 46px; height: 46px; border-radius: 14px; background: var(--paper);
+    color: var(--forest); display: grid; place-items: center; box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+  }
+  .step h3 { font-size: 1.08rem; color: var(--forest-deep); margin-bottom: 8px; font-weight: 700; }
+  .step p { color: var(--ink-soft); font-size: .96rem; }
+  .step:not(:last-child)::after {
+    content: ""; position: absolute; top: 30px; left: 62px; right: -12px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--mint) 0 8px, transparent 8px 16px);
+  }
+  .how-cta { margin-top: 46px; text-align: center; }
+
+  /* ---------- Feature blocks ---------- */
+  .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .feat + .feat { margin-top: 76px; }
+  .feat.flip .feat-visual { order: -1; }
+  .feat-copy .kicker { margin-bottom: 12px; }
+  .feat-copy h3 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.7rem, 3vw, 2.3rem); color: var(--forest-deep); }
+  .feat-copy p { margin-top: 16px; color: var(--ink-soft); font-size: 1.08rem; }
+  .feat-copy .link { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--forest); }
+  .feat-copy .link svg { transition: transform .25s; }
+  .feat-copy .link:hover svg { transform: translateX(4px); }
+  .feat-visual {
+    background: var(--paper); border-radius: var(--radius-lg); padding: 26px;
+    box-shadow: var(--shadow-soft); border: 1px solid #fff; min-height: 300px;
+  }
+
+  /* mini checkout mock */
+  .mock-label { font-size: .78rem; font-weight: 700; color: var(--ink-soft); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 12px; }
+  .amt-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 12px; }
+  .amt { padding: .8em 0; text-align: center; border-radius: var(--radius-sm); border: 1.5px solid var(--line); font-weight: 700; color: var(--forest-deep); background: var(--cream); }
+  .amt.sel { background: var(--forest); color: #fff; border-color: var(--forest); }
+  .toggle { display: flex; background: var(--mint-soft); border-radius: 999px; padding: 5px; margin-bottom: 16px; }
+  .toggle span { flex: 1; text-align: center; padding: .55em 0; border-radius: 999px; font-weight: 700; font-size: .9rem; color: var(--ink-soft); }
+  .toggle span.on { background: var(--paper); color: var(--forest-deep); box-shadow: var(--shadow-card); }
+  .field { height: 44px; border-radius: var(--radius-sm); background: var(--cream); border: 1.5px solid var(--line); margin-bottom: 10px; display: flex; align-items: center; padding: 0 14px; color: var(--ink-soft); font-size: .92rem; font-weight: 600; }
+  .pay-btn { width: 100%; text-align: center; background: var(--forest); color: #fff; font-weight: 700; padding: .9em 0; border-radius: 999px; margin-top: 6px; }
+
+  /* donor rows mock */
+  .drow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .drow:last-child { border-bottom: 0; }
+  .drow .av { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .82rem; flex: none; }
+  .drow .who { font-weight: 700; color: var(--forest-deep); font-size: .95rem; }
+  .drow .meta { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
+  .drow .val { margin-left: auto; font-family: var(--serif); font-weight: 600; color: var(--forest); }
+  .drow .tag { font-size: .68rem; font-weight: 700; color: var(--moss); background: var(--mint); padding: .25em .6em; border-radius: 999px; }
+
+  /* ---------- Numbers strip ---------- */
+  .numbers { background: var(--forest-deep); color: #fff; border-radius: var(--radius-lg); padding: 54px 40px; }
+  .numbers .grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; text-align: center; }
+  .numbers .n { font-family: var(--serif); font-weight: 500; font-size: clamp(2.4rem, 4.5vw, 3.4rem); color: #fff; letter-spacing: -.02em; }
+  .numbers .n .u { color: var(--honey); }
+  .numbers .l { margin-top: 8px; color: #bcd8c8; font-size: .95rem; font-weight: 600; }
+  .numbers .divide { display: none; }
+
+  /* ---------- Testimonial ---------- */
+  .quote-wrap { max-width: 50rem; margin: 0 auto; text-align: center; }
+  .quote-mark { font-family: var(--serif); font-size: 4rem; line-height: .5; color: var(--mint); }
+  .quote { font-family: var(--serif); font-weight: 500; font-style: italic; font-size: clamp(1.5rem, 3vw, 2.1rem); color: var(--forest-deep); letter-spacing: -.01em; }
+  .quote-by { margin-top: 24px; font-weight: 700; color: var(--ink-soft); }
+
+  /* ---------- Final CTA ---------- */
+  .final { padding: 0 0 90px; }
+  .final-band {
+    position: relative; overflow: hidden;
+    background: linear-gradient(140deg, var(--forest) 0%, var(--forest-deep) 100%);
+    border-radius: var(--radius-lg); padding: 72px 48px; text-align: center; color: #fff;
+    box-shadow: var(--shadow-soft);
+  }
+  .final-band .ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.12); }
+  .final-band .r1 { width: 380px; height: 380px; top: -140px; left: -80px; }
+  .final-band .r2 { width: 520px; height: 520px; bottom: -260px; right: -120px; }
+  .final-band h2 { position: relative; font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 4vw, 3rem); }
+  .final-band p { position: relative; margin: 18px auto 0; max-width: 34rem; color: #cfe6d8; font-size: 1.12rem; }
+  .final-cta { position: relative; margin-top: 32px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  /* ---------- Footer ---------- */
+  footer { background: var(--cream); padding: 56px 0 40px; border-top: 1px solid var(--line); }
+  .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; }
+  .foot-brand p { margin-top: 14px; color: var(--ink-soft); font-size: .95rem; max-width: 22em; }
+  .foot-col h4 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--forest-deep); margin: 0 0 14px; font-weight: 800; }
+  .foot-col a { display: block; color: var(--ink-soft); font-size: .95rem; font-weight: 600; padding: 5px 0; transition: color .2s; }
+  .foot-col a:hover { color: var(--forest); }
+  .foot-bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--ink-soft); font-size: .88rem; font-weight: 600; }
+
+  /* ---------- Reveal animation ---------- */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.3,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+    .props { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; gap: 28px; }
+    .step::after { display: none !important; }
+    .feat, .feat.flip { grid-template-columns: 1fr; gap: 28px; }
+    .feat.flip .feat-visual { order: 0; }
+    .numbers .grid { grid-template-columns: 1fr 1fr; gap: 34px; }
+    .foot-grid { grid-template-columns: 1fr 1fr; }
+    .nav-links { display: none; }
+    .burger { display: inline-flex; }
+    .nav-cta .login { display: none; }
+  }
+  @media (max-width: 520px) {
+    .sec-pad { padding: 62px 0; }
+    .steps { grid-template-columns: 1fr; }
+    .numbers { padding: 40px 24px; }
+    .final-band { padding: 52px 26px; }
+    .foot-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; }
+  }
+  :focus-visible { outline: 3px solid var(--moss); outline-offset: 3px; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<header id="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Bloom home">
+      <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#dcece1"/>
+        <path d="M20 9c3.5 2 5 5 5 8 0 3.3-2.2 6-5 6s-5-2.7-5-6c0-3 1.5-6 5-8Z" fill="#1f6a47"/>
+        <path d="M13 20c-2.4-.4-4.4.6-5.6 2.2 1.9.9 4 .8 5.6-.2M27 20c2.4-.4 4.4.6 5.6 2.2-1.9.9-4 .8-5.6-.2" fill="#3f9c6d"/>
+        <path d="M20 23v8" stroke="#164d34" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      Bloom
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Product</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#numbers">Why Bloom</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="login" href="#top">Log in</a>
+      <a class="btn btn-primary" href="#top">Start free</a>
+      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== Hero ===== -->
+<section class="hero" id="top">
+  <span class="blob blob-a"></span>
+  <span class="blob blob-b"></span>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="dot"></span>All-in-one fundraising platform</span>
+      <h1>Launch a professional campaign in <em>under five minutes.</em></h1>
+      <p class="sub">Accept donations worldwide, manage donors like a CRM, automate every thank-you, and use AI to raise more — all from one platform. No developers required.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="#top">Start free</a>
+        <a class="btn btn-ghost btn-lg" href="#features">See a live demo</a>
+      </div>
+      <div class="trust-strip">
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>No credit card to start</span>
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Cancel anytime</span>
+        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Your gateway, your funds</span>
+      </div>
+    </div>
+
+    <div class="card-stack">
+      <div class="pill-float pill-1"><span class="em">💚</span>New gift · $50</div>
+      <div class="pill-float pill-2"><span class="em">🌱</span>Monthly · $25</div>
+      <div class="camp-card" role="img" aria-label="Example campaign page showing fundraising progress">
+        <div class="camp-media">
+          <div class="badge"><span class="pulse"></span>Live</div>
+          <svg class="leaf" style="right:-10px;bottom:-14px" width="150" height="150" viewBox="0 0 100 100" fill="none"><path d="M85 15C55 20 30 40 25 75c30-2 55-22 60-60Z" fill="#ffffff" opacity=".18"/><path d="M40 60c8-14 22-24 38-30" stroke="#fff" stroke-width="2" opacity=".3"/></svg>
+        </div>
+        <div class="camp-title">Clean Water for Meherpur</div>
+        <div class="camp-org">by Hope Foundation</div>
+        <div class="progress-row">
+          <div class="raised" id="hero-raised">$0<small> raised of $50,000</small></div>
+          <div class="goalpct" id="hero-pct">0%</div>
+        </div>
+        <div class="track"><div class="fill" id="hero-fill"></div></div>
+        <div class="camp-foot">
+          <div class="donors">
+            <span class="av" style="background:#3f9c6d">A</span>
+            <span class="av" style="background:#1f6a47">R</span>
+            <span class="av" style="background:#eaa95a">M</span>
+            <span class="av" style="background:#164d34">+</span>
+            <span class="count">1,284 donors</span>
+          </div>
+          <span class="give-btn">Donate</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Social proof ===== -->
+<div class="proof">
+  <div class="wrap">
+    <p>Trusted by nonprofits, schools, faith communities, and NGOs in 40+ countries.</p>
+    <div class="logos">
+      <span class="chip">Nonprofits</span>
+      <span class="chip">Schools &amp; universities</span>
+      <span class="chip">Faith communities</span>
+      <span class="chip">NGOs</span>
+      <span class="chip">Community &amp; grassroots</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Value props ===== -->
+<section class="sec-pad" id="value">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">Everything in one home</div>
+      <h2>Three tools. One platform. Zero spreadsheets.</h2>
+      <p>Bloom replaces the donation button, the spreadsheet, and the email tool you're stitching together today.</p>
+    </div>
+    <div class="props">
+      <div class="prop reveal">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg></div>
+        <h3>Publish in minutes</h3>
+        <p>Build a branded campaign page, put it on your own domain, and start taking gifts today — with a live preview as you type.</p>
+      </div>
+      <div class="prop reveal">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13A4 4 0 0 1 16 11"/></svg></div>
+        <h3>Every donor in one place</h3>
+        <p>Automatic donor profiles, lifetime value, tags, and segments. No more spreadsheets, no more duplicates.</p>
+      </div>
+      <div class="prop reveal">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Raise more with AI</h3>
+        <p>Your built-in fundraising coach drafts appeals, scores your campaign, and writes every thank-you — grounded in your real numbers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== How it works ===== -->
+<section class="sec-pad how" id="how">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">The core loop</div>
+      <h2>From idea to donations, in four steps.</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="num">01</div>
+        <h3>Set up your organization</h3>
+        <p>Name, logo, brand color, currency. Three steps, with a live preview.</p>
+      </div>
+      <div class="step reveal">
+        <div class="num">02</div>
+        <h3>Create a campaign</h3>
+        <p>Tell your story, set a goal and deadline, add photos and video.</p>
+      </div>
+      <div class="step reveal">
+        <div class="num">03</div>
+        <h3>Publish on your domain</h3>
+        <p>SEO-ready, fast, and beautiful on every device.</p>
+      </div>
+      <div class="step reveal">
+        <div class="num">04</div>
+        <h3>Watch donations come in</h3>
+        <p>One-time and recurring gifts, automatic receipts, donors in your CRM.</p>
+      </div>
+    </div>
+    <div class="how-cta reveal">
+      <a class="btn btn-primary btn-lg" href="#top">Start your first campaign — free</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Feature blocks ===== -->
+<section class="sec-pad" id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">A closer look</div>
+      <h2>Built for the way you actually raise.</h2>
+    </div>
+
+    <!-- Feature 1 -->
+    <div class="feat reveal">
+      <div class="feat-copy">
+        <div class="kicker">Campaigns</div>
+        <h3>A campaign page donors trust in seconds.</h3>
+        <p>Big, animated progress bars. A story editor that reads like a magazine. A sticky Donate button that's always one tap away. Every page is fast, mobile-first, and dark-mode aware.</p>
+        <a class="link" href="#top">Explore campaigns
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+      <div class="feat-visual">
+        <div class="mock-label">Recent supporters</div>
+        <div class="drow">
+          <span class="av" style="background:#1f6a47">SR</span>
+          <div><div class="who">Sadia R.</div><div class="meta">2 minutes ago</div></div>
+          <span class="val">$100</span>
+        </div>
+        <div class="drow">
+          <span class="av" style="background:#3f9c6d">AN</span>
+          <div><div class="who">Anonymous</div><div class="meta">14 minutes ago · “Keep it up 🌿”</div></div>
+          <span class="val">$25</span>
+        </div>
+        <div class="drow">
+          <span class="av" style="background:#eaa95a">TK</span>
+          <div><div class="who">Tanvir K. <span class="tag">Recurring</span></div><div class="meta">1 hour ago</div></div>
+          <span class="val">$50</span>
+        </div>
+        <div class="drow">
+          <span class="av" style="background:#164d34">MB</span>
+          <div><div class="who">Maya B. <span class="tag">Major donor</span></div><div class="meta">3 hours ago</div></div>
+          <span class="val">$500</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature 2 (flipped) -->
+    <div class="feat flip reveal">
+      <div class="feat-copy">
+        <div class="kicker">Donation forms</div>
+        <h3>Fewer fields. More gifts.</h3>
+        <p>A three-step form with preset amounts, a one-tap monthly toggle, and Apple Pay / Google Pay up top. Fee-cover and tribute options recalculate the total live — no full-page reloads, no drop-off.</p>
+        <a class="link" href="#top">See donation forms
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+      <div class="feat-visual">
+        <div class="toggle"><span class="on">One-time</span><span>Monthly</span></div>
+        <div class="amt-row">
+          <div class="amt">$25</div>
+          <div class="amt sel">$50</div>
+          <div class="amt">$100</div>
+        </div>
+        <div class="field">Custom amount</div>
+        <div class="field">Name</div>
+        <div class="field">Email</div>
+        <div class="pay-btn">Give $50</div>
+      </div>
+    </div>
+
+    <!-- Feature 3 -->
+    <div class="feat reveal">
+      <div class="feat-copy">
+        <div class="kicker">Payments</div>
+        <h3>Your gateway. Your keys. Your funds.</h3>
+        <p>Connect Stripe, PayPal, or local rails like bKash, Nagad, and SSLCommerz. Every provider sits behind one clean interface, so you can take gifts in the methods your donors already use.</p>
+        <a class="link" href="#top">See payments
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+      <div class="feat-visual">
+        <div class="mock-label">Connected gateways</div>
+        <div class="drow"><span class="av" style="background:#635bff">S</span><div><div class="who">Stripe</div><div class="meta">Global · cards, Apple &amp; Google Pay</div></div><span class="tag">Active</span></div>
+        <div class="drow"><span class="av" style="background:#00457c">P</span><div><div class="who">PayPal</div><div class="meta">Global · one-time &amp; recurring</div></div><span class="tag">Active</span></div>
+        <div class="drow"><span class="av" style="background:#e2136e">b</span><div><div class="who">bKash</div><div class="meta">Bangladesh · mobile wallet</div></div><span class="tag">Active</span></div>
+        <div class="drow"><span class="av" style="background:#f7941e">N</span><div><div class="who">Nagad</div><div class="meta">Bangladesh · mobile wallet</div></div><span class="tag">Active</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Numbers ===== -->
+<section class="sec-pad" id="numbers">
+  <div class="wrap">
+    <div class="numbers reveal">
+      <div class="grid">
+        <div>
+          <div class="n"><span class="count-up" data-to="5">0</span><span class="u"> min</span></div>
+          <div class="l">from sign-up to a published campaign</div>
+        </div>
+        <div>
+          <div class="n"><span class="count-up" data-to="40">0</span><span class="u">+</span></div>
+          <div class="l">countries and currencies supported</div>
+        </div>
+        <div>
+          <div class="n"><span class="count-up" data-to="0">0</span></div>
+          <div class="l">developers required</div>
+        </div>
+        <div>
+          <div class="n"><span class="count-up" data-to="100">0</span><span class="u">%</span></div>
+          <div class="l">of funds go to your own gateway</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Testimonial ===== -->
+<section class="sec-pad" style="padding-top:0">
+  <div class="wrap">
+    <div class="quote-wrap reveal">
+      <div class="quote-mark">“</div>
+      <p class="quote">We moved off three tools and a spreadsheet. Bloom does all of it — and the AI wrote our year-end appeal in a minute.</p>
+      <div class="quote-by">— Executive Director, Community Health NGO</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Final CTA ===== -->
+<section class="final">
+  <div class="wrap">
+    <div class="final-band reveal">
+      <span class="ring r1"></span>
+      <span class="ring r2"></span>
+      <h2>Your next campaign is five minutes away.</h2>
+      <p>Start free. Publish on your own domain. Take your first gift today.</p>
+      <div class="final-cta">
+        <a class="btn btn-white btn-lg" href="#top">Start free</a>
+        <a class="btn btn-lg" href="#top" style="background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)">Talk to us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top">
+          <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="20" fill="#dcece1"/>
+            <path d="M20 9c3.5 2 5 5 5 8 0 3.3-2.2 6-5 6s-5-2.7-5-6c0-3 1.5-6 5-8Z" fill="#1f6a47"/>
+            <path d="M13 20c-2.4-.4-4.4.6-5.6 2.2 1.9.9 4 .8 5.6-.2M27 20c2.4-.4 4.4.6 5.6 2.2-1.9.9-4 .8-5.6-.2" fill="#3f9c6d"/>
+            <path d="M20 23v8" stroke="#164d34" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          Bloom
+        </a>
+        <p>The all-in-one fundraising platform for organizations that have outgrown spreadsheets and clunky donation buttons.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <a href="#features">Campaigns</a>
+        <a href="#features">Donation forms</a>
+        <a href="#features">Donor CRM</a>
+        <a href="#features">Payments</a>
+        <a href="#features">AI assistant</a>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <a href="#top">About</a>
+        <a href="#top">Pricing</a>
+        <a href="#top">Security</a>
+        <a href="#top">Integrations</a>
+      </div>
+      <div class="foot-col">
+        <h4>Get started</h4>
+        <a href="#top">Start free</a>
+        <a href="#top">Book a demo</a>
+        <a href="#top">Log in</a>
+        <a href="#top">Contact us</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Bloom. All rights reserved.</span>
+      <span>No setup fees · No lock-in · Cancel anytime</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  /**
+   * Add a shadow/blur backdrop to the header once the page is scrolled.
+   */
+  function handleHeaderScroll() {
+    var header = document.getElementById('site-header');
+    if (window.scrollY > 12) {
+      header.classList.add('scrolled');
+    } else {
+      header.classList.remove('scrolled');
+    }
+  }
+
+  /**
+   * Reveal elements with the .reveal class as they scroll into view.
+   */
+  function initReveal() {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14 });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  /**
+   * Animate the hero campaign card's progress bar, percentage, and raised amount.
+   */
+  function animateHeroProgress() {
+    var target = 74;            // percent of goal reached
+    var goal = 50000;
+    var fill = document.getElementById('hero-fill');
+    var pctEl = document.getElementById('hero-pct');
+    var raisedEl = document.getElementById('hero-raised');
+    if (!fill) return;
+
+    requestAnimationFrame(function () { fill.style.width = target + '%'; });
+
+    var start = performance.now();
+    var duration = 1800;
+    /**
+     * Per-frame tick that eases the counter values toward their targets.
+     */
+    function tick(now) {
+      var p = Math.min((now - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      pctEl.textContent = Math.round(eased * target) + '%';
+      var raised = Math.round(eased * goal * (target / 100));
+      raisedEl.innerHTML = '$' + raised.toLocaleString() + '<small> raised of $50,000</small>';
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /**
+   * Count a single element from 0 up to its data-to value.
+   */
+  function runCounter(el) {
+    var to = parseInt(el.getAttribute('data-to'), 10);
+    var start = performance.now();
+    var duration = 1400;
+    /**
+     * Per-frame tick that eases the displayed integer toward the target.
+     */
+    function tick(now) {
+      var p = Math.min((now - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(eased * to);
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /**
+   * Trigger the number-strip counters the first time they enter the viewport.
+   */
+  function initCounters() {
+    var els = document.querySelectorAll('.count-up');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(runCounter);
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          runCounter(entry.target);
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.6 });
+    els.forEach(function (el) { io.observe(el); });
+  }
+
+  /**
+   * Toggle the primary nav on small screens by scrolling to the CTA anchor.
+   */
+  function handleBurgerClick() {
+    var btn = document.getElementById('burger');
+    var expanded = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!expanded));
+    document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /**
+   * Wire up all page interactions once the DOM is ready.
+   */
+  function init() {
+    handleHeaderScroll();
+    window.addEventListener('scroll', handleHeaderScroll, { passive: true });
+    initReveal();
+    initCounters();
+    document.getElementById('burger').addEventListener('click', handleBurgerClick);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      document.getElementById('hero-fill').style.width = '74%';
+      document.getElementById('hero-pct').textContent = '74%';
+      document.getElementById('hero-raised').innerHTML = '$37,000<small> raised of $50,000</small>';
+    } else {
+      animateHeroProgress();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

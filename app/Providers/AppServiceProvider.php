@@ -3,10 +3,17 @@
 namespace App\Providers;
 
 use App\Listeners\CompleteDonationFromWebhook;
+use App\Listeners\RecordPlatformInvoiceFromWebhook;
 use App\Listeners\SyncConnectedAccountFromWebhook;
+use App\Listeners\SyncSubscriptionPlanFromWebhook;
+use App\Models\Paddle\Customer as PaddleCustomer;
+use App\Models\Paddle\Subscription as PaddleSubscription;
+use App\Models\Paddle\SubscriptionItem as PaddleSubscriptionItem;
+use App\Models\Paddle\Transaction as PaddleTransaction;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Models\Tenant;
+use App\Support\Billing\BillingCredentials;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +22,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Events\WebhookReceived;
+use Laravel\Paddle\Cashier as PaddleCashier;
 use Stancl\Tenancy\Exceptions\NotASubdomainException;
 use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
 
@@ -25,7 +33,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Cashier Paddle and Cashier Stripe both auto-register a `cashier.webhook`
+        // route at config('cashier.path'), which collide. Disable Paddle's auto
+        // route (keeping Stripe's stripe/webhook) — Paddle's webhook is registered
+        // manually at /paddle/webhook in routes/web.php.
+        PaddleCashier::ignoreRoutes();
     }
 
     /**
@@ -36,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureTenancy();
         $this->configureBilling();
+
+        // Override Cashier's Stripe/Paddle credentials with the super-admin's
+        // in-app billing gateway settings once the container has fully booted.
+        $this->app->booted(fn () => BillingCredentials::apply());
     }
 
     /**
@@ -48,10 +64,20 @@ class AppServiceProvider extends ServiceProvider
         Cashier::useSubscriptionModel(Subscription::class);
         Cashier::useSubscriptionItemModel(SubscriptionItem::class);
 
+        // Cashier Paddle runs alongside Stripe: its tables are prefixed `paddle_`
+        // (see the paddle_* migration + App\Models\Paddle\* models) so they never
+        // collide with the Stripe subscription tables above.
+        PaddleCashier::useCustomerModel(PaddleCustomer::class);
+        PaddleCashier::useSubscriptionModel(PaddleSubscription::class);
+        PaddleCashier::useSubscriptionItemModel(PaddleSubscriptionItem::class);
+        PaddleCashier::useTransactionModel(PaddleTransaction::class);
+
         // Finalize public donations when Stripe confirms their Checkout session,
         // and keep each tenant's Connect onboarding status in sync.
         Event::listen(WebhookReceived::class, CompleteDonationFromWebhook::class);
         Event::listen(WebhookReceived::class, SyncConnectedAccountFromWebhook::class);
+        Event::listen(WebhookReceived::class, RecordPlatformInvoiceFromWebhook::class);
+        Event::listen(WebhookReceived::class, SyncSubscriptionPlanFromWebhook::class);
     }
 
     /**
