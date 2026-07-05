@@ -20,8 +20,11 @@ type Donor = {
     email: string | null;
     phone: string | null;
     notes: string | null;
+    tags: string[];
     lifetime_value: number;
     donations_count: number;
+    is_major: boolean;
+    is_recurring: boolean;
 };
 
 type Props = {
@@ -45,6 +48,28 @@ const statusStyles: Record<string, string> = {
     refunded: 'bg-muted text-muted-foreground',
 };
 
+/** Group donations into month buckets, preserving the incoming (latest-first) order. */
+function groupByMonth(
+    donations: Donation[],
+): { month: string; items: Donation[] }[] {
+    const groups: { month: string; items: Donation[] }[] = [];
+    for (const d of donations) {
+        const month = d.donated_at
+            ? new Date(d.donated_at).toLocaleDateString('en-US', {
+                  month: 'long',
+                  year: 'numeric',
+              })
+            : 'Undated';
+        const last = groups[groups.length - 1];
+        if (last && last.month === month) {
+            last.items.push(d);
+        } else {
+            groups.push({ month, items: [d] });
+        }
+    }
+    return groups;
+}
+
 export default function DonorShow({ donor, donations, can }: Props) {
     const remove = () => {
         if (confirm(`Delete ${donor.name}?`)) {
@@ -67,9 +92,21 @@ export default function DonorShow({ donor, donations, can }: Props) {
 
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            {donor.name}
-                        </h1>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-2xl font-semibold tracking-tight">
+                                {donor.name}
+                            </h1>
+                            {donor.is_major && (
+                                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                    Major donor
+                                </span>
+                            )}
+                            {donor.is_recurring && (
+                                <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400">
+                                    Recurring
+                                </span>
+                            )}
+                        </div>
                         <div className="mt-2 flex flex-wrap gap-4 text-sm text-muted-foreground">
                             {donor.email && (
                                 <span className="flex items-center gap-1.5">
@@ -84,6 +121,18 @@ export default function DonorShow({ donor, donations, can }: Props) {
                                 </span>
                             )}
                         </div>
+                        {donor.tags.length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                                {donor.tags.map((tag) => (
+                                    <span
+                                        key={tag}
+                                        className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium"
+                                    >
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                     </div>
                     <div className="flex items-center gap-2">
                         {can.update && (
@@ -136,71 +185,60 @@ export default function DonorShow({ donor, donations, can }: Props) {
                 )}
 
                 <div>
-                    <h2 className="mb-3 font-medium">Donation history</h2>
-                    <div className="overflow-hidden rounded-2xl border border-border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 font-medium">
-                                        Date
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Campaign
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">
-                                        Status
-                                    </th>
-                                    <th className="px-4 py-3 text-right font-medium">
-                                        Amount
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {donations.map((d) => (
-                                    <tr key={d.id}>
-                                        <td className="px-4 py-3 text-muted-foreground">
-                                            {d.donated_at
-                                                ? new Date(
-                                                      d.donated_at,
-                                                  ).toLocaleDateString()
-                                                : '—'}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {d.campaign ?? '—'}
-                                            {d.frequency !== 'one_time' && (
-                                                <span className="ml-2 text-xs text-muted-foreground">
-                                                    ({d.frequency})
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                className={`border-transparent capitalize ${
-                                                    statusStyles[d.status] ??
-                                                    statusStyles.refunded
-                                                }`}
+                    <h2 className="mb-3 font-medium">Activity</h2>
+                    {donations.length === 0 ? (
+                        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                            No donations recorded yet.
+                        </div>
+                    ) : (
+                        <div className="flex flex-col gap-6">
+                            {groupByMonth(donations).map((group) => (
+                                <div key={group.month}>
+                                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                        {group.month}
+                                    </div>
+                                    <ul className="overflow-hidden rounded-2xl border border-border">
+                                        {group.items.map((d) => (
+                                            <li
+                                                key={d.id}
+                                                className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0"
                                             >
-                                                {d.status}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3 text-right font-medium tabular-nums">
-                                            {money(d.amount, d.currency)}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {donations.length === 0 && (
-                                    <tr>
-                                        <td
-                                            colSpan={4}
-                                            className="px-4 py-8 text-center text-muted-foreground"
-                                        >
-                                            No donations recorded yet.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                                                <div className="flex-1">
+                                                    <div className="font-medium">
+                                                        {d.campaign ?? 'Donation'}
+                                                        {d.frequency !==
+                                                            'one_time' && (
+                                                            <span className="ml-2 text-xs text-muted-foreground">
+                                                                ({d.frequency})
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {d.donated_at
+                                                            ? new Date(
+                                                                  d.donated_at,
+                                                              ).toLocaleDateString()
+                                                            : '—'}
+                                                    </div>
+                                                </div>
+                                                <Badge
+                                                    className={`border-transparent capitalize ${
+                                                        statusStyles[d.status] ??
+                                                        statusStyles.refunded
+                                                    }`}
+                                                >
+                                                    {d.status}
+                                                </Badge>
+                                                <span className="w-20 text-right font-medium tabular-nums">
+                                                    {money(d.amount, d.currency)}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
         </>

@@ -1,10 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    ChartColumn,
+    Code2,
     Contact,
     CreditCard,
+    FileText,
     HeartHandshake,
     LayoutGrid,
     Megaphone,
+    Repeat,
+    Settings,
     Users,
     Wallet,
 } from 'lucide-react';
@@ -26,7 +31,12 @@ import { show as billingShow } from '@/routes/tenant/billing';
 import { index as campaignsIndex } from '@/routes/tenant/campaigns';
 import { index as donationsIndex } from '@/routes/tenant/donations';
 import { index as donorsIndex } from '@/routes/tenant/donors';
+import { index as analyticsIndex } from '@/routes/tenant/analytics';
+import { index as recurringIndex } from '@/routes/tenant/recurring';
+import { index as widgetsIndex } from '@/routes/tenant/widgets';
+import { index as reportsIndex } from '@/routes/tenant/reports';
 import { index as membersIndex } from '@/routes/tenant/members';
+import { edit as organizationEdit } from '@/routes/tenant/organization';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import type { NavItem } from '@/types';
 
@@ -77,15 +87,35 @@ export function TenantSidebar() {
             href: campaignsIndex(),
             icon: Megaphone,
         },
+        can('campaigns.view') && {
+            title: 'Widgets',
+            href: widgetsIndex(),
+            icon: Code2,
+        },
         can('donations.view') && {
             title: 'Donations',
             href: donationsIndex(),
             icon: HeartHandshake,
         },
+        can('donations.view') && {
+            title: 'Recurring',
+            href: recurringIndex(),
+            icon: Repeat,
+        },
         can('donors.view') && {
             title: 'Donors',
             href: donorsIndex(),
             icon: Contact,
+        },
+        can('donations.view') && {
+            title: 'Analytics',
+            href: analyticsIndex(),
+            icon: ChartColumn,
+        },
+        can('donations.view') && {
+            title: 'Reports',
+            href: reportsIndex(),
+            icon: FileText,
         },
     ].filter(Boolean) as NavItem[];
 
@@ -104,6 +134,11 @@ export function TenantSidebar() {
             title: 'Payment gateway',
             href: paymentGatewayShow(),
             icon: Wallet,
+        },
+        can('settings.view') && {
+            title: 'Settings',
+            href: organizationEdit(),
+            icon: Settings,
         },
     ].filter(Boolean) as NavItem[];
 

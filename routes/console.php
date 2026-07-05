@@ -2,7 +2,14 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Publish scheduled campaigns as their time arrives.
+Schedule::command('campaigns:publish-scheduled')->everyMinute()->withoutOverlapping();
+
+// Charge due recurring donations (and run dunning) once a day.
+Schedule::command('donations:process-recurring')->dailyAt('06:00')->withoutOverlapping();

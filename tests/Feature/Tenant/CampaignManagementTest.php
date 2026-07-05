@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tenant;
 
 use App\Models\Campaign;
+use App\Models\CampaignUpdate;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -209,5 +210,116 @@ class CampaignManagementTest extends TestCase
         $this->tenant->run(function () use ($id) {
             $this->assertNull(Campaign::find($id));
         });
+    }
+
+    public function test_an_admin_can_post_and_delete_a_campaign_update(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+        $id = $this->tenant->run(fn () => Campaign::factory()->create()->id);
+
+        $this->actingAs($admin)
+            ->post($this->url("/campaigns/{$id}/updates"), [
+                'title' => 'We hit 50%!',
+                'body' => 'Thank you all so much.',
+            ])
+            ->assertRedirect();
+
+        $updateId = $this->tenant->run(function () use ($id) {
+            $update = CampaignUpdate::where('campaign_id', $id)->first();
+            $this->assertNotNull($update);
+            $this->assertSame('We hit 50%!', $update->title);
+
+            return $update->id;
+        });
+
+        $this->actingAs($admin)
+            ->delete($this->url("/campaigns/{$id}/updates/{$updateId}"))
+            ->assertRedirect();
+
+        $this->tenant->run(fn () => $this->assertSame(0, CampaignUpdate::count()));
+    }
+
+    public function test_an_admin_can_clone_a_campaign_into_a_fresh_draft(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $id = $this->tenant->run(fn () => Campaign::factory()->active()->create([
+            'title' => 'Original',
+            'slug' => 'original',
+            'goal_amount' => 50000,
+        ])->id);
+
+        $this->actingAs($admin)
+            ->post($this->url("/campaigns/{$id}/clone"))
+            ->assertRedirect();
+
+        $this->tenant->run(function () {
+            $copy = Campaign::where('title', 'Original (copy)')->first();
+            $this->assertNotNull($copy);
+            $this->assertNotSame('original', $copy->slug);
+            $this->assertSame(Campaign::STATUS_DRAFT, $copy->status);
+            $this->assertSame(50000, $copy->goal_amount);
+            $this->assertSame(2, Campaign::count());
+        });
+    }
+
+    public function test_faq_and_schedule_are_saved_and_blank_faq_rows_dropped(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->post($this->url('/campaigns'), [
+                'title' => 'Water',
+                'goal_amount' => '100',
+                'currency' => 'USD',
+                'status' => Campaign::STATUS_DRAFT,
+                'scheduled_for' => now()->addDay()->format('Y-m-d\TH:i'),
+                'faq' => [
+                    ['question' => 'When?', 'answer' => 'Soon.'],
+                    ['question' => '', 'answer' => ''],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->tenant->run(function () {
+            $campaign = Campaign::where('title', 'Water')->first();
+            $this->assertCount(1, $campaign->faq);
+            $this->assertSame('When?', $campaign->faq[0]['question']);
+            $this->assertNotNull($campaign->scheduled_for);
+        });
+    }
+
+    public function test_the_scheduler_publishes_due_draft_campaigns(): void
+    {
+        $id = $this->tenant->run(fn () => Campaign::factory()->create([
+            'status' => Campaign::STATUS_DRAFT,
+            'scheduled_for' => now()->subMinute(),
+        ])->id);
+
+        $this->artisan('campaigns:publish-scheduled')->assertExitCode(0);
+
+        $this->tenant->run(function () use ($id) {
+            $campaign = Campaign::find($id);
+            $this->assertSame(Campaign::STATUS_ACTIVE, $campaign->status);
+            $this->assertNull($campaign->scheduled_for);
+        });
+    }
+
+    public function test_autosave_persists_without_leaving_the_editor(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+        $id = $this->tenant->run(fn () => Campaign::factory()->create(['title' => 'Before'])->id);
+
+        $this->actingAs($admin)
+            ->from($this->url("/campaigns/{$id}/edit"))
+            ->patch($this->url("/campaigns/{$id}/autosave"), [
+                'title' => 'After',
+                'goal_amount' => '200',
+                'currency' => 'USD',
+                'status' => Campaign::STATUS_DRAFT,
+            ])
+            ->assertRedirect($this->url("/campaigns/{$id}/edit"));
+
+        $this->tenant->run(fn () => $this->assertSame('After', Campaign::find($id)->title));
     }
 }

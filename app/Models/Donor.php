@@ -16,13 +16,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $email
  * @property string|null $phone
  * @property string|null $notes
+ * @property array<int, string>|null $tags
  */
 class Donor extends Model
 {
     /** @use HasFactory<DonorFactory> */
     use HasFactory;
 
+    /** A donor is flagged "major" once lifetime giving reaches this (in cents). */
+    public const MAJOR_DONOR_CENTS = 50000;
+
     protected $guarded = [];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'tags' => 'array',
+        ];
+    }
 
     /**
      * @return HasMany<Donation, $this>

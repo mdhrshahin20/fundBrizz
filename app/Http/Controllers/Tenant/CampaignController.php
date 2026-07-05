@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
 use App\Models\Campaign;
+use App\Models\CampaignUpdate;
 use App\Models\Donation;
 use App\Support\PlanFeatures;
 use App\Support\RolesAndPermissions;
@@ -85,12 +86,44 @@ class CampaignController extends Controller
             'goal_amount' => $this->toCents($data['goal_amount']),
             'currency' => strtoupper($data['currency']),
             'status' => $data['status'],
+            'scheduled_for' => $data['scheduled_for'] ?? null,
+            'faq' => $data['faq'] ?? [],
             'deadline' => $data['deadline'] ?? null,
             'created_by' => $request->user()->id,
         ]);
 
         return redirect()->route('tenant.campaigns.index')
             ->with('status', "Campaign \"{$campaign->title}\" created.");
+    }
+
+    /**
+     * Duplicate a campaign into a fresh draft (new id + slug, no donations) and
+     * open it in the editor.
+     */
+    public function clone(Request $request, Campaign $campaign): RedirectResponse
+    {
+        if (! tenant()->withinLimit(PlanFeatures::LIMIT_CAMPAIGNS, Campaign::count())) {
+            throw ValidationException::withMessages([
+                'title' => 'Your plan has reached its campaign limit. Upgrade to duplicate more.',
+            ]);
+        }
+
+        $title = $campaign->title.' (copy)';
+
+        $copy = Campaign::create([
+            'title' => $title,
+            'slug' => $this->uniqueSlug($title),
+            'summary' => $campaign->summary,
+            'story' => $campaign->story,
+            'goal_amount' => $campaign->goal_amount,
+            'currency' => $campaign->currency,
+            'status' => Campaign::STATUS_DRAFT,
+            'deadline' => $campaign->deadline,
+            'created_by' => $request->user()->id,
+        ]);
+
+        return redirect()->route('tenant.campaigns.edit', $copy)
+            ->with('status', 'Campaign duplicated — here’s your draft copy.');
     }
 
     public function edit(Campaign $campaign): Response
@@ -106,8 +139,19 @@ class CampaignController extends Controller
                 'goal_amount' => $campaign->goal_amount / 100,
                 'currency' => $campaign->currency,
                 'status' => $campaign->status,
+                'scheduled_for' => $campaign->scheduled_for?->format('Y-m-d\TH:i'),
+                'faq' => $campaign->faq ?? [],
                 'deadline' => $campaign->deadline?->toDateString(),
             ],
+            'updates' => $campaign->updates()
+                ->latest()
+                ->get()
+                ->map(fn (CampaignUpdate $update): array => [
+                    'id' => $update->id,
+                    'title' => $update->title,
+                    'body' => $update->body,
+                    'posted_at' => $update->created_at->toDateString(),
+                ]),
         ]);
     }
 
@@ -115,18 +159,42 @@ class CampaignController extends Controller
     {
         $data = $request->validated();
 
-        $campaign->update([
+        $campaign->update($this->editableAttributes($data));
+
+        return redirect()->route('tenant.campaigns.index')
+            ->with('status', "Campaign \"{$campaign->title}\" updated.");
+    }
+
+    /**
+     * Debounced save from the editor. Persists without a redirect or flash so the
+     * editor stays put; the frontend shows its own "Saved" indicator.
+     */
+    public function autosave(UpdateCampaignRequest $request, Campaign $campaign): RedirectResponse
+    {
+        $campaign->update($this->editableAttributes($request->validated()));
+
+        return back();
+    }
+
+    /**
+     * The campaign fields editable from the form (shared by update + autosave).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function editableAttributes(array $data): array
+    {
+        return [
             'title' => $data['title'],
             'summary' => $data['summary'] ?? null,
             'story' => $data['story'] ?? null,
             'goal_amount' => $this->toCents($data['goal_amount']),
             'currency' => strtoupper($data['currency']),
             'status' => $data['status'],
+            'scheduled_for' => $data['scheduled_for'] ?? null,
+            'faq' => $data['faq'] ?? [],
             'deadline' => $data['deadline'] ?? null,
-        ]);
-
-        return redirect()->route('tenant.campaigns.index')
-            ->with('status', "Campaign \"{$campaign->title}\" updated.");
+        ];
     }
 
     public function destroy(Campaign $campaign): RedirectResponse

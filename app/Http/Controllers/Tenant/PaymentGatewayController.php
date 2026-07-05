@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdatePaymentGatewayKeysRequest;
+use App\Http\Requests\UpdatePayPalCredentialsRequest;
 use App\Models\PaymentGateway;
 use App\Support\Payments\DonationCheckout;
 use App\Support\Payments\StripeConnect;
@@ -33,7 +34,9 @@ class PaymentGatewayController extends Controller
             // Connect requires the *platform* to have Stripe configured.
             'connectAvailable' => $connect->enabled(),
             'mode' => $gateway->mode,
-            'active' => $checkout->enabled(),
+            // "Active" means a gateway that actually charges online (Stripe/PayPal).
+            'active' => $checkout->enabled() || $gateway->usesPayPal(),
+            'offlineActive' => $gateway->usesOffline(),
             'connect' => [
                 'connected' => filled($tenant->stripe_connect_id),
                 'ready' => $tenant->connectReady(),
@@ -41,6 +44,14 @@ class PaymentGatewayController extends Controller
             'keys' => [
                 'configured' => filled($gateway->secret_key),
                 'publishable_key' => $gateway->publishable_key,
+            ],
+            'paypal' => [
+                'configured' => $gateway->paypalConfigured(),
+                'client_id' => $gateway->paypal_client_id,
+                'environment' => $gateway->paypal_environment,
+            ],
+            'offline' => [
+                'instructions' => $gateway->instructions,
             ],
         ]);
     }
@@ -101,6 +112,45 @@ class PaymentGatewayController extends Controller
 
         return redirect()->route('tenant.payment-gateway.show')
             ->with('status', 'Your Stripe keys were saved — donations are now live.');
+    }
+
+    /**
+     * Save the tenant's PayPal REST credentials and switch to PayPal mode.
+     */
+    public function savePayPal(UpdatePayPalCredentialsRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $this->setGateway([
+            'mode' => PaymentGateway::MODE_PAYPAL,
+            'paypal_client_id' => $data['paypal_client_id'],
+            'paypal_secret' => $data['paypal_secret'],
+            'paypal_environment' => $data['paypal_environment'],
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('tenant.payment-gateway.show')
+            ->with('status', 'PayPal is connected — donations are now live via PayPal.');
+    }
+
+    /**
+     * Switch to offline mode: donors pledge and pay by bank transfer / cheque /
+     * cash, and an admin confirms each gift manually. No API keys required.
+     */
+    public function saveOffline(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'instructions' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $this->setGateway([
+            'mode' => PaymentGateway::MODE_OFFLINE,
+            'instructions' => $data['instructions'],
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('tenant.payment-gateway.show')
+            ->with('status', 'Offline donations enabled — donors will see your payment instructions.');
     }
 
     /**

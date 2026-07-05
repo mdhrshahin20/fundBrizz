@@ -30,6 +30,7 @@ class TenantDashboardTest extends TestCase
         $this->tenant = Tenant::create([
             'name' => 'Dash Co',
             'trial_ends_at' => now()->addDays(14),
+            'onboarded_at' => now()->toIso8601String(),
         ]);
         $this->tenant->domains()->create(['domain' => 'dash']);
     }

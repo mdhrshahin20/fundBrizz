@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property int $goal_amount
  * @property string $currency
  * @property string $status
+ * @property Carbon|null $scheduled_for
+ * @property array<int, array{question: string, answer: string}>|null $faq
  * @property Carbon|null $deadline
  * @property int|null $created_by
  */
@@ -51,6 +53,8 @@ class Campaign extends Model
         return [
             'goal_amount' => 'integer',
             'deadline' => 'date',
+            'scheduled_for' => 'datetime',
+            'faq' => 'array',
         ];
     }
 
@@ -60,6 +64,14 @@ class Campaign extends Model
     public function donations(): HasMany
     {
         return $this->hasMany(Donation::class);
+    }
+
+    /**
+     * @return HasMany<CampaignUpdate, $this>
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(CampaignUpdate::class);
     }
 
     /**

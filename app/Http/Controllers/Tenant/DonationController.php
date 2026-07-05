@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\SendDonationReceipt;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDonationRequest;
 use App\Models\Campaign;
@@ -83,6 +84,24 @@ class DonationController extends Controller
 
         return redirect()->route('tenant.donations.index')
             ->with('status', 'Donation recorded.');
+    }
+
+    /**
+     * Confirm a pending gift (e.g. an offline bank-transfer pledge) as received:
+     * mark it completed and issue the tax receipt.
+     */
+    public function confirm(Donation $donation, SendDonationReceipt $receipts): RedirectResponse
+    {
+        abort_unless($donation->status === Donation::STATUS_PENDING, 404);
+
+        $donation->update([
+            'status' => Donation::STATUS_COMPLETED,
+            'donated_at' => $donation->donated_at ?? now(),
+        ]);
+
+        $receipts->handle($donation);
+
+        return back()->with('status', 'Donation marked as paid.');
     }
 
     public function destroy(Donation $donation): RedirectResponse

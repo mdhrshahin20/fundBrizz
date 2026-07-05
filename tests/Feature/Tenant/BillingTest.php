@@ -30,6 +30,7 @@ class BillingTest extends TestCase
             'name' => 'Billing Co',
             'owner_email' => 'owner@test.com',
             'trial_ends_at' => now()->addDays(14),
+            'onboarded_at' => now()->toIso8601String(),
         ]);
         $this->tenant->domains()->create(['domain' => 'billing']);
     }

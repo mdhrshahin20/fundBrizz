@@ -10,8 +10,12 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string|null $mode
+ * @property string|null $instructions
  * @property string|null $publishable_key
  * @property string|null $secret_key
+ * @property string|null $paypal_client_id
+ * @property string|null $paypal_secret
+ * @property string $paypal_environment
  * @property bool $is_active
  */
 class PaymentGateway extends Model
@@ -19,6 +23,10 @@ class PaymentGateway extends Model
     public const MODE_CONNECT = 'connect';
 
     public const MODE_KEYS = 'keys';
+
+    public const MODE_PAYPAL = 'paypal';
+
+    public const MODE_OFFLINE = 'offline';
 
     protected $guarded = [];
 
@@ -29,6 +37,7 @@ class PaymentGateway extends Model
     {
         return [
             'secret_key' => 'encrypted',
+            'paypal_secret' => 'encrypted',
             'is_active' => 'boolean',
         ];
     }
@@ -57,5 +66,32 @@ class PaymentGateway extends Model
     public function usesConnect(): bool
     {
         return $this->is_active && $this->mode === self::MODE_CONNECT;
+    }
+
+    /**
+     * Whether the tenant is charging through PayPal (Orders v2).
+     */
+    public function usesPayPal(): bool
+    {
+        return $this->is_active
+            && $this->mode === self::MODE_PAYPAL
+            && $this->paypalConfigured();
+    }
+
+    /**
+     * Whether PayPal credentials are present (regardless of which mode is active).
+     */
+    public function paypalConfigured(): bool
+    {
+        return filled($this->paypal_client_id) && filled($this->paypal_secret);
+    }
+
+    /**
+     * Whether the tenant collects gifts offline (bank transfer, cheque, cash):
+     * donors pledge and an admin confirms the payment manually.
+     */
+    public function usesOffline(): bool
+    {
+        return $this->is_active && $this->mode === self::MODE_OFFLINE;
     }
 }

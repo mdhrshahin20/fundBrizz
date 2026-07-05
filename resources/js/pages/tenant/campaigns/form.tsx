@@ -1,10 +1,24 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Check,
+    HeartHandshake,
+    Megaphone,
+    Plus,
+    Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index, store, update } from '@/routes/tenant/campaigns';
+import { autosave, index, store, update } from '@/routes/tenant/campaigns';
+import {
+    destroy as destroyUpdate,
+    store as storeUpdate,
+} from '@/routes/tenant/campaigns/updates';
+
+type FaqItem = { question: string; answer: string };
 
 type ExistingCampaign = {
     id: number;
@@ -15,11 +29,28 @@ type ExistingCampaign = {
     goal_amount: number;
     currency: string;
     status: string;
+    scheduled_for: string | null;
+    faq: FaqItem[];
     deadline: string | null;
+};
+
+type CampaignUpdate = {
+    id: number;
+    title: string;
+    body: string;
+    posted_at: string;
 };
 
 type Props = {
     campaign: ExistingCampaign | null;
+    updates?: CampaignUpdate[];
+};
+
+type SharedProps = {
+    tenant: {
+        name: string;
+        branding: { primary_color: string; logo_url: string | null };
+    } | null;
 };
 
 const controlClass =
@@ -32,24 +63,117 @@ const STATUSES = [
     { value: 'completed', label: 'Completed' },
 ];
 
-export default function CampaignForm({ campaign }: Props) {
-    const editing = campaign !== null;
+const statusStyles: Record<string, string> = {
+    active: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    draft: 'bg-muted text-muted-foreground',
+    paused: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    completed: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+};
 
-    const form = useForm({
+function money(dollars: number, currency: string): string {
+    try {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency,
+            maximumFractionDigits: 0,
+        }).format(dollars);
+    } catch {
+        return `${currency} ${dollars}`;
+    }
+}
+
+export default function CampaignForm({ campaign, updates = [] }: Props) {
+    const editing = campaign !== null;
+    const { tenant } = usePage<SharedProps>().props;
+    const brand = tenant?.branding.primary_color ?? '#10b981';
+
+    const updateForm = useForm({ title: '', body: '' });
+    const postUpdate = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!campaign) return;
+        updateForm.post(storeUpdate(campaign.id).url, {
+            preserveScroll: true,
+            onSuccess: () => updateForm.reset(),
+        });
+    };
+    const deleteUpdate = (id: number) => {
+        if (!campaign) return;
+        router.delete(destroyUpdate([campaign.id, id]).url, {
+            preserveScroll: true,
+        });
+    };
+
+    const form = useForm<{
+        title: string;
+        summary: string;
+        story: string;
+        goal_amount: string;
+        currency: string;
+        status: string;
+        scheduled_for: string;
+        faq: FaqItem[];
+        deadline: string;
+    }>({
         title: campaign?.title ?? '',
         summary: campaign?.summary ?? '',
         story: campaign?.story ?? '',
         goal_amount: campaign ? String(campaign.goal_amount) : '',
         currency: campaign?.currency ?? 'USD',
         status: campaign?.status ?? 'draft',
+        scheduled_for: campaign?.scheduled_for ?? '',
+        faq: campaign?.faq ?? [],
         deadline: campaign?.deadline ?? '',
     });
 
     const { data, setData, errors, processing } = form;
+    const goal = Math.max(0, parseFloat(data.goal_amount || '0'));
+
+    // Autosave (edit mode): debounced PATCH that keeps the editor in place.
+    const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>(
+        'idle',
+    );
+    const skipFirst = useRef(true);
+    useEffect(() => {
+        if (!editing || !campaign) return;
+        if (skipFirst.current) {
+            skipFirst.current = false;
+            return;
+        }
+        setSaveState('saving');
+        const t = setTimeout(() => {
+            router.patch(autosave(campaign.id).url, { ...data }, {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setSaveState('saved'),
+                onError: () => setSaveState('idle'),
+            });
+        }, 1200);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+        data.title,
+        data.summary,
+        data.story,
+        data.goal_amount,
+        data.currency,
+        data.status,
+        data.scheduled_for,
+        data.deadline,
+        JSON.stringify(data.faq),
+    ]);
+
+    const addFaq = () =>
+        setData('faq', [...data.faq, { question: '', answer: '' }]);
+    const updateFaq = (i: number, key: keyof FaqItem, value: string) =>
+        setData(
+            'faq',
+            data.faq.map((f, idx) => (idx === i ? { ...f, [key]: value } : f)),
+        );
+    const removeFaq = (i: number) =>
+        setData('faq', data.faq.filter((_, idx) => idx !== i));
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-
         if (editing && campaign) {
             form.put(update(campaign.id).url);
         } else {
@@ -61,7 +185,7 @@ export default function CampaignForm({ campaign }: Props) {
         <>
             <Head title={editing ? `Edit ${campaign?.title}` : 'New campaign'} />
 
-            <div className="mx-auto flex max-w-2xl flex-col gap-6">
+            <div className="mx-auto flex max-w-6xl flex-col gap-6">
                 <Link
                     href={index()}
                     className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -70,158 +194,439 @@ export default function CampaignForm({ campaign }: Props) {
                     Back to campaigns
                 </Link>
 
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        {editing ? 'Edit campaign' : 'New campaign'}
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {editing
-                            ? 'Update your campaign details and goal.'
-                            : 'Set up a fundraising page with a goal and story.'}
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {editing ? 'Edit campaign' : 'New campaign'}
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {editing
+                                ? 'Update your campaign — the preview shows how donors will see it.'
+                                : 'Set up a fundraising page. The preview updates as you type.'}
+                        </p>
+                    </div>
+                    {editing && saveState !== 'idle' && (
+                        <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                            {saveState === 'saving' ? (
+                                <>
+                                    <span className="size-2 animate-pulse rounded-full bg-amber-500" />
+                                    Saving…
+                                </>
+                            ) : (
+                                <>
+                                    <Check className="size-3.5 text-emerald-500" />
+                                    Saved
+                                </>
+                            )}
+                        </span>
+                    )}
                 </div>
 
-                <form onSubmit={submit} className="flex flex-col gap-8">
-                    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
-                        <div className="grid gap-2">
-                            <Label htmlFor="title">Title</Label>
-                            <Input
-                                id="title"
-                                value={data.title}
-                                onChange={(e) => setData('title', e.target.value)}
-                                placeholder="Clean Water for Rural Schools"
-                            />
-                            <InputError message={errors.title} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="summary">Short summary</Label>
-                            <Input
-                                id="summary"
-                                value={data.summary}
-                                onChange={(e) =>
-                                    setData('summary', e.target.value)
-                                }
-                                placeholder="One line that appears on the campaign card."
-                            />
-                            <InputError message={errors.summary} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="story">Story</Label>
-                            <textarea
-                                id="story"
-                                className={`${controlClass} h-40 py-2`}
-                                value={data.story}
-                                onChange={(e) => setData('story', e.target.value)}
-                                placeholder="Tell donors why this campaign matters…"
-                            />
-                            <InputError message={errors.story} />
-                        </div>
-                    </section>
-
-                    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
-                        <h2 className="font-medium">Goal &amp; schedule</h2>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+                    {/* Editor */}
+                    <form onSubmit={submit} className="flex flex-col gap-8">
+                        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
                             <div className="grid gap-2">
-                                <Label htmlFor="goal_amount">
-                                    Goal amount
-                                </Label>
-                                <div className="relative">
-                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                                        $
-                                    </span>
+                                <Label htmlFor="title">Title</Label>
+                                <Input
+                                    id="title"
+                                    value={data.title}
+                                    onChange={(e) =>
+                                        setData('title', e.target.value)
+                                    }
+                                    placeholder="Clean Water for Rural Schools"
+                                />
+                                <InputError message={errors.title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="summary">Short summary</Label>
+                                <Input
+                                    id="summary"
+                                    value={data.summary}
+                                    onChange={(e) =>
+                                        setData('summary', e.target.value)
+                                    }
+                                    placeholder="One line that appears on the campaign card."
+                                />
+                                <InputError message={errors.summary} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="story">Story</Label>
+                                <textarea
+                                    id="story"
+                                    className={`${controlClass} h-40 py-2`}
+                                    value={data.story}
+                                    onChange={(e) =>
+                                        setData('story', e.target.value)
+                                    }
+                                    placeholder="Tell donors why this campaign matters…"
+                                />
+                                <InputError message={errors.story} />
+                            </div>
+                        </section>
+
+                        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                            <h2 className="font-medium">Goal &amp; schedule</h2>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="goal_amount">
+                                        Goal amount
+                                    </Label>
+                                    <div className="relative">
+                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                                            $
+                                        </span>
+                                        <Input
+                                            id="goal_amount"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            className="pl-7"
+                                            value={data.goal_amount}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'goal_amount',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="10000"
+                                        />
+                                    </div>
+                                    <InputError message={errors.goal_amount} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="currency">Currency</Label>
                                     <Input
-                                        id="goal_amount"
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        className="pl-7"
-                                        value={data.goal_amount}
+                                        id="currency"
+                                        maxLength={3}
+                                        className="uppercase"
+                                        value={data.currency}
                                         onChange={(e) =>
                                             setData(
-                                                'goal_amount',
+                                                'currency',
+                                                e.target.value.toUpperCase(),
+                                            )
+                                        }
+                                    />
+                                    <InputError message={errors.currency} />
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="status">Status</Label>
+                                    <select
+                                        id="status"
+                                        className={controlClass}
+                                        value={data.status}
+                                        onChange={(e) =>
+                                            setData('status', e.target.value)
+                                        }
+                                    >
+                                        {STATUSES.map((s) => (
+                                            <option key={s.value} value={s.value}>
+                                                {s.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError message={errors.status} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="deadline">
+                                        Deadline{' '}
+                                        <span className="text-muted-foreground">
+                                            (optional)
+                                        </span>
+                                    </Label>
+                                    <Input
+                                        id="deadline"
+                                        type="date"
+                                        value={data.deadline}
+                                        onChange={(e) =>
+                                            setData('deadline', e.target.value)
+                                        }
+                                    />
+                                    <InputError message={errors.deadline} />
+                                </div>
+                            </div>
+
+                            {data.status === 'draft' && (
+                                <div className="grid gap-2 rounded-xl border border-dashed border-border p-4">
+                                    <Label htmlFor="scheduled_for">
+                                        Schedule publish{' '}
+                                        <span className="text-muted-foreground">
+                                            (optional)
+                                        </span>
+                                    </Label>
+                                    <Input
+                                        id="scheduled_for"
+                                        type="datetime-local"
+                                        value={data.scheduled_for}
+                                        onChange={(e) =>
+                                            setData(
+                                                'scheduled_for',
                                                 e.target.value,
                                             )
                                         }
-                                        placeholder="10000"
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        This draft goes live automatically at the
+                                        chosen time.
+                                    </p>
+                                    <InputError message={errors.scheduled_for} />
                                 </div>
-                                <InputError message={errors.goal_amount} />
-                            </div>
+                            )}
+                        </section>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="currency">Currency</Label>
-                                <Input
-                                    id="currency"
-                                    maxLength={3}
-                                    className="uppercase"
-                                    value={data.currency}
-                                    onChange={(e) =>
-                                        setData(
-                                            'currency',
-                                            e.target.value.toUpperCase(),
-                                        )
-                                    }
-                                />
-                                <InputError message={errors.currency} />
-                            </div>
-                        </div>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="status">Status</Label>
-                                <select
-                                    id="status"
-                                    className={controlClass}
-                                    value={data.status}
-                                    onChange={(e) =>
-                                        setData('status', e.target.value)
-                                    }
+                        {/* FAQ */}
+                        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                            <div className="flex items-center justify-between">
+                                <h2 className="font-medium">FAQ</h2>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={addFaq}
                                 >
-                                    {STATUSES.map((s) => (
-                                        <option key={s.value} value={s.value}>
-                                            {s.label}
-                                        </option>
+                                    <Plus className="size-3.5" />
+                                    Add question
+                                </Button>
+                            </div>
+                            {data.faq.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">
+                                    Answer common questions donors ask — shown as
+                                    an accordion on your page.
+                                </p>
+                            ) : (
+                                <div className="flex flex-col gap-3">
+                                    {data.faq.map((item, i) => (
+                                        <div
+                                            key={i}
+                                            className="flex flex-col gap-2 rounded-xl border border-border p-4"
+                                        >
+                                            <div className="flex items-center gap-2">
+                                                <Input
+                                                    placeholder="Question"
+                                                    value={item.question}
+                                                    onChange={(e) =>
+                                                        updateFaq(
+                                                            i,
+                                                            'question',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => removeFaq(i)}
+                                                    title="Remove"
+                                                >
+                                                    <Trash2 className="size-4 text-destructive" />
+                                                </Button>
+                                            </div>
+                                            <textarea
+                                                className={`${controlClass} h-16 py-2`}
+                                                placeholder="Answer"
+                                                value={item.answer}
+                                                onChange={(e) =>
+                                                    updateFaq(
+                                                        i,
+                                                        'answer',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
                                     ))}
-                                </select>
-                                <InputError message={errors.status} />
+                                </div>
+                            )}
+                        </section>
+
+                        <div className="flex items-center gap-3">
+                            <Button type="submit" disabled={processing}>
+                                {editing ? 'Save changes' : 'Create campaign'}
+                            </Button>
+                            <Link href={index()}>
+                                <Button type="button" variant="ghost">
+                                    Cancel
+                                </Button>
+                            </Link>
+                        </div>
+                    </form>
+
+                    {/* Live preview */}
+                    <div className="lg:sticky lg:top-8 lg:self-start">
+                        <div className="mb-2 text-xs font-medium text-muted-foreground">
+                            Donor page preview
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
+                            <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+                                {tenant?.branding.logo_url ? (
+                                    <img
+                                        src={tenant.branding.logo_url}
+                                        alt=""
+                                        className="size-6 rounded object-cover"
+                                    />
+                                ) : (
+                                    <span
+                                        className="flex size-6 items-center justify-center rounded text-xs font-semibold text-white"
+                                        style={{ background: brand }}
+                                    >
+                                        {(tenant?.name ?? 'W')
+                                            .charAt(0)
+                                            .toUpperCase()}
+                                    </span>
+                                )}
+                                <span className="text-sm font-semibold">
+                                    {tenant?.name}
+                                </span>
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="deadline">
-                                    Deadline{' '}
-                                    <span className="text-muted-foreground">
-                                        (optional)
+                            <div
+                                className="aspect-[16/8] w-full"
+                                style={{
+                                    background: `linear-gradient(135deg, ${brand}33, ${brand}14)`,
+                                }}
+                            />
+
+                            <div className="flex flex-col gap-4 p-5">
+                                <div className="flex items-start justify-between gap-2">
+                                    <h3 className="text-lg font-bold leading-tight">
+                                        {data.title || 'Your campaign title'}
+                                    </h3>
+                                    <span
+                                        className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
+                                            statusStyles[data.status] ??
+                                            statusStyles.draft
+                                        }`}
+                                    >
+                                        {data.status}
                                     </span>
-                                </Label>
-                                <Input
-                                    id="deadline"
-                                    type="date"
-                                    value={data.deadline}
-                                    onChange={(e) =>
-                                        setData('deadline', e.target.value)
-                                    }
-                                />
-                                <InputError message={errors.deadline} />
+                                </div>
+                                {data.summary && (
+                                    <p className="-mt-2 text-sm text-muted-foreground">
+                                        {data.summary}
+                                    </p>
+                                )}
+
+                                <div>
+                                    <div className="flex items-baseline justify-between text-sm">
+                                        <span className="font-bold">
+                                            {money(0, data.currency)}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            of {money(goal, data.currency)}
+                                        </span>
+                                    </div>
+                                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+                                        <div
+                                            className="h-full rounded-full"
+                                            style={{
+                                                width: '2%',
+                                                background: brand,
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-md text-sm font-medium text-white"
+                                    style={{ background: brand }}
+                                >
+                                    <HeartHandshake className="size-4" />
+                                    Donate
+                                </button>
                             </div>
                         </div>
-                    </section>
-
-                    <div className="flex items-center gap-3">
-                        <Button type="submit" disabled={processing}>
-                            {editing ? 'Save changes' : 'Create campaign'}
-                        </Button>
-                        <Link href={index()}>
-                            <Button type="button" variant="ghost">
-                                Cancel
-                            </Button>
-                        </Link>
                     </div>
-                </form>
+                </div>
+
+                {editing && (
+                    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                        <div className="flex items-center gap-2">
+                            <Megaphone className="size-4" />
+                            <h2 className="font-medium">Campaign updates</h2>
+                        </div>
+                        <p className="-mt-2 text-sm text-muted-foreground">
+                            Post progress to keep supporters engaged — shown as a
+                            timeline on your donor page.
+                        </p>
+
+                        <form
+                            onSubmit={postUpdate}
+                            className="flex flex-col gap-3 rounded-xl border border-border p-4"
+                        >
+                            <Input
+                                placeholder="Update title"
+                                value={updateForm.data.title}
+                                onChange={(e) =>
+                                    updateForm.setData('title', e.target.value)
+                                }
+                            />
+                            <InputError message={updateForm.errors.title} />
+                            <textarea
+                                className={`${controlClass} h-20 py-2`}
+                                placeholder="Share what’s happened so far…"
+                                value={updateForm.data.body}
+                                onChange={(e) =>
+                                    updateForm.setData('body', e.target.value)
+                                }
+                            />
+                            <InputError message={updateForm.errors.body} />
+                            <Button
+                                type="submit"
+                                size="sm"
+                                className="self-start"
+                                disabled={updateForm.processing}
+                            >
+                                Post update
+                            </Button>
+                        </form>
+
+                        {updates.length > 0 && (
+                            <ul className="flex flex-col gap-3">
+                                {updates.map((u) => (
+                                    <li
+                                        key={u.id}
+                                        className="flex items-start justify-between gap-3 rounded-xl border border-border p-4"
+                                    >
+                                        <div>
+                                            <div className="text-xs text-muted-foreground">
+                                                {new Date(
+                                                    u.posted_at,
+                                                ).toLocaleDateString()}
+                                            </div>
+                                            <div className="font-medium">
+                                                {u.title}
+                                            </div>
+                                            <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                                                {u.body}
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => deleteUpdate(u.id)}
+                                            title="Delete update"
+                                        >
+                                            <Trash2 className="size-4 text-destructive" />
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                )}
             </div>
         </>
     );
 }
-

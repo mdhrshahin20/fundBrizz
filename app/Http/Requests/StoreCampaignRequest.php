@@ -40,6 +40,26 @@ class StoreCampaignRequest extends FormRequest
                 Campaign::STATUS_COMPLETED,
             ])],
             'deadline' => ['nullable', 'date'],
+            'scheduled_for' => ['nullable', 'date'],
+            'faq' => ['nullable', 'array', 'max:30'],
+            'faq.*.question' => ['required', 'string', 'max:255'],
+            'faq.*.answer' => ['required', 'string', 'max:2000'],
         ];
+    }
+
+    /**
+     * Drop FAQ rows that are entirely blank before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (is_array($this->input('faq'))) {
+            $faq = collect($this->input('faq'))
+                ->filter(fn ($row) => is_array($row)
+                    && (filled($row['question'] ?? null) || filled($row['answer'] ?? null)))
+                ->values()
+                ->all();
+
+            $this->merge(['faq' => $faq]);
+        }
     }
 }

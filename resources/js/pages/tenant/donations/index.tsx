@@ -1,9 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { HeartHandshake, Plus, Trash2 } from 'lucide-react';
+import { Check, HeartHandshake, Plus, Trash2 } from 'lucide-react';
 import { Pagination, type Paginated } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { create, destroy } from '@/routes/tenant/donations';
+import { confirm as confirmRoute, create, destroy } from '@/routes/tenant/donations';
 
 type Donation = {
     id: number;
@@ -43,6 +43,14 @@ export default function DonationsIndex({ donations, totals, can }: Props) {
         if (confirm('Delete this donation? This cannot be undone.')) {
             router.delete(destroy(donation.id).url, { preserveScroll: true });
         }
+    };
+
+    const markPaid = (donation: Donation) => {
+        router.patch(
+            confirmRoute(donation.id).url,
+            {},
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -154,17 +162,32 @@ export default function DonationsIndex({ donations, totals, can }: Props) {
                                         <td className="px-4 py-3 text-right font-medium tabular-nums">
                                             {money(d.amount, d.currency)}
                                         </td>
-                                        <td className="px-4 py-3 text-right">
-                                            {can.delete && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    title="Delete donation"
-                                                    onClick={() => remove(d)}
-                                                >
-                                                    <Trash2 className="size-4 text-destructive" />
-                                                </Button>
-                                            )}
+                                        <td className="px-4 py-3">
+                                            <div className="flex items-center justify-end gap-1">
+                                                {can.create &&
+                                                    d.status === 'pending' && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                markPaid(d)
+                                                            }
+                                                        >
+                                                            <Check className="size-3.5" />
+                                                            Mark paid
+                                                        </Button>
+                                                    )}
+                                                {can.delete && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        title="Delete donation"
+                                                        onClick={() => remove(d)}
+                                                    >
+                                                        <Trash2 className="size-4 text-destructive" />
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

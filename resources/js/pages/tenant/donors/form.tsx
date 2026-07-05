@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import InputError from '@/components/input-error';
+import { TagInput } from '@/components/tag-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,7 @@ type ExistingDonor = {
     email: string | null;
     phone: string | null;
     notes: string | null;
+    tags: string[];
 };
 
 type Props = {
@@ -24,11 +26,18 @@ const controlClass =
 export default function DonorForm({ donor }: Props) {
     const editing = donor !== null;
 
-    const form = useForm({
+    const form = useForm<{
+        name: string;
+        email: string;
+        phone: string;
+        notes: string;
+        tags: string[];
+    }>({
         name: donor?.name ?? '',
         email: donor?.email ?? '',
         phone: donor?.phone ?? '',
         notes: donor?.notes ?? '',
+        tags: donor?.tags ?? [],
     });
 
     const { data, setData, errors, processing } = form;
@@ -107,6 +116,16 @@ export default function DonorForm({ donor }: Props) {
                             />
                             <InputError message={errors.phone} />
                         </div>
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label>Tags</Label>
+                        <TagInput
+                            value={data.tags}
+                            onChange={(tags) => setData('tags', tags)}
+                            placeholder="e.g. major-donor, monthly — Enter to add"
+                        />
+                        <InputError message={errors.tags} />
                     </div>
 
                     <div className="grid gap-2">

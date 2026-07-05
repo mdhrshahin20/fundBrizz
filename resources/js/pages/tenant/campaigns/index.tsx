@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CalendarDays,
+    Copy,
     ExternalLink,
     HeartHandshake,
     Megaphone,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { create, destroy, edit } from '@/routes/tenant/campaigns';
+import { clone, create, destroy, edit } from '@/routes/tenant/campaigns';
 import { show as publicShow } from '@/routes/public/campaign';
 
 type Campaign = {
@@ -64,6 +65,10 @@ export default function CampaignsIndex({ campaigns, can, usage }: Props) {
         if (confirm(`Delete "${campaign.title}"? This cannot be undone.`)) {
             router.delete(destroy(campaign.id).url, { preserveScroll: true });
         }
+    };
+
+    const duplicate = (campaign: Campaign) => {
+        router.post(clone(campaign.id).url);
     };
 
     return (
@@ -219,6 +224,18 @@ export default function CampaignsIndex({ campaigns, can, usage }: Props) {
                                             Public page
                                         </a>
                                         <div className="ml-auto flex items-center gap-2">
+                                            {can.create && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    title="Duplicate campaign"
+                                                    onClick={() =>
+                                                        duplicate(campaign)
+                                                    }
+                                                >
+                                                    <Copy className="size-4" />
+                                                </Button>
+                                            )}
                                             {can.update && (
                                                 <Link
                                                     href={edit(campaign.id)}

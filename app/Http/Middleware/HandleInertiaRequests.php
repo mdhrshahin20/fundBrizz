@@ -57,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'id' => tenant()->getTenantKey(),
                 'name' => tenant()->name,
                 'hostname' => tenant()->hostname(),
+                'branding' => tenant()->branding(),
                 'entitlements' => [
                     'flags' => collect(array_keys(PlanFeatures::flags()))
                         ->mapWithKeys(fn (string $flag) => [$flag => tenant()->planAllows($flag)])

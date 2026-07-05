@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Tenant\TenantDashboardController;
+use App\Support\RolesAndPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,6 +33,12 @@ class DashboardController extends Controller
         $tenant = tenant();
 
         abort_if($tenant->isSuspended(), 403, 'This workspace has been suspended.');
+
+        // First-run: walk a new org through the onboarding wizard before the app.
+        // Only the person who can configure the org is sent there.
+        if (! $tenant->isOnboarded() && $request->user()->can(RolesAndPermissions::SETTINGS_MANAGE)) {
+            return redirect()->route('tenant.onboarding.show');
+        }
 
         if (! $tenant->subscribed() && ! $tenant->onGenericTrial()) {
             return redirect()->route('tenant.billing.show');

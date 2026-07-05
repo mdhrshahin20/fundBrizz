@@ -1,0 +1,169 @@
+<?php
+
+namespace Tests\Feature\Tenant;
+
+use App\Models\Campaign;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Support\RolesAndPermissions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class OrganizationSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Tenant $tenant;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+
+        $this->tenant = Tenant::create([
+            'name' => 'Hope Foundation',
+            'trial_ends_at' => now()->addDays(14),
+        ]);
+        $this->tenant->domains()->create(['domain' => 'hope']);
+    }
+
+    protected function tearDown(): void
+    {
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+        Tenant::all()->each->delete();
+
+        parent::tearDown();
+    }
+
+    private function url(string $path): string
+    {
+        return 'http://hope.'.Tenant::centralDomain().$path;
+    }
+
+    private function tenantUser(string $role, string $email): User
+    {
+        return $this->tenant->run(function () use ($role, $email) {
+            $user = User::create([
+                'name' => $role.' User',
+                'email' => $email,
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]);
+            $user->assignRole($role);
+
+            return $user;
+        });
+    }
+
+    public function test_the_settings_page_renders_with_defaults(): void
+    {
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER, 'owner@test.com');
+
+        $this->actingAs($owner)
+            ->get($this->url('/organization'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tenant/organization')
+                ->where('organization.name', 'Hope Foundation')
+                ->where('organization.primary_color', Tenant::DEFAULT_PRIMARY_COLOR)
+                ->where('organization.currency', 'USD')
+            );
+    }
+
+    public function test_an_admin_can_update_the_profile(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->patch($this->url('/organization/profile'), [
+                'name' => 'Hope Intl',
+                'tagline' => 'Water for all',
+                'description' => 'We build wells.',
+            ])
+            ->assertRedirect();
+
+        $this->tenant->refresh();
+        $this->assertSame('Hope Intl', $this->tenant->name);
+        $this->assertSame('Water for all', $this->tenant->tagline);
+        $this->assertSame('We build wells.', $this->tenant->description);
+    }
+
+    public function test_an_admin_can_update_branding(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->patch($this->url('/organization/branding'), [
+                'primary_color' => '#1D4ED8',
+                'logo_url' => 'https://example.com/logo.png',
+            ])
+            ->assertRedirect();
+
+        $this->tenant->refresh();
+        $this->assertSame('#1d4ed8', $this->tenant->primaryColor());
+        $this->assertSame('https://example.com/logo.png', $this->tenant->branding()['logo_url']);
+    }
+
+    public function test_branding_rejects_an_invalid_hex_color(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->from($this->url('/organization'))
+            ->patch($this->url('/organization/branding'), [
+                'primary_color' => 'blue',
+            ])
+            ->assertSessionHasErrors('primary_color');
+    }
+
+    public function test_an_admin_can_update_regional_settings(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->patch($this->url('/organization/regional'), [
+                'timezone' => 'Asia/Dhaka',
+                'currency' => 'BDT',
+            ])
+            ->assertRedirect();
+
+        $this->tenant->refresh();
+        $this->assertSame('Asia/Dhaka', $this->tenant->timezone);
+        $this->assertSame('BDT', $this->tenant->currency);
+    }
+
+    public function test_a_member_cannot_manage_settings(): void
+    {
+        $member = $this->tenantUser(RolesAndPermissions::MEMBER, 'member@test.com');
+
+        $this->actingAs($member)
+            ->patch($this->url('/organization/branding'), [
+                'primary_color' => '#000000',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_branding_is_applied_to_the_hosted_page(): void
+    {
+        $this->tenant->forceFill(['primary_color' => '#7c3aed'])->save();
+
+        $slug = $this->tenant->run(fn () => Campaign::factory()->create([
+            'slug' => 'clean-water',
+            'status' => Campaign::STATUS_ACTIVE,
+        ])->slug);
+
+        $this->get($this->url("/c/{$slug}"))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('public/campaign')
+                ->where('tenant.branding.primary_color', '#7c3aed')
+            );
+    }
+}

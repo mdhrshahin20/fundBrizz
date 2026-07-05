@@ -26,12 +26,51 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string|null $stripe_connect_id
  * @property bool $stripe_connect_charges_enabled
  * @property bool $stripe_connect_details_submitted
+ * @property string|null $primary_color virtual (data JSON) — org brand colour
+ * @property string|null $logo_url virtual (data JSON) — org logo URL
+ * @property string|null $tagline virtual (data JSON) — org tagline
+ * @property string|null $description virtual (data JSON) — org description
+ * @property string|null $timezone virtual (data JSON) — org timezone
+ * @property string|null $currency virtual (data JSON) — org display currency
+ * @property string|null $onboarded_at virtual (data JSON) — onboarding completion timestamp
+ * @property string|null $tax_id virtual (data JSON) — org tax / charity number
+ * @property string|null $receipt_statement virtual (data JSON) — receipt footer statement
+ * @property bool|null $receipts_enabled virtual (data JSON) — issue tax receipts
  */
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
     use Billable;
     use HasDatabase;
     use HasDomains;
+
+    /** Fallback brand colour (emerald) when the org hasn't picked one. */
+    public const DEFAULT_PRIMARY_COLOR = '#10b981';
+
+    /**
+     * The org's brand colour, falling back to the platform default. Stored in the
+     * tenant `data` JSON (not a custom column), so no migration is required.
+     */
+    public function primaryColor(): string
+    {
+        $color = $this->primary_color;
+
+        return is_string($color) && $color !== '' ? $color : self::DEFAULT_PRIMARY_COLOR;
+    }
+
+    /**
+     * Branding + identity settings surfaced to the frontend (hosted pages,
+     * sidebar, previews).
+     *
+     * @return array{primary_color: string, logo_url: string|null, tagline: string|null}
+     */
+    public function branding(): array
+    {
+        return [
+            'primary_color' => $this->primaryColor(),
+            'logo_url' => is_string($this->logo_url) ? $this->logo_url : null,
+            'tagline' => is_string($this->tagline) ? $this->tagline : null,
+        ];
+    }
 
     /**
      * The email Stripe associates with this tenant's customer record.
@@ -114,6 +153,36 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /**
+     * Whether the org has completed the post-signup onboarding wizard.
+     */
+    public function isOnboarded(): bool
+    {
+        return filled($this->onboarded_at);
+    }
+
+    /**
+     * Tax-receipt configuration (stored in the tenant `data` JSON).
+     *
+     * @return array{tax_id: string|null, statement: string|null, enabled: bool}
+     */
+    public function receiptSettings(): array
+    {
+        return [
+            'tax_id' => is_string($this->tax_id) ? $this->tax_id : null,
+            'statement' => is_string($this->receipt_statement) ? $this->receipt_statement : null,
+            'enabled' => (bool) ($this->receipts_enabled ?? true),
+        ];
+    }
+
+    /**
+     * Mark onboarding as complete (stored in the tenant `data` JSON).
+     */
+    public function markOnboarded(): void
+    {
+        $this->forceFill(['onboarded_at' => now()->toIso8601String()])->save();
     }
 
     /**

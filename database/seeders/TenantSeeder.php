@@ -80,6 +80,8 @@ class TenantSeeder extends Seeder
             'owner_name' => $ownerName,
             'owner_email' => $ownerEmail,
             'trial_ends_at' => now()->addDays(14),
+            // Demo tenants skip the first-run onboarding wizard.
+            'onboarded_at' => now()->toIso8601String(),
         ]);
 
         $tenant->domains()->create(['domain' => $spec['subdomain']]);

@@ -2,13 +2,26 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Tenant\AnalyticsController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\CampaignController;
+use App\Http\Controllers\Tenant\CampaignUpdateController;
 use App\Http\Controllers\Tenant\DonationController;
 use App\Http\Controllers\Tenant\DonorController;
+use App\Http\Controllers\Tenant\DonorExportController;
+use App\Http\Controllers\Tenant\DonorImportController;
+use App\Http\Controllers\Tenant\DonorSegmentController;
+use App\Http\Controllers\Tenant\EmbedController;
 use App\Http\Controllers\Tenant\MemberController;
+use App\Http\Controllers\Tenant\OnboardingController;
+use App\Http\Controllers\Tenant\OrganizationController;
 use App\Http\Controllers\Tenant\PaymentGatewayController;
 use App\Http\Controllers\Tenant\PublicCampaignController;
+use App\Http\Controllers\Tenant\PublicRecurringController;
+use App\Http\Controllers\Tenant\ReceiptController;
+use App\Http\Controllers\Tenant\RecurringDonationController;
+use App\Http\Controllers\Tenant\ReportController;
+use App\Http\Controllers\Tenant\WidgetController;
 use App\Support\RolesAndPermissions;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Features\UserImpersonation;
@@ -44,7 +57,34 @@ Route::middleware([
     Route::post('/c/{campaign:slug}/donate', [PublicCampaignController::class, 'donate'])
         ->name('public.campaign.donate');
 
+    // Donor self-service portal for a recurring gift (password-less magic link).
+    Route::get('/give/{token}', [PublicRecurringController::class, 'show'])
+        ->name('public.recurring.show');
+    Route::patch('/give/{token}', [PublicRecurringController::class, 'update'])
+        ->name('public.recurring.update');
+
+    // Public printable tax receipt (donor-shareable by token).
+    Route::get('/r/{token}', [ReceiptController::class, 'show'])
+        ->name('public.receipt.show');
+    Route::get('/r/{token}/pdf', [ReceiptController::class, 'download'])
+        ->name('public.receipt.pdf');
+
+    // Embeddable donation widget (iframe card + JS loader), frameable anywhere.
+    Route::get('/embed.js', [EmbedController::class, 'script'])
+        ->name('public.embed.script');
+    Route::get('/embed/c/{campaign:slug}', [EmbedController::class, 'card'])
+        ->name('public.embed.card');
+
     Route::middleware(['auth', 'verified'])->group(function () {
+        // First-run onboarding wizard (name → branding → regional). Reachable
+        // before subscription/onboarding gates so a new org can complete setup.
+        Route::get('/onboarding', [OnboardingController::class, 'show'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.onboarding.show');
+        Route::post('/onboarding', [OnboardingController::class, 'store'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.onboarding.store');
+
         // Billing is always reachable (even without an active subscription) so a
         // lapsed tenant can re-subscribe. Viewing requires billing.view; taking
         // action (checkout / portal) requires billing.manage.
@@ -73,9 +113,33 @@ Route::middleware([
         Route::put('/payment-gateway/keys', [PaymentGatewayController::class, 'saveKeys'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.payment-gateway.keys');
+        Route::put('/payment-gateway/paypal', [PaymentGatewayController::class, 'savePayPal'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.payment-gateway.paypal');
+        Route::put('/payment-gateway/offline', [PaymentGatewayController::class, 'saveOffline'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.payment-gateway.offline');
         Route::delete('/payment-gateway', [PaymentGatewayController::class, 'disconnect'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.payment-gateway.disconnect');
+
+        // Organization settings (profile · branding · regional). Not
+        // subscription-gated so a lapsed workspace can still manage itself.
+        Route::get('/organization', [OrganizationController::class, 'edit'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.organization.edit');
+        Route::patch('/organization/profile', [OrganizationController::class, 'updateProfile'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.organization.profile');
+        Route::patch('/organization/branding', [OrganizationController::class, 'updateBranding'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.organization.branding');
+        Route::patch('/organization/regional', [OrganizationController::class, 'updateRegional'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.organization.regional');
+        Route::patch('/organization/receipts', [OrganizationController::class, 'updateReceipts'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.organization.receipts');
 
         // Team member management, gated behind an active subscription or trial
         // and the matching permission (seeded per-tenant via spatie).
@@ -90,15 +154,29 @@ Route::middleware([
             Route::post('/campaigns', [CampaignController::class, 'store'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_CREATE)
                 ->name('tenant.campaigns.store');
+            Route::post('/campaigns/{campaign}/clone', [CampaignController::class, 'clone'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_CREATE)
+                ->name('tenant.campaigns.clone');
             Route::get('/campaigns/{campaign}/edit', [CampaignController::class, 'edit'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.campaigns.edit');
             Route::put('/campaigns/{campaign}', [CampaignController::class, 'update'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.campaigns.update');
+            Route::patch('/campaigns/{campaign}/autosave', [CampaignController::class, 'autosave'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.campaigns.autosave');
             Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_DELETE)
                 ->name('tenant.campaigns.destroy');
+
+            // Campaign progress updates (timeline on the hosted page).
+            Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.campaigns.updates.store');
+            Route::delete('/campaigns/{campaign}/updates/{update}', [CampaignUpdateController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.campaigns.updates.destroy');
 
             // Donor CRM.
             Route::get('/donors', [DonorController::class, 'index'])
@@ -107,6 +185,21 @@ Route::middleware([
             Route::get('/donors/create', [DonorController::class, 'create'])
                 ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
                 ->name('tenant.donors.create');
+            Route::get('/donors/import', [DonorImportController::class, 'create'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.donors.import');
+            Route::post('/donors/import', [DonorImportController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.donors.import.store');
+            Route::get('/donors/export', [DonorExportController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.donors.export');
+            Route::post('/donor-segments', [DonorSegmentController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.donor-segments.store');
+            Route::delete('/donor-segments/{segment}', [DonorSegmentController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.donor-segments.destroy');
             Route::post('/donors', [DonorController::class, 'store'])
                 ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
                 ->name('tenant.donors.store');
@@ -133,9 +226,41 @@ Route::middleware([
             Route::post('/donations', [DonationController::class, 'store'])
                 ->middleware('can:'.RolesAndPermissions::DONATIONS_CREATE)
                 ->name('tenant.donations.store');
+            Route::patch('/donations/{donation}/confirm', [DonationController::class, 'confirm'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_CREATE)
+                ->name('tenant.donations.confirm');
             Route::delete('/donations/{donation}', [DonationController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::DONATIONS_DELETE)
                 ->name('tenant.donations.destroy');
+
+            // Analytics dashboard (metrics, trends, top campaigns, activity).
+            Route::get('/analytics', [AnalyticsController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
+                ->name('tenant.analytics.index');
+
+            // Embed-code builder for the public donation widgets.
+            Route::get('/widgets', [WidgetController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.widgets.index');
+
+            // Reports (donation + tax) with CSV export, and issuing receipts.
+            Route::get('/reports', [ReportController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
+                ->name('tenant.reports.index');
+            Route::get('/reports/export', [ReportController::class, 'export'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
+                ->name('tenant.reports.export');
+            Route::get('/receipts/{donation}', [ReceiptController::class, 'issue'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
+                ->name('tenant.receipts.issue');
+
+            // Recurring donations dashboard + management.
+            Route::get('/recurring', [RecurringDonationController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
+                ->name('tenant.recurring.index');
+            Route::patch('/recurring/{recurring}', [RecurringDonationController::class, 'update'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_CREATE)
+                ->name('tenant.recurring.update');
 
             Route::get('/members', [MemberController::class, 'index'])
                 ->middleware('can:'.RolesAndPermissions::MEMBERS_VIEW)
