@@ -79,6 +79,7 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $request->session()->get('status'),
                 // One-time secrets surfaced right after creation (never persisted).
                 'new_api_key' => fn () => $request->session()->get('new_api_key'),
+                'new_staff_password' => fn () => $request->session()->get('new_staff_password'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

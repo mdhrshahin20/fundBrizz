@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\Admin\TenantController;
@@ -142,7 +143,11 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
         Route::put('/roles/{platformRole}', [RoleController::class, 'update'])->name('roles.update');
         Route::delete('/roles/{platformRole}', [RoleController::class, 'destroy'])->name('roles.destroy');
-        Route::put('/roles/{user}/assign', [RoleController::class, 'assign'])->name('roles.assign');
+
+        Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::put('/staff/{user}', [StaffController::class, 'update'])->name('staff.update');
+        Route::delete('/staff/{user}', [StaffController::class, 'destroy'])->name('staff.destroy');
 
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

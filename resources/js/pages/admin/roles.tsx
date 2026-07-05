@@ -1,10 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Lock, Plus, Trash2 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { assign, destroy, store, update } from '@/routes/admin/roles';
+import { destroy, store, update } from '@/routes/admin/roles';
 import { cn } from '@/lib/utils';
 
 type Role = {
@@ -16,19 +16,9 @@ type Role = {
     locked: boolean;
 };
 
-type Staff = {
-    id: number;
-    name: string;
-    email: string;
-    role: string;
-    is_super_admin: boolean;
-};
-
 type Props = {
     roles: Role[];
     groups: string[];
-    staff: Staff[];
-    roleOptions: string[];
 };
 
 function GroupChip({
@@ -60,12 +50,7 @@ function GroupChip({
     );
 }
 
-export default function AdminRoles({
-    roles,
-    groups,
-    staff,
-    roleOptions,
-}: Props) {
+export default function AdminRoles({ roles, groups }: Props) {
     const addForm = useForm<{ label: string; permissions: string[] }>({
         label: '',
         permissions: [],
@@ -94,10 +79,6 @@ export default function AdminRoles({
             preserveScroll: true,
             onSuccess: () => addForm.reset(),
         });
-    };
-
-    const setRole = (u: Staff, role: string) => {
-        router.put(assign(u.id).url, { role }, { preserveScroll: true });
     };
 
     return (
@@ -223,59 +204,6 @@ export default function AdminRoles({
                         </Button>
                     </div>
                 </form>
-
-                {/* Staff assignment */}
-                <div>
-                    <h2 className="mb-3 text-sm font-medium">Platform staff</h2>
-                    <div className="overflow-hidden rounded-2xl border border-border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 font-medium">
-                                        Operator
-                                    </th>
-                                    <th className="px-4 py-3 font-medium">Role</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {staff.map((u) => (
-                                    <tr key={u.id} className="hover:bg-muted/30">
-                                        <td className="px-4 py-3">
-                                            <div className="flex items-center gap-2">
-                                                {u.is_super_admin && (
-                                                    <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                                )}
-                                                <div>
-                                                    <div className="font-medium">
-                                                        {u.name}
-                                                    </div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {u.email}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <select
-                                                value={u.role}
-                                                onChange={(e) =>
-                                                    setRole(u, e.target.value)
-                                                }
-                                                className="h-9 rounded-md border border-input bg-transparent px-2 text-sm capitalize"
-                                            >
-                                                {roleOptions.map((r) => (
-                                                    <option key={r} value={r}>
-                                                        {r.replace('_', ' ')}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
             </div>
         </>
     );

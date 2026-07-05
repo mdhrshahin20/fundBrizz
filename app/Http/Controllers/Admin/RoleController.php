@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlatformRole;
-use App\Models\User;
 use App\Support\Audit;
 use App\Support\PlatformRoles;
 use Illuminate\Http\RedirectResponse;
@@ -24,19 +23,6 @@ class RoleController extends Controller
     {
         $roles = PlatformRole::query()->orderByDesc('is_system')->orderBy('label')->get();
 
-        $staff = User::query()
-            ->where(fn ($q) => $q->where('is_super_admin', true)->orWhereNotNull('platform_role'))
-            ->orderByDesc('is_super_admin')
-            ->get()
-            ->map(fn (User $u): array => [
-                'id' => $u->getKey(),
-                'name' => $u->name,
-                'email' => $u->email,
-                'role' => $u->platformRole(),
-                'is_super_admin' => $u->isSuperAdmin(),
-            ])
-            ->all();
-
         return Inertia::render('admin/roles', [
             'roles' => $roles->map(fn (PlatformRole $r): array => [
                 'id' => $r->id,
@@ -47,8 +33,6 @@ class RoleController extends Controller
                 'locked' => $r->isLocked(),
             ])->all(),
             'groups' => PlatformRoles::GROUPS,
-            'staff' => $staff,
-            'roleOptions' => $roles->pluck('name'),
         ]);
     }
 
@@ -110,21 +94,5 @@ class RoleController extends Controller
         Audit::record('role.deleted', 'roles', $name);
 
         return back()->with('status', 'Role deleted.');
-    }
-
-    /**
-     * Assign a role to a central operator.
-     */
-    public function assign(Request $request, User $user): RedirectResponse
-    {
-        $data = $request->validate([
-            'role' => ['required', 'string', Rule::exists('platform_roles', 'name')],
-        ]);
-
-        $user->forceFill(['platform_role' => $data['role']])->save();
-
-        Audit::record('role.assigned', 'roles', $user->email, ['role' => $data['role']]);
-
-        return back()->with('status', "Role updated for {$user->name}.");
     }
 }

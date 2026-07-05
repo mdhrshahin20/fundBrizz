@@ -16,6 +16,7 @@ import {
     SlidersHorizontal,
     Tag,
     Tags,
+    UserCog,
     UsersRound,
     Webhook,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ import { index as notificationsIndex } from '@/routes/admin/notifications';
 import { index as plansIndex } from '@/routes/admin/plans';
 import { index as rolesIndex } from '@/routes/admin/roles';
 import { edit as settingsEdit } from '@/routes/admin/settings';
+import { index as staffIndex } from '@/routes/admin/staff';
 import { index as systemIndex } from '@/routes/admin/system';
 import { index as taxesIndex } from '@/routes/admin/taxes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
@@ -138,6 +140,12 @@ const groups: { label: string; items: AdminNavItem[] }[] = [
                 title: 'Roles',
                 href: rolesIndex(),
                 icon: UsersRound,
+                group: 'Settings',
+            },
+            {
+                title: 'Staff',
+                href: staffIndex(),
+                icon: UserCog,
                 group: 'Settings',
             },
             {
