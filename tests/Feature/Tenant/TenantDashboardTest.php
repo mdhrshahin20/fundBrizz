@@ -56,6 +56,7 @@ class TenantDashboardTest extends TestCase
                 'donor_id' => $donor->id,
                 'amount' => 25000,
                 'status' => Donation::STATUS_COMPLETED,
+                'donated_at' => now(),
             ]);
             // A pending donation should not count toward the raised total.
             Donation::factory()->create([
@@ -63,6 +64,7 @@ class TenantDashboardTest extends TestCase
                 'donor_id' => $donor->id,
                 'amount' => 99999,
                 'status' => Donation::STATUS_PENDING,
+                'donated_at' => now(),
             ]);
 
             $user = User::create([
@@ -81,13 +83,18 @@ class TenantDashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('tenant/dashboard')
-                ->where('stats.campaigns', 1)
-                ->where('stats.active_campaigns', 1)
-                ->where('stats.donors', 1)
-                ->where('stats.donations', 2)
-                ->where('stats.total_raised', 50000)
-                ->where('stats.members', 1)
-                ->has('recentCampaigns', 1)
+                ->where('totals.campaigns', 1)
+                ->where('totals.active_campaigns', 1)
+                ->where('totals.donors', 1)
+                ->where('totals.lifetime_raised', 50000)
+                ->where('totals.members', 1)
+                // KPIs cover the last 30 days; the pending gift is excluded.
+                ->where('kpis.raised.value', 50000)
+                ->where('kpis.donations.value', 2)
+                ->where('kpis.donors.value', 1)
+                ->has('topCampaigns', 1)
+                ->has('recentDonations', 2)
+                ->has('series')
             );
     }
 }

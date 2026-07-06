@@ -3,7 +3,6 @@ import {
     CalendarDays,
     Copy,
     ExternalLink,
-    HeartHandshake,
     Megaphone,
     Pencil,
     Plus,
@@ -249,152 +248,200 @@ export default function CampaignsIndex({
                         )}
                     </div>
                 ) : (
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        {campaigns.map((campaign) => {
-                            const pct =
-                                campaign.goal_amount > 0
-                                    ? Math.min(
-                                          100,
-                                          Math.round(
-                                              (campaign.raised /
-                                                  campaign.goal_amount) *
+                    <div className="overflow-x-auto rounded-2xl border border-border">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/50 text-left text-muted-foreground">
+                                <tr>
+                                    <th className="px-3 py-3 font-medium">
+                                        Campaign
+                                    </th>
+                                    <th className="px-3 py-3 font-medium">
+                                        Status
+                                    </th>
+                                    <th className="px-3 py-3 text-right font-medium">
+                                        Raised
+                                    </th>
+                                    <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">
+                                        Gifts
+                                    </th>
+                                    <th className="hidden px-3 py-3 font-medium md:table-cell">
+                                        Deadline
+                                    </th>
+                                    <th className="px-3 py-3" />
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                                {campaigns.map((campaign) => {
+                                    const pct =
+                                        campaign.goal_amount > 0
+                                            ? Math.min(
                                                   100,
-                                          ),
-                                      )
-                                    : 0;
+                                                  Math.round(
+                                                      (campaign.raised /
+                                                          campaign.goal_amount) *
+                                                          100,
+                                                  ),
+                                              )
+                                            : 0;
 
-                            return (
-                                <div
-                                    key={campaign.id}
-                                    className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
-                                >
-                                    {campaign.image_url && (
-                                        <img
-                                            src={campaign.image_url}
-                                            alt=""
-                                            className="aspect-[16/9] w-full object-cover"
-                                        />
-                                    )}
-                                    <div className="flex flex-1 flex-col gap-4 p-5">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <h3 className="truncate font-semibold">
-                                                {campaign.title}
-                                            </h3>
-                                            {campaign.summary && (
-                                                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                                                    {campaign.summary}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <Badge
-                                            className={`shrink-0 border-transparent capitalize ${
-                                                statusStyles[campaign.status] ??
-                                                statusStyles.draft
-                                            }`}
+                                    return (
+                                        <tr
+                                            key={campaign.id}
+                                            className="hover:bg-muted/30"
                                         >
-                                            {campaign.status}
-                                        </Badge>
-                                    </div>
-
-                                    <div className="mt-auto flex flex-col gap-2">
-                                        <div className="flex items-baseline justify-between">
-                                            <span className="text-lg font-semibold">
-                                                {money(
-                                                    campaign.raised,
-                                                    campaign.currency,
-                                                )}
-                                            </span>
-                                            <span className="text-xs text-muted-foreground">
-                                                of{' '}
-                                                {money(
-                                                    campaign.goal_amount,
-                                                    campaign.currency,
-                                                )}
-                                            </span>
-                                        </div>
-                                        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                                            <div
-                                                className="h-full rounded-full bg-emerald-500 transition-all"
-                                                style={{ width: `${pct}%` }}
-                                            />
-                                        </div>
-                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                            <span className="flex items-center gap-1">
-                                                <HeartHandshake className="size-3.5" />
-                                                {campaign.donations_count}{' '}
-                                                {campaign.donations_count === 1
-                                                    ? 'donation'
-                                                    : 'donations'}
-                                            </span>
-                                            {campaign.deadline && (
-                                                <span className="flex items-center gap-1">
-                                                    <CalendarDays className="size-3.5" />
-                                                    {new Date(
-                                                        campaign.deadline,
-                                                    ).toLocaleDateString()}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2 border-t border-border pt-3">
-                                        <a
-                                            href={publicShow(campaign.slug).url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                                            title="Open public donation page"
-                                        >
-                                            <ExternalLink className="size-3.5" />
-                                            Public page
-                                        </a>
-                                        <div className="ml-auto flex items-center gap-2">
-                                            {can.create && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    title="Duplicate campaign"
-                                                    onClick={() =>
-                                                        duplicate(campaign)
-                                                    }
+                                            <td className="px-3 py-3">
+                                                <div className="flex items-center gap-3">
+                                                    {campaign.image_url ? (
+                                                        <img
+                                                            src={
+                                                                campaign.image_url
+                                                            }
+                                                            alt=""
+                                                            className="size-10 shrink-0 rounded-lg object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                                                            <Megaphone className="size-4" />
+                                                        </div>
+                                                    )}
+                                                    <div className="min-w-0 max-w-[12rem] xl:max-w-[20rem]">
+                                                        {can.update ? (
+                                                            <Link
+                                                                href={edit(
+                                                                    campaign.id,
+                                                                )}
+                                                                className="block truncate font-medium hover:underline"
+                                                            >
+                                                                {campaign.title}
+                                                            </Link>
+                                                        ) : (
+                                                            <span className="block truncate font-medium">
+                                                                {campaign.title}
+                                                            </span>
+                                                        )}
+                                                        {campaign.summary && (
+                                                            <p className="truncate text-xs text-muted-foreground">
+                                                                {campaign.summary}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <Badge
+                                                    className={`border-transparent capitalize ${
+                                                        statusStyles[
+                                                            campaign.status
+                                                        ] ?? statusStyles.draft
+                                                    }`}
                                                 >
-                                                    <Copy className="size-4" />
-                                                </Button>
-                                            )}
-                                            {can.update && (
-                                                <Link
-                                                    href={edit(campaign.id)}
-                                                    className="flex-1"
-                                                >
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="w-full"
+                                                    {campaign.status}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <div className="ml-auto w-32 max-w-full">
+                                                    <div className="flex items-baseline justify-between gap-2">
+                                                        <span className="font-medium tabular-nums">
+                                                            {money(
+                                                                campaign.raised,
+                                                                campaign.currency,
+                                                            )}
+                                                        </span>
+                                                        <span className="text-xs tabular-nums text-muted-foreground">
+                                                            {pct}%
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                                        <div
+                                                            className="h-full rounded-full bg-emerald-500 transition-all"
+                                                            style={{
+                                                                width: `${pct}%`,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div className="mt-1 text-right text-xs tabular-nums text-muted-foreground">
+                                                        of{' '}
+                                                        {money(
+                                                            campaign.goal_amount,
+                                                            campaign.currency,
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="hidden px-3 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">
+                                                {campaign.donations_count}
+                                            </td>
+                                            <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
+                                                {campaign.deadline ? (
+                                                    <span className="flex items-center gap-1">
+                                                        <CalendarDays className="size-3.5" />
+                                                        {new Date(
+                                                            campaign.deadline,
+                                                        ).toLocaleDateString()}
+                                                    </span>
+                                                ) : (
+                                                    '—'
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <a
+                                                        href={
+                                                            publicShow(
+                                                                campaign.slug,
+                                                            ).url
+                                                        }
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        title="Open public donation page"
+                                                        className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                                                     >
-                                                        <Pencil className="size-3.5" />
-                                                        Edit
-                                                    </Button>
-                                                </Link>
-                                            )}
-                                            {can.delete && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    title="Delete campaign"
-                                                    onClick={() =>
-                                                        remove(campaign)
-                                                    }
-                                                >
-                                                    <Trash2 className="size-4 text-destructive" />
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                                        <ExternalLink className="size-4" />
+                                                    </a>
+                                                    {can.create && (
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            title="Duplicate campaign"
+                                                            onClick={() =>
+                                                                duplicate(
+                                                                    campaign,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Copy className="size-4" />
+                                                        </Button>
+                                                    )}
+                                                    {can.update && (
+                                                        <Link
+                                                            href={edit(
+                                                                campaign.id,
+                                                            )}
+                                                            title="Edit campaign"
+                                                            className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                        >
+                                                            <Pencil className="size-4" />
+                                                        </Link>
+                                                    )}
+                                                    {can.delete && (
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            title="Delete campaign"
+                                                            onClick={() =>
+                                                                remove(campaign)
+                                                            }
+                                                        >
+                                                            <Trash2 className="size-4 text-destructive" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </div>
