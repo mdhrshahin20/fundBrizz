@@ -64,6 +64,29 @@ class WorkspaceRegistrationTest extends TestCase
         });
     }
 
+    public function test_an_inertia_request_gets_a_full_page_location_visit(): void
+    {
+        // Inertia submits registration over XHR. The cross-domain bounce to the
+        // tenant subdomain must be a 409 + X-Inertia-Location (full-page visit),
+        // not a 302 the XHR would try to follow cross-origin and hit CORS on.
+        $response = $this->withHeaders(['X-Inertia' => 'true'])
+            ->post(route('register.store'), [
+                'name' => 'Acme Inc',
+                'subdomain' => 'acmetest',
+                'owner_name' => 'Jane Doe',
+                'owner_email' => 'jane@example.com',
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ]);
+
+        $response->assertStatus(409);
+        $this->assertStringContainsString(
+            'acmetest.'.Tenant::centralDomain(),
+            $response->headers->get('X-Inertia-Location') ?? '',
+        );
+        $this->assertStringContainsString('/welcome/', $response->headers->get('X-Inertia-Location') ?? '');
+    }
+
     public function test_reserved_subdomains_are_rejected(): void
     {
         $this->post(route('register.store'), [

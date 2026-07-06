@@ -8,11 +8,11 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\PlatformSettings;
 use App\Support\RolesAndPermissions;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 use Stancl\Tenancy\Database\Models\ImpersonationToken;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class WorkspaceRegistrationController extends Controller
 {
@@ -37,7 +37,7 @@ class WorkspaceRegistrationController extends Controller
      * the owner user inside that database — then drop the owner straight into
      * their new workspace via a one-time impersonation token.
      */
-    public function store(RegisterWorkspaceRequest $request): RedirectResponse
+    public function store(RegisterWorkspaceRequest $request): HttpResponse
     {
         $data = $request->validated();
 
@@ -70,6 +70,9 @@ class WorkspaceRegistrationController extends Controller
 
         // Issue a short-lived impersonation token and bounce the browser to the
         // tenant subdomain, where it is exchanged for an authenticated session.
+        // Inertia::location() forces a full-page visit (409 + X-Inertia-Location)
+        // so the client hard-navigates cross-domain instead of following the
+        // redirect over XHR, which the browser would block by CORS.
         $token = ImpersonationToken::create([
             'tenant_id' => $tenant->getTenantKey(),
             'user_id' => (string) $ownerId,
@@ -77,6 +80,6 @@ class WorkspaceRegistrationController extends Controller
             'auth_guard' => 'web',
         ]);
 
-        return redirect()->away($tenant->url('/welcome/'.$token->token));
+        return Inertia::location($tenant->url('/welcome/'.$token->token));
     }
 }
