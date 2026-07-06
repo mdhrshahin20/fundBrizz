@@ -92,6 +92,9 @@ Route::middleware([
         Route::get('/billing', [BillingController::class, 'show'])
             ->middleware('can:'.RolesAndPermissions::BILLING_VIEW)
             ->name('tenant.billing.show');
+        Route::post('/billing/coupon', [BillingController::class, 'previewCoupon'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.coupon');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.billing.checkout');
@@ -104,6 +107,15 @@ Route::middleware([
         Route::post('/billing/cancel', [BillingController::class, 'cancel'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.billing.cancel');
+        Route::post('/billing/resume', [BillingController::class, 'resume'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.resume');
+        Route::post('/billing/pause', [BillingController::class, 'pause'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.pause');
+        Route::post('/billing/retry', [BillingController::class, 'retry'])
+            ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
+            ->name('tenant.billing.retry');
         Route::get('/billing/portal', [BillingController::class, 'portal'])
             ->middleware('can:'.RolesAndPermissions::BILLING_MANAGE)
             ->name('tenant.billing.portal');
@@ -176,6 +188,12 @@ Route::middleware([
             Route::patch('/campaigns/{campaign}/autosave', [CampaignController::class, 'autosave'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.campaigns.autosave');
+            Route::post('/campaigns/{campaign}/image', [CampaignController::class, 'uploadImage'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.campaigns.image');
+            Route::delete('/campaigns/{campaign}/image', [CampaignController::class, 'destroyImage'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.campaigns.image.destroy');
             Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_DELETE)
                 ->name('tenant.campaigns.destroy');

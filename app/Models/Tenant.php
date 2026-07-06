@@ -33,6 +33,9 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string|null $description virtual (data JSON) — org description
  * @property string|null $timezone virtual (data JSON) — org timezone
  * @property string|null $currency virtual (data JSON) — org display currency
+ * @property string|null $phone virtual (data JSON) — customer contact phone
+ * @property string|null $country virtual (data JSON) — customer country (ISO-3166 alpha-2)
+ * @property string|null $language virtual (data JSON) — customer preferred language
  * @property string|null $onboarded_at virtual (data JSON) — onboarding completion timestamp
  * @property string|null $tax_id virtual (data JSON) — org tax / charity number
  * @property string|null $receipt_statement virtual (data JSON) — receipt footer statement
@@ -138,6 +141,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'plan_id',
             'trial_ends_at',
             'suspended_at',
+            'trial_notices',
             'owner_name',
             'owner_email',
             // Cashier billing columns (wired up in the billing phase):
@@ -159,9 +163,29 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return [
             'trial_ends_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'trial_notices' => 'array',
             'stripe_connect_charges_enabled' => 'boolean',
             'stripe_connect_details_submitted' => 'boolean',
         ];
+    }
+
+    /**
+     * Whether a trial-lifecycle notice (e.g. "reminder_3", "payment_required")
+     * has already been sent to this workspace.
+     */
+    public function trialNoticeSent(string $key): bool
+    {
+        return in_array($key, (array) ($this->trial_notices ?? []), true);
+    }
+
+    /**
+     * Mark a trial-lifecycle notice as sent so the automation never repeats it.
+     */
+    public function markTrialNotice(string $key): void
+    {
+        $notices = (array) ($this->trial_notices ?? []);
+        $notices[] = $key;
+        $this->forceFill(['trial_notices' => array_values(array_unique($notices))])->save();
     }
 
     /**

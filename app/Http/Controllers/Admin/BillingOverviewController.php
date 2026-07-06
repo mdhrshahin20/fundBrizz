@@ -35,10 +35,9 @@ class BillingOverviewController extends Controller
                 continue;
             }
 
-            // Normalize yearly prices to a monthly figure for a comparable MRR.
-            $monthly = $plan->interval === 'year'
-                ? (int) round($plan->price / 12)
-                : $plan->price;
+            // Normalize each subscription to a monthly figure for a comparable MRR,
+            // based on the period its gateway price belongs to.
+            $monthly = $plan->normalizedMonthlyCents($subscription->stripe_price);
 
             $normalizedMrr += $monthly;
 
@@ -97,6 +96,6 @@ class BillingOverviewController extends Controller
             return null;
         }
 
-        return $plans->first(fn (Plan $plan) => $plan->stripe_price_id === $priceId);
+        return $plans->first(fn (Plan $plan) => $plan->matchesGatewayPrice($priceId));
     }
 }

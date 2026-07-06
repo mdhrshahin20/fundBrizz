@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tenant;
 
+use App\Models\Donor;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -124,6 +125,30 @@ class PlanEntitlementsTest extends TestCase
 
         $tenant->run(function () {
             $this->assertNull(User::where('email', 'second@test.com')->first());
+        });
+    }
+
+    public function test_adding_a_donor_is_blocked_when_the_plan_donor_limit_is_reached(): void
+    {
+        $tenant = $this->tenantOnPlan([
+            'flags' => [],
+            'limits' => [PlanFeatures::LIMIT_DONORS => 1],
+            'permissions' => [],
+        ]);
+
+        $admin = $this->tenantAdmin($tenant);
+
+        // Seed one donor so the tenant is already at its limit of 1.
+        $tenant->run(fn () => Donor::create(['name' => 'First Donor']));
+
+        $this->actingAs($admin)
+            ->from($this->url('/donors'))
+            ->post($this->url('/donors'), ['name' => 'Second Donor'])
+            ->assertRedirect()
+            ->assertSessionHasErrors('name');
+
+        $tenant->run(function () {
+            $this->assertSame(1, Donor::count());
         });
     }
 

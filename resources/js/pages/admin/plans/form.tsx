@@ -8,10 +8,11 @@ import { Label } from '@/components/ui/label';
 import { index, store, update } from '@/routes/admin/plans';
 
 type CatalogueItem = { key: string; label: string };
+type LimitItem = CatalogueItem & { unit: string };
 
 type Catalogue = {
     flags: CatalogueItem[];
-    limits: CatalogueItem[];
+    limits: LimitItem[];
     permissions: CatalogueItem[];
 };
 
@@ -19,15 +20,18 @@ type ExistingPlan = {
     id: string;
     name: string;
     description: string | null;
-    price: number;
+    monthly_price: number | null;
+    yearly_price: number | null;
+    lifetime_price: number | null;
     currency: string;
-    interval: string;
     trial_days: number;
     features: string[];
     flags: Record<string, boolean>;
     limits: Record<string, number | null>;
     permissions: string[];
     is_active: boolean;
+    is_popular: boolean;
+    is_recommended: boolean;
     sort_order: number;
 };
 
@@ -39,15 +43,19 @@ type Props = {
 const selectClass =
     'h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring';
 
+const priceOrEmpty = (v: number | null | undefined) =>
+    v === null || v === undefined ? '' : String(v);
+
 export default function PlanForm({ plan, catalogue }: Props) {
     const editing = plan !== null;
 
     const form = useForm({
         name: plan?.name ?? '',
         description: plan?.description ?? '',
-        price: plan ? String(plan.price) : '0',
+        monthly_price: priceOrEmpty(plan?.monthly_price),
+        yearly_price: priceOrEmpty(plan?.yearly_price),
+        lifetime_price: priceOrEmpty(plan?.lifetime_price),
         currency: plan?.currency ?? 'usd',
-        interval: plan?.interval ?? 'month',
         trial_days: plan ? String(plan.trial_days) : '14',
         features: (plan?.features ?? []).join('\n'),
         flags: catalogue.flags.reduce<Record<string, boolean>>((acc, f) => {
@@ -61,6 +69,8 @@ export default function PlanForm({ plan, catalogue }: Props) {
         }, {}),
         permissions: plan?.permissions ?? catalogue.permissions.map((p) => p.key),
         is_active: plan?.is_active ?? true,
+        is_popular: plan?.is_popular ?? false,
+        is_recommended: plan?.is_recommended ?? false,
         sort_order: plan ? String(plan.sort_order) : '0',
     });
 
@@ -111,7 +121,7 @@ export default function PlanForm({ plan, catalogue }: Props) {
                 </h1>
 
                 <form onSubmit={submit} className="flex flex-col gap-8">
-                    {/* Basics */}
+                    {/* Details */}
                     <section className="flex flex-col gap-4 rounded-xl border border-border p-5">
                         <h2 className="font-medium">Details</h2>
 
@@ -147,20 +157,6 @@ export default function PlanForm({ plan, catalogue }: Props) {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="price">Price (major units)</Label>
-                                <Input
-                                    id="price"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={data.price}
-                                    onChange={(e) =>
-                                        setData('price', e.target.value)
-                                    }
-                                />
-                                <InputError message={errors.price} />
-                            </div>
-                            <div className="grid gap-2">
                                 <Label htmlFor="currency">Currency</Label>
                                 <Input
                                     id="currency"
@@ -171,24 +167,6 @@ export default function PlanForm({ plan, catalogue }: Props) {
                                     }
                                 />
                                 <InputError message={errors.currency} />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="grid gap-2">
-                                <Label htmlFor="interval">Billing interval</Label>
-                                <select
-                                    id="interval"
-                                    className={selectClass}
-                                    value={data.interval}
-                                    onChange={(e) =>
-                                        setData('interval', e.target.value)
-                                    }
-                                >
-                                    <option value="month">Monthly</option>
-                                    <option value="year">Yearly</option>
-                                </select>
-                                <InputError message={errors.interval} />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="trial_days">Trial days</Label>
@@ -203,13 +181,6 @@ export default function PlanForm({ plan, catalogue }: Props) {
                                 />
                                 <InputError message={errors.trial_days} />
                             </div>
-                        </div>
-
-                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                            Pricing is managed here. The matching product & price
-                            are created automatically in your billing gateway
-                            (Stripe/Paddle) the first time this plan is purchased —
-                            no price IDs to copy.
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -236,6 +207,91 @@ export default function PlanForm({ plan, catalogue }: Props) {
                                 Active (visible for checkout)
                             </label>
                         </div>
+
+                        <div className="flex flex-wrap gap-6">
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox
+                                    checked={data.is_popular}
+                                    onCheckedChange={(checked) =>
+                                        setData('is_popular', checked === true)
+                                    }
+                                />
+                                Popular badge
+                            </label>
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox
+                                    checked={data.is_recommended}
+                                    onCheckedChange={(checked) =>
+                                        setData(
+                                            'is_recommended',
+                                            checked === true,
+                                        )
+                                    }
+                                />
+                                Recommended badge
+                            </label>
+                        </div>
+                    </section>
+
+                    {/* Pricing */}
+                    <section className="flex flex-col gap-4 rounded-xl border border-border p-5">
+                        <div>
+                            <h2 className="font-medium">Pricing</h2>
+                            <p className="text-sm text-muted-foreground">
+                                Set the periods you offer (major units). Leave a
+                                field blank to not offer that period.
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="monthly_price">Monthly</Label>
+                                <Input
+                                    id="monthly_price"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="—"
+                                    value={data.monthly_price}
+                                    onChange={(e) =>
+                                        setData('monthly_price', e.target.value)
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="yearly_price">Yearly</Label>
+                                <Input
+                                    id="yearly_price"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="—"
+                                    value={data.yearly_price}
+                                    onChange={(e) =>
+                                        setData('yearly_price', e.target.value)
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="lifetime_price">Lifetime</Label>
+                                <Input
+                                    id="lifetime_price"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="—"
+                                    value={data.lifetime_price}
+                                    onChange={(e) =>
+                                        setData('lifetime_price', e.target.value)
+                                    }
+                                />
+                            </div>
+                        </div>
+                        <InputError message={errors.monthly_price} />
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                            Prices are managed here. The matching gateway product &
+                            price are created automatically (Stripe/Paddle) the
+                            first time a period is purchased — no price IDs to copy.
+                        </div>
                     </section>
 
                     {/* Marketing features */}
@@ -254,10 +310,47 @@ export default function PlanForm({ plan, catalogue }: Props) {
                         />
                     </section>
 
-                    {/* Entitlements */}
+                    {/* Limits */}
+                    <section className="flex flex-col gap-4 rounded-xl border border-border p-5">
+                        <div>
+                            <h2 className="font-medium">Usage limits</h2>
+                            <p className="text-sm text-muted-foreground">
+                                Leave blank for unlimited.
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                            {catalogue.limits.map((limit) => (
+                                <div key={limit.key} className="grid gap-2">
+                                    <Label htmlFor={`limit-${limit.key}`}>
+                                        {limit.label}
+                                        {limit.unit && (
+                                            <span className="ml-1 text-xs text-muted-foreground">
+                                                ({limit.unit})
+                                            </span>
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id={`limit-${limit.key}`}
+                                        type="number"
+                                        min="0"
+                                        placeholder="∞"
+                                        value={data.limits[limit.key] ?? ''}
+                                        onChange={(e) =>
+                                            setData('limits', {
+                                                ...data.limits,
+                                                [limit.key]: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Feature flags + permissions */}
                     <section className="flex flex-col gap-5 rounded-xl border border-border p-5">
                         <div>
-                            <h2 className="font-medium">Entitlements</h2>
+                            <h2 className="font-medium">Features & permissions</h2>
                             <p className="text-sm text-muted-foreground">
                                 What tenants on this plan can actually do.
                             </p>
@@ -265,50 +358,23 @@ export default function PlanForm({ plan, catalogue }: Props) {
 
                         <div className="flex flex-col gap-3">
                             <h3 className="text-sm font-medium">Feature flags</h3>
-                            {catalogue.flags.map((flag) => (
-                                <label
-                                    key={flag.key}
-                                    className="flex items-center gap-2 text-sm"
-                                >
-                                    <Checkbox
-                                        checked={data.flags[flag.key] ?? false}
-                                        onCheckedChange={(checked) =>
-                                            setData('flags', {
-                                                ...data.flags,
-                                                [flag.key]: checked === true,
-                                            })
-                                        }
-                                    />
-                                    {flag.label}
-                                </label>
-                            ))}
-                        </div>
-
-                        <div className="flex flex-col gap-3">
-                            <h3 className="text-sm font-medium">Usage limits</h3>
-                            <p className="text-xs text-muted-foreground">
-                                Leave blank for unlimited.
-                            </p>
-                            <div className="grid grid-cols-2 gap-4">
-                                {catalogue.limits.map((limit) => (
-                                    <div key={limit.key} className="grid gap-2">
-                                        <Label htmlFor={`limit-${limit.key}`}>
-                                            {limit.label}
-                                        </Label>
-                                        <Input
-                                            id={`limit-${limit.key}`}
-                                            type="number"
-                                            min="0"
-                                            placeholder="Unlimited"
-                                            value={data.limits[limit.key] ?? ''}
-                                            onChange={(e) =>
-                                                setData('limits', {
-                                                    ...data.limits,
-                                                    [limit.key]: e.target.value,
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {catalogue.flags.map((flag) => (
+                                    <label
+                                        key={flag.key}
+                                        className="flex items-center gap-2 text-sm"
+                                    >
+                                        <Checkbox
+                                            checked={data.flags[flag.key] ?? false}
+                                            onCheckedChange={(checked) =>
+                                                setData('flags', {
+                                                    ...data.flags,
+                                                    [flag.key]: checked === true,
                                                 })
                                             }
                                         />
-                                    </div>
+                                        {flag.label}
+                                    </label>
                                 ))}
                             </div>
                         </div>

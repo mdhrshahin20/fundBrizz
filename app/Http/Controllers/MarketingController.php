@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PublicPlans;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +25,9 @@ class MarketingController extends Controller
 
     public function pricing(): Response
     {
-        return Inertia::render('marketing/pricing');
+        return Inertia::render('marketing/pricing', [
+            'plans' => PublicPlans::all(),
+        ]);
     }
 
     public function useCases(): Response

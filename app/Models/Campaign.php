@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property string $slug
  * @property string|null $summary
  * @property string|null $story
+ * @property string|null $image_path
+ * @property string $template
  * @property int $goal_amount
  * @property string $currency
  * @property string $status
@@ -29,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property array<int, array{question: string, answer: string}>|null $faq
  * @property Carbon|null $deadline
  * @property int|null $created_by
+ * @property-read string|null $image_url
  */
 class Campaign extends Model
 {
@@ -43,7 +46,39 @@ class Campaign extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
+    /**
+     * @var list<string>
+     */
+    public const STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_ACTIVE,
+        self::STATUS_PAUSED,
+        self::STATUS_COMPLETED,
+    ];
+
+    /**
+     * The public single-campaign page designs an organiser can choose from.
+     */
+    public const TEMPLATES = ['classic', 'hero', 'minimal', 'story'];
+
     protected $guarded = [];
+
+    /**
+     * The public URL of the cover image, or null. Deliberately RELATIVE (served
+     * from the shared /storage symlink) so it resolves on any tenant subdomain.
+     */
+    public function imageUrl(): ?string
+    {
+        return $this->image_path !== null ? '/storage/campaigns/'.$this->image_path : null;
+    }
+
+    /**
+     * Expose `image_url` as a model attribute for serialization.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->imageUrl();
+    }
 
     /**
      * @return array<string, string>

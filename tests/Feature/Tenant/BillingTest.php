@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tenant;
 
+use App\Models\Coupon;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
@@ -122,6 +123,31 @@ class BillingTest extends TestCase
         app(StripeSync::class)->refreshPlanId($this->tenant);
 
         $this->assertSame($plan->id, $this->tenant->fresh()->plan_id);
+    }
+
+    public function test_resuming_with_no_subscription_returns_a_validation_error(): void
+    {
+        config(['cashier.secret' => 'sk_test_dummy']);
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER);
+
+        $this->actingAs($owner)
+            ->from($this->url('/billing'))
+            ->post($this->url('/billing/resume'))
+            ->assertRedirect($this->url('/billing'))
+            ->assertSessionHasErrors('plan');
+    }
+
+    public function test_previewing_a_coupon_returns_the_discount(): void
+    {
+        $plan = Plan::query()->orderBy('sort_order')->firstOrFail(); // Starter, $9/mo
+        Coupon::create(['code' => 'HALF', 'type' => Coupon::TYPE_PERCENTAGE, 'value' => 50]);
+
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER);
+
+        $this->actingAs($owner)
+            ->postJson($this->url('/billing/coupon'), ['plan' => $plan->id, 'coupon' => 'HALF'])
+            ->assertOk()
+            ->assertJsonPath('discount', (int) round(($plan->monthly_price ?? $plan->price) / 2));
     }
 
     public function test_the_app_is_accessible_during_the_trial(): void

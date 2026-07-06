@@ -19,6 +19,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { donate } from '@/routes/public/campaign';
+import { cn } from '@/lib/utils';
 
 type Branding = {
     primary_color: string;
@@ -34,6 +35,8 @@ type Campaign = {
     goal_amount: number;
     currency: string;
     status: string;
+    template: string;
+    image_url: string | null;
     deadline: string | null;
     faq: { question: string; answer: string }[];
 };
@@ -89,6 +92,44 @@ function money(cents: number, currency = 'USD'): string {
     } catch {
         return `${currency} ${(cents / 100).toFixed(2)}`;
     }
+}
+
+/** The campaign cover — its uploaded image, or a branded gradient fallback. */
+function Cover({
+    image,
+    brand,
+    className,
+    ratio = 'aspect-[16/7]',
+}: {
+    image: string | null;
+    brand: string;
+    className?: string;
+    ratio?: string;
+}) {
+    return (
+        <div
+            className={cn(
+                'w-full overflow-hidden rounded-2xl',
+                ratio,
+                className,
+            )}
+            style={
+                image
+                    ? undefined
+                    : {
+                          background: `linear-gradient(135deg, ${brand}33, ${brand}14)`,
+                      }
+            }
+        >
+            {image && (
+                <img
+                    src={image}
+                    alt=""
+                    className="size-full object-cover"
+                />
+            )}
+        </div>
+    );
 }
 
 export default function PublicCampaign({
@@ -256,26 +297,85 @@ export default function PublicCampaign({
                     </div>
                 )}
 
-                <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-                    {/* Story column */}
-                    <div className="flex flex-col gap-6">
-                        <div>
-                            <h1 className="text-3xl font-bold tracking-tight">
+                {/* Hero template: full-bleed cover with an overlaid title. */}
+                {campaign.template === 'hero' && (
+                    <div className="relative mb-8 overflow-hidden rounded-3xl">
+                        <div className="aspect-[16/9] w-full sm:aspect-[21/9]">
+                            {campaign.image_url ? (
+                                <img
+                                    src={campaign.image_url}
+                                    alt=""
+                                    className="size-full object-cover"
+                                />
+                            ) : (
+                                <div
+                                    className="size-full"
+                                    style={{
+                                        background: `linear-gradient(135deg, ${brand}, ${brand}88)`,
+                                    }}
+                                />
+                            )}
+                        </div>
+                        <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/20 to-transparent p-6 sm:p-10">
+                            <h1 className="max-w-3xl text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl">
                                 {campaign.title}
                             </h1>
                             {campaign.summary && (
-                                <p className="mt-2 text-lg text-muted-foreground">
+                                <p className="mt-2 max-w-2xl text-white/85">
                                     {campaign.summary}
                                 </p>
                             )}
                         </div>
+                    </div>
+                )}
 
-                        <div
-                            className="aspect-[16/7] w-full rounded-2xl"
-                            style={{
-                                background: `linear-gradient(135deg, ${brand}33, ${brand}14)`,
-                            }}
-                        />
+                <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+                    {/* Story column */}
+                    <div className="flex flex-col gap-6">
+                        {campaign.template !== 'hero' && (
+                            <>
+                                {/* Story template shows the cover first, above the title. */}
+                                {campaign.template === 'story' && (
+                                    <Cover
+                                        image={campaign.image_url}
+                                        brand={brand}
+                                        ratio="aspect-[16/9]"
+                                    />
+                                )}
+
+                                <div
+                                    className={cn(
+                                        campaign.template === 'minimal' &&
+                                            'text-center',
+                                    )}
+                                >
+                                    <h1 className="text-3xl font-bold tracking-tight">
+                                        {campaign.title}
+                                    </h1>
+                                    {campaign.summary && (
+                                        <p className="mt-2 text-lg text-muted-foreground">
+                                            {campaign.summary}
+                                        </p>
+                                    )}
+                                </div>
+
+                                {/* Classic shows the cover below the title; minimal shows a slim one only when an image exists. */}
+                                {campaign.template === 'classic' && (
+                                    <Cover
+                                        image={campaign.image_url}
+                                        brand={brand}
+                                    />
+                                )}
+                                {campaign.template === 'minimal' &&
+                                    campaign.image_url && (
+                                        <Cover
+                                            image={campaign.image_url}
+                                            brand={brand}
+                                            ratio="aspect-[21/9]"
+                                        />
+                                    )}
+                            </>
+                        )}
 
                         {campaign.story && (
                             <div className="prose prose-sm max-w-none whitespace-pre-line leading-relaxed text-foreground/90">

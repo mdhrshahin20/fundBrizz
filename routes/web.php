@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BillingGatewayController;
 use App\Http\Controllers\Admin\BillingOverviewController;
 use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\Admin\EmailSettingsController;
 use App\Http\Controllers\Admin\FeatureFlagController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\NotificationController;
@@ -80,6 +81,11 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         Route::post('/tenants/{tenant}/suspend', [TenantController::class, 'suspend'])->name('tenants.suspend');
         Route::post('/tenants/{tenant}/unsuspend', [TenantController::class, 'unsuspend'])->name('tenants.unsuspend');
         Route::post('/tenants/{tenant}/reset-trial', [TenantController::class, 'resetTrial'])->name('tenants.reset-trial');
+        Route::post('/tenants/{tenant}/refund', [TenantController::class, 'refund'])->name('tenants.refund');
+        Route::put('/tenants/{tenant}/profile', [TenantController::class, 'updateProfile'])->name('tenants.profile');
+        Route::post('/tenants/{tenant}/transfer-ownership', [TenantController::class, 'transferOwnership'])->name('tenants.transfer-ownership');
+        Route::post('/tenants/{tenant}/change-plan', [TenantController::class, 'changePlan'])->name('tenants.change-plan');
+        Route::post('/tenants/{tenant}/cancel-subscription', [TenantController::class, 'cancelSubscription'])->name('tenants.cancel-subscription');
         Route::get('/tenants/{tenant}/login-as', [TenantController::class, 'loginAs'])->name('tenants.login-as');
         Route::delete('/tenants/{tenant}', [TenantController::class, 'destroy'])->name('tenants.destroy');
     });
@@ -92,6 +98,7 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         Route::get('/plans/{plan}/edit', [PlanController::class, 'edit'])->name('plans.edit');
         Route::put('/plans/{plan}', [PlanController::class, 'update'])->name('plans.update');
         Route::post('/plans/{plan}/toggle', [PlanController::class, 'toggle'])->name('plans.toggle');
+        Route::post('/plans/{plan}/duplicate', [PlanController::class, 'duplicate'])->name('plans.duplicate');
         Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
     });
 
@@ -126,6 +133,9 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
     // roles, settings) — the "Settings" permission group.
     Route::middleware('platform.can:Settings')->group(function () {
         Route::get('/features', [FeatureFlagController::class, 'index'])->name('features.index');
+        Route::post('/features', [FeatureFlagController::class, 'store'])->name('features.store');
+        Route::put('/features/{featureFlag}', [FeatureFlagController::class, 'update'])->name('features.update');
+        Route::delete('/features/{featureFlag}', [FeatureFlagController::class, 'destroy'])->name('features.destroy');
 
         Route::get('/webhooks', [WebhookController::class, 'index'])->name('webhooks.index');
         Route::post('/webhooks', [WebhookController::class, 'store'])->name('webhooks.store');
@@ -151,6 +161,12 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
 
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::post('/settings/logo', [SettingsController::class, 'uploadLogo'])->name('settings.logo');
+
+        Route::get('/settings/email', [EmailSettingsController::class, 'show'])->name('settings.email');
+        Route::put('/settings/email', [EmailSettingsController::class, 'update'])->name('settings.email.update');
+        Route::put('/settings/email/template', [EmailSettingsController::class, 'updateTemplate'])->name('settings.email.template');
+        Route::post('/settings/email/test', [EmailSettingsController::class, 'sendTest'])->name('settings.email.test');
     });
 
     // Audit log + system health — the "Logs" permission group.

@@ -96,6 +96,7 @@ class PlatformModulesTest extends TestCase
                 'platform_name' => 'Acme SaaS',
                 'support_email' => 'help@acme.test',
                 'default_currency' => 'EUR',
+                'default_timezone' => 'Europe/London',
                 'default_trial_days' => '30',
                 'invoice_prefix' => 'ACME',
                 'maintenance_mode' => '0',
@@ -159,6 +160,25 @@ class PlatformModulesTest extends TestCase
         $this->assertSame('WELCOME50', $coupon->code);
         $this->assertTrue($coupon->isRedeemable());
         $this->assertSame('50% off', $coupon->label());
+    }
+
+    public function test_a_lifetime_discount_coupon_with_a_minimum_is_created(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/coupons', [
+                'code' => 'lifetime30',
+                'type' => Coupon::TYPE_LIFETIME_DISCOUNT,
+                'value' => 30,
+                'min_amount' => 20, // dollars
+            ])
+            ->assertRedirect();
+
+        $coupon = Coupon::query()->firstWhere('code', 'LIFETIME30');
+        $this->assertNotNull($coupon);
+        $this->assertSame(Coupon::DURATION_FOREVER, $coupon->duration);
+        $this->assertSame(2000, $coupon->min_amount); // dollars -> cents
+        $this->assertTrue($coupon->isForever());
+        $this->assertSame('30% off forever', $coupon->label());
     }
 
     public function test_an_api_key_is_minted_and_shown_once(): void

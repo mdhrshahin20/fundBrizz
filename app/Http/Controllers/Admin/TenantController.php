@@ -3,17 +3,26 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Campaign;
+use App\Models\Donor;
+use App\Models\Plan;
+use App\Models\PlatformInvoice;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\Billing\BillingState;
 use App\Support\PlanFeatures;
 use App\Support\PlatformSettings;
 use App\Support\RolesAndPermissions;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Cashier\Cashier;
 use Stancl\Tenancy\Database\Models\ImpersonationToken;
+use Throwable;
 
 class TenantController extends Controller
 {
@@ -49,10 +58,19 @@ class TenantController extends Controller
     {
         $subscription = $tenant->subscription();
 
-        [$memberCount, $campaignCount] = $tenant->run(function (): array {
+        // Counts + the member roster (for the transfer-ownership picker), read
+        // from inside the tenant database.
+        [$memberCount, $campaignCount, $donorCount, $members] = $tenant->run(function (): array {
             return [
                 User::count(),
                 Campaign::count(),
+                Donor::count(),
+                User::query()->orderBy('name')->get()->map(fn (User $u): array => [
+                    'id' => $u->getKey(),
+                    'name' => $u->name,
+                    'email' => $u->email,
+                    'role' => $u->getRoleNames()->first(),
+                ])->all(),
             ];
         });
 
@@ -64,6 +82,11 @@ class TenantController extends Controller
                 'url' => $tenant->url(),
                 'owner_name' => $tenant->owner_name,
                 'owner_email' => $tenant->owner_email,
+                'phone' => $tenant->phone,
+                'country' => $tenant->country,
+                'timezone' => $tenant->timezone,
+                'language' => $tenant->language,
+                'currency' => $tenant->currency,
                 'suspended' => $tenant->isSuspended(),
                 'created_at' => $tenant->created_at->toDateString(),
                 'trial_ends_at' => $tenant->trial_ends_at?->toDateString(),
@@ -72,6 +95,8 @@ class TenantController extends Controller
                 'id' => $tenant->plan->id,
                 'name' => $tenant->plan->name,
             ] : null,
+            'plans' => Plan::query()->orderBy('sort_order')->get(['id', 'name'])->all(),
+            'members' => $members,
             'subscription' => [
                 'active' => $tenant->subscribed(),
                 'on_trial' => $tenant->onGenericTrial(),
@@ -80,9 +105,34 @@ class TenantController extends Controller
                 'status' => $subscription?->stripe_status,
                 'ends_at' => $subscription?->ends_at?->toDateString(),
             ],
+            'billing' => BillingState::for($tenant),
+            'invoices' => PlatformInvoice::query()
+                ->where('tenant_id', $tenant->getTenantKey())
+                ->latest()
+                ->take(10)
+                ->get()
+                ->map(fn (PlatformInvoice $i): array => [
+                    'number' => $i->number,
+                    'total' => $i->total,
+                    'currency' => $i->currency,
+                    'status' => $i->status,
+                    'date' => ($i->paid_at ?? $i->created_at)?->toDateString(),
+                ])->all(),
+            'activity' => AuditLog::query()
+                ->where('module', 'tenants')
+                ->where('subject', $tenant->name)
+                ->latest()
+                ->take(15)
+                ->get()
+                ->map(fn (AuditLog $a): array => [
+                    'action' => $a->action,
+                    'actor' => $a->actor_name,
+                    'at' => $a->created_at->diffForHumans(),
+                ])->all(),
             'usage' => [
                 'members' => ['used' => $memberCount, 'limit' => $tenant->planLimit(PlanFeatures::LIMIT_MEMBERS)],
                 'campaigns' => ['used' => $campaignCount, 'limit' => $tenant->planLimit(PlanFeatures::LIMIT_CAMPAIGNS)],
+                'donors' => ['used' => $donorCount, 'limit' => $tenant->planLimit(PlanFeatures::LIMIT_DONORS)],
             ],
             'flags' => collect(PlanFeatures::flags())
                 ->map(fn (string $label, string $key) => [
@@ -92,6 +142,120 @@ class TenantController extends Controller
                 ])
                 ->values(),
         ]);
+    }
+
+    /**
+     * Update a customer's contact profile (denormalised central fields the
+     * operator can correct).
+     */
+    public function updateProfile(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'owner_name' => ['nullable', 'string', 'max:120'],
+            'owner_email' => ['nullable', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'country' => ['nullable', 'string', 'max:2'],
+            'language' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        $tenant->update([
+            'name' => $data['name'],
+            'owner_name' => $data['owner_name'] ?? null,
+            'owner_email' => $data['owner_email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'country' => $data['country'] ? strtoupper($data['country']) : null,
+            'language' => $data['language'] ?? null,
+        ]);
+
+        Audit::record('tenant.profile_updated', 'tenants', $data['name']);
+
+        return back()->with('status', 'Customer profile updated.');
+    }
+
+    /**
+     * Transfer workspace ownership to another of its members: promote the target
+     * to Owner, demote the previous owner to Admin, and repoint the central
+     * owner contact fields.
+     */
+    public function transferOwnership(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email']]);
+        $currentOwnerEmail = $tenant->owner_email;
+
+        $newOwner = $tenant->run(function () use ($data, $currentOwnerEmail): ?array {
+            $target = User::query()->where('email', $data['email'])->first();
+
+            if ($target === null) {
+                return null;
+            }
+
+            if ($currentOwnerEmail !== null) {
+                $previous = User::query()->where('email', $currentOwnerEmail)->first();
+                if ($previous !== null && $previous->getKey() !== $target->getKey()) {
+                    $previous->syncRoles([RolesAndPermissions::ADMIN]);
+                }
+            }
+
+            $target->syncRoles([RolesAndPermissions::OWNER]);
+
+            return ['name' => $target->name, 'email' => $target->email];
+        });
+
+        if ($newOwner === null) {
+            return back()->withErrors(['email' => 'No member with that email exists in this workspace.']);
+        }
+
+        $tenant->update(['owner_name' => $newOwner['name'], 'owner_email' => $newOwner['email']]);
+
+        Audit::record('tenant.ownership_transferred', 'tenants', $tenant->name, ['owner' => $newOwner['email']]);
+
+        return back()->with('status', "Ownership transferred to {$newOwner['name']}.");
+    }
+
+    /**
+     * Operator override: assign (or clear) a customer's plan directly, without a
+     * gateway checkout — for comps, migrations, or manual adjustments.
+     */
+    public function changePlan(Request $request, Tenant $tenant): RedirectResponse
+    {
+        // Treat a blank selection as "no plan" so the exists rule is skipped.
+        $request->merge(['plan_id' => $request->input('plan_id') ?: null]);
+
+        $data = $request->validate([
+            'plan_id' => ['nullable', 'string', Rule::exists('plans', 'id')],
+        ]);
+
+        $tenant->update(['plan_id' => $data['plan_id'] ?? null]);
+
+        Audit::record('tenant.plan_changed', 'tenants', $tenant->name, ['plan_id' => $data['plan_id'] ?: null]);
+
+        return back()->with('status', 'Plan updated.');
+    }
+
+    /**
+     * Operator-initiated cancellation of a customer's active subscription (either
+     * gateway), at period end. Guarded so a gateway error surfaces as a message.
+     */
+    public function cancelSubscription(Tenant $tenant): RedirectResponse
+    {
+        try {
+            if ($tenant->subscribed()) {
+                $tenant->subscription('default')->cancel();
+            } elseif ($tenant->paddleSubscribed()) {
+                $tenant->paddleSubscription()->cancel();
+            } else {
+                return back()->with('status', 'This customer has no active subscription.');
+            }
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('status', 'Could not cancel: '.$e->getMessage());
+        }
+
+        Audit::record('tenant.subscription_canceled', 'tenants', $tenant->name);
+
+        return back()->with('status', 'Subscription will end at the close of the billing period.');
     }
 
     public function suspend(Tenant $tenant): RedirectResponse
@@ -127,6 +291,38 @@ class TenantController extends Controller
         Audit::record('tenant.trial_reset', 'tenants', $tenant->name, ['trial_days' => $days]);
 
         return back()->with('status', "Trial reset to {$days} days for {$tenant->name}.");
+    }
+
+    /**
+     * Operator action: refund a workspace's most recent Stripe charge. Guarded so
+     * a gateway/API error surfaces as a flash message rather than a 500.
+     */
+    public function refund(Tenant $tenant): RedirectResponse
+    {
+        if (! $tenant->hasStripeId()) {
+            return back()->with('status', 'This workspace has no Stripe payments to refund.');
+        }
+
+        try {
+            $stripe = Cashier::stripe();
+            $response = $stripe->invoices->all(['customer' => $tenant->stripe_id, 'limit' => 1, 'status' => 'paid'])->toArray();
+            $invoice = $response['data'][0] ?? null;
+            $paymentIntent = is_array($invoice) ? ($invoice['payment_intent'] ?? null) : null;
+
+            if (! is_string($paymentIntent) || $paymentIntent === '') {
+                return back()->with('status', 'No paid charge was found to refund.');
+            }
+
+            $stripe->refunds->create(['payment_intent' => $paymentIntent]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('status', 'Refund could not be processed: '.$e->getMessage());
+        }
+
+        Audit::record('tenant.refunded', 'tenants', $tenant->name);
+
+        return back()->with('status', "Latest charge refunded for {$tenant->name}.");
     }
 
     /**

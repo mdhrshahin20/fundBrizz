@@ -1,6 +1,25 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Bookmark, Download, Plus, Trash2, Upload, Users, X } from 'lucide-react';
+import {
+    Bookmark,
+    Crown,
+    Download,
+    Plus,
+    Repeat,
+    Trash2,
+    Upload,
+    Users,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
+import {
+    AdvancedToggle,
+    FilterField,
+    PillGroup,
+    SearchField,
+    SelectField,
+    type SelectOption,
+    useListFilters,
+} from '@/components/list-filters';
 import { Pagination, type Paginated } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,8 +54,24 @@ type Donor = {
     is_recurring: boolean;
 };
 
+type Filters = {
+    search: string;
+    tag: string;
+    type: string;
+    sort: string;
+    min: string;
+    max: string;
+};
+
 type Props = {
     donors: Paginated<Donor>;
+    filters: Filters;
+    stats: {
+        total: number;
+        major: number;
+        recurring: number;
+        lifetime_value: number;
+    };
     allTags: string[];
     activeTag: string | null;
     segments: Segment[];
@@ -52,14 +87,65 @@ function money(cents: number): string {
     }).format(cents / 100);
 }
 
+const TYPE_OPTIONS: SelectOption[] = [
+    { value: 'major', label: 'Major donors' },
+    { value: 'recurring', label: 'Recurring' },
+];
+
+const SORT_OPTIONS: SelectOption[] = [
+    { value: 'name', label: 'Name (A–Z)' },
+    { value: 'top', label: 'Top lifetime value' },
+    { value: 'recent', label: 'Most recent gift' },
+    { value: 'gifts', label: 'Most gifts' },
+];
+
+function Stat({
+    label,
+    value,
+    icon: Icon,
+}: {
+    label: string;
+    value: string;
+    icon: typeof Users;
+}) {
+    return (
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Icon className="size-4.5" />
+            </div>
+            <div>
+                <p className="text-xs font-medium text-muted-foreground">
+                    {label}
+                </p>
+                <p className="text-lg font-semibold tracking-tight tabular-nums">
+                    {value}
+                </p>
+            </div>
+        </div>
+    );
+}
+
 export default function DonorsIndex({
     donors,
+    filters,
+    stats,
     allTags,
     activeTag,
     segments,
     activeSegment,
     can,
 }: Props) {
+    const { values, set, reset, activeCount } = useListFilters(
+        donorsIndex().url,
+        filters,
+        { sort: 'name' },
+    );
+    const advancedActive =
+        (values.type ?? '') !== '' ||
+        (values.min ?? '') !== '' ||
+        (values.max ?? '') !== '' ||
+        ((values.sort ?? 'name') !== 'name');
+    const [showAdvanced, setShowAdvanced] = useState(advancedActive);
     const [saving, setSaving] = useState(false);
     const segmentForm = useForm({
         name: '',
@@ -88,15 +174,14 @@ export default function DonorsIndex({
         <>
             <Head title="Donors" />
 
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">
                             Donors
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Your supporter CRM — {donors.total}{' '}
-                            {donors.total === 1 ? 'donor' : 'donors'}.
+                            Your supporter CRM — segment, filter and reach out.
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -125,138 +210,212 @@ export default function DonorsIndex({
                     </div>
                 </div>
 
-                {allTags.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                            href={donorsIndex().url}
-                            className={cn(
-                                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                                activeTag === null
-                                    ? 'border-transparent bg-foreground text-background'
-                                    : 'border-border text-muted-foreground hover:bg-muted',
-                            )}
-                        >
-                            All
-                        </Link>
-                        {allTags.map((tag) => (
-                            <Link
-                                key={tag}
-                                href={`${donorsIndex().url}?tag=${encodeURIComponent(tag)}`}
-                                className={cn(
-                                    'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                                    activeTag === tag
-                                        ? 'border-transparent bg-foreground text-background'
-                                        : 'border-border text-muted-foreground hover:bg-muted',
-                                )}
-                            >
-                                {tag}
-                            </Link>
-                        ))}
-                    </div>
-                )}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Stat
+                        label="Total donors"
+                        value={stats.total.toLocaleString()}
+                        icon={Users}
+                    />
+                    <Stat
+                        label="Major donors"
+                        value={stats.major.toLocaleString()}
+                        icon={Crown}
+                    />
+                    <Stat
+                        label="Recurring"
+                        value={stats.recurring.toLocaleString()}
+                        icon={Repeat}
+                    />
+                    <Stat
+                        label="Lifetime raised"
+                        value={money(stats.lifetime_value)}
+                        icon={Download}
+                    />
+                </div>
 
-                {/* Saved segments */}
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                        <Bookmark className="size-3.5" />
-                        Segments
-                    </span>
-                    {segments.map((s) => (
-                        <span
-                            key={s.id}
-                            className={cn(
-                                'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium',
-                                activeSegment === s.id
-                                    ? 'border-transparent bg-foreground text-background'
-                                    : 'border-border text-muted-foreground',
-                            )}
-                        >
-                            <Link
-                                href={`${donorsIndex().url}?segment=${s.id}`}
-                                className="hover:underline"
-                            >
-                                {s.name}
-                            </Link>
-                            {can.create && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.delete(destroySegment(s.id).url, {
-                                            preserveScroll: true,
+                {/* Filter toolbar */}
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <SearchField
+                            value={values.search ?? ''}
+                            onChange={(v) => set('search', v, { debounce: true })}
+                            placeholder="Search name, email or phone…"
+                        />
+                        <SelectField
+                            value={values.sort ?? 'name'}
+                            onChange={(v) => set('sort', v)}
+                            options={SORT_OPTIONS}
+                        />
+                        <AdvancedToggle
+                            open={showAdvanced}
+                            onToggle={() => setShowAdvanced((o) => !o)}
+                            activeCount={
+                                [values.type, values.min, values.max].filter(
+                                    (v) => (v ?? '') !== '',
+                                ).length
+                            }
+                        />
+                        {activeCount > 0 && (
+                            <Button type="button" variant="ghost" onClick={reset}>
+                                Clear all
+                            </Button>
+                        )}
+                    </div>
+
+                    {allTags.length > 0 && (
+                        <PillGroup
+                            value={values.tag ?? ''}
+                            onChange={(v) => set('tag', v)}
+                            options={allTags.map((t) => ({ value: t, label: t }))}
+                            allLabel="All tags"
+                        />
+                    )}
+
+                    {showAdvanced && (
+                        <div className="grid gap-4 rounded-2xl border border-border bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <FilterField label="Donor type">
+                                <SelectField
+                                    value={values.type ?? ''}
+                                    onChange={(v) => set('type', v)}
+                                    options={TYPE_OPTIONS}
+                                    placeholder="Everyone"
+                                    className="w-full"
+                                />
+                            </FilterField>
+                            <FilterField label="Min lifetime value">
+                                <Input
+                                    type="number"
+                                    min="0"
+                                    inputMode="decimal"
+                                    placeholder="0"
+                                    value={values.min ?? ''}
+                                    onChange={(e) =>
+                                        set('min', e.target.value, {
+                                            debounce: true,
                                         })
                                     }
-                                    className="opacity-60 hover:opacity-100"
-                                    aria-label={`Delete ${s.name}`}
-                                >
-                                    <X className="size-3" />
-                                </button>
-                            )}
-                        </span>
-                    ))}
-                    {can.create &&
-                        (saving ? (
-                            <form
-                                onSubmit={saveSegment}
-                                className="flex items-center gap-2"
-                            >
+                                />
+                            </FilterField>
+                            <FilterField label="Max lifetime value">
                                 <Input
-                                    autoFocus
-                                    placeholder="Segment name"
-                                    className="h-8 w-40"
-                                    value={segmentForm.data.name}
+                                    type="number"
+                                    min="0"
+                                    inputMode="decimal"
+                                    placeholder="Any"
+                                    value={values.max ?? ''}
                                     onChange={(e) =>
-                                        segmentForm.setData(
-                                            'name',
-                                            e.target.value,
-                                        )
+                                        set('max', e.target.value, {
+                                            debounce: true,
+                                        })
                                     }
                                 />
-                                <div className="relative">
-                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                                        ≥$
-                                    </span>
+                            </FilterField>
+                        </div>
+                    )}
+
+                    {/* Saved segments */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                            <Bookmark className="size-3.5" />
+                            Segments
+                        </span>
+                        {segments.map((s) => (
+                            <span
+                                key={s.id}
+                                className={cn(
+                                    'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium',
+                                    activeSegment === s.id
+                                        ? 'border-transparent bg-foreground text-background'
+                                        : 'border-border text-muted-foreground',
+                                )}
+                            >
+                                <Link
+                                    href={`${donorsIndex().url}?segment=${s.id}`}
+                                    className="hover:underline"
+                                >
+                                    {s.name}
+                                </Link>
+                                {can.create && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.delete(destroySegment(s.id).url, {
+                                                preserveScroll: true,
+                                            })
+                                        }
+                                        className="opacity-60 hover:opacity-100"
+                                        aria-label={`Delete ${s.name}`}
+                                    >
+                                        <X className="size-3" />
+                                    </button>
+                                )}
+                            </span>
+                        ))}
+                        {can.create &&
+                            (saving ? (
+                                <form
+                                    onSubmit={saveSegment}
+                                    className="flex items-center gap-2"
+                                >
                                     <Input
-                                        type="number"
-                                        min="0"
-                                        placeholder="min"
-                                        className="h-8 w-24 pl-7"
-                                        value={segmentForm.data.min_value}
+                                        autoFocus
+                                        placeholder="Segment name"
+                                        className="h-8 w-40"
+                                        value={segmentForm.data.name}
                                         onChange={(e) =>
                                             segmentForm.setData(
-                                                'min_value',
+                                                'name',
                                                 e.target.value,
                                             )
                                         }
                                     />
-                                </div>
-                                <Button
-                                    type="submit"
-                                    size="sm"
-                                    disabled={
-                                        !segmentForm.data.name ||
-                                        segmentForm.processing
-                                    }
-                                >
-                                    Save
-                                </Button>
-                                <Button
+                                    <div className="relative">
+                                        <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-muted-foreground">
+                                            ≥$
+                                        </span>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            placeholder="min"
+                                            className="h-8 w-24 pl-7"
+                                            value={segmentForm.data.min_value}
+                                            onChange={(e) =>
+                                                segmentForm.setData(
+                                                    'min_value',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        disabled={
+                                            !segmentForm.data.name ||
+                                            segmentForm.processing
+                                        }
+                                    >
+                                        Save
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => setSaving(false)}
+                                    >
+                                        Cancel
+                                    </Button>
+                                </form>
+                            ) : (
+                                <button
                                     type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => setSaving(false)}
+                                    onClick={() => setSaving(true)}
+                                    className="rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted"
                                 >
-                                    Cancel
-                                </Button>
-                            </form>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setSaving(true)}
-                                className="rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted"
-                            >
-                                + Save current view
-                            </button>
-                        ))}
+                                    + Save current view
+                                </button>
+                            ))}
+                    </div>
                 </div>
 
                 {donors.total === 0 ? (
@@ -265,23 +424,34 @@ export default function DonorsIndex({
                             <Users className="size-6 text-muted-foreground" />
                         </div>
                         <div>
-                            <h2 className="font-medium">No donors yet</h2>
+                            <h2 className="font-medium">
+                                {activeCount > 0
+                                    ? 'No donors match your filters'
+                                    : 'No donors yet'}
+                            </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Donors are added automatically when gifts come
-                                in, or add one manually.
+                                {activeCount > 0
+                                    ? 'Try widening your search or clearing filters.'
+                                    : 'Donors are added automatically when gifts come in, or add one manually.'}
                             </p>
                         </div>
-                        {can.create && (
-                            <Link href={create()}>
-                                <Button variant="outline">
-                                    <Plus className="size-4" />
-                                    Add donor
-                                </Button>
-                            </Link>
+                        {activeCount > 0 ? (
+                            <Button variant="outline" onClick={reset}>
+                                Clear filters
+                            </Button>
+                        ) : (
+                            can.create && (
+                                <Link href={create()}>
+                                    <Button variant="outline">
+                                        <Plus className="size-4" />
+                                        Add donor
+                                    </Button>
+                                </Link>
+                            )
                         )}
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-border">
+                    <div className="overflow-x-auto rounded-2xl border border-border">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
@@ -349,7 +519,7 @@ export default function DonorsIndex({
                                         <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
                                             {donor.donations_count}
                                         </td>
-                                        <td className="px-4 py-3 text-muted-foreground">
+                                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                                             {donor.last_donated_at
                                                 ? new Date(
                                                       donor.last_donated_at,
@@ -380,4 +550,3 @@ export default function DonorsIndex({
         </>
     );
 }
-

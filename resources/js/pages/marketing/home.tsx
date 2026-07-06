@@ -24,8 +24,14 @@ import {
     SectionHeading,
     TextLink,
 } from '@/components/marketing';
+import { PricingPlans, type PublicPlan } from '@/components/pricing-plans';
+import { pricing } from '@/routes/marketing';
 import { register } from '@/routes';
 import { cn } from '@/lib/utils';
+
+type Props = {
+    plans: PublicPlan[];
+};
 
 const VALUE_PROPS = [
     {
@@ -380,7 +386,7 @@ const BLOCKS: Block[] = [
     },
 ];
 
-export default function Home() {
+export default function Home({ plans }: Props) {
     return (
         <>
             <Head title="Bloom — Launch a fundraising campaign in minutes">
@@ -556,6 +562,26 @@ export default function Home() {
                     ))}
                 </div>
             </Section>
+
+            {/* Pricing */}
+            {plans.length > 0 && (
+                <Section>
+                    <SectionHeading
+                        center
+                        eyebrow="Pricing"
+                        title="Simple pricing that grows with you"
+                        subtitle="Your payment gateway, your funds — always. Start free, upgrade anytime."
+                    />
+                    <div className="mt-12">
+                        <PricingPlans plans={plans} />
+                    </div>
+                    <div className="mt-8 text-center">
+                        <TextLink href={pricing().url}>
+                            Compare all features
+                        </TextLink>
+                    </div>
+                </Section>
+            )}
 
             {/* Testimonial */}
             <Section muted>

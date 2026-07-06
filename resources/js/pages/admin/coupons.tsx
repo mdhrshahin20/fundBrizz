@@ -29,7 +29,9 @@ export default function AdminCoupons({ coupons, plans }: Props) {
     const form = useForm({
         code: '',
         type: 'percentage',
+        duration: 'once',
         value: '',
+        min_amount: '',
         plan_id: '',
         max_redemptions: '',
         expires_at: '',
@@ -58,11 +60,17 @@ export default function AdminCoupons({ coupons, plans }: Props) {
     };
 
     const unit =
-        form.data.type === 'percentage'
+        form.data.type === 'percentage' ||
+        form.data.type === 'lifetime_discount'
             ? '%'
             : form.data.type === 'fixed'
               ? '$'
               : 'days';
+
+    const isMoney =
+        form.data.type === 'percentage' ||
+        form.data.type === 'fixed' ||
+        form.data.type === 'lifetime_discount';
 
     return (
         <>
@@ -104,6 +112,9 @@ export default function AdminCoupons({ coupons, plans }: Props) {
                         >
                             <option value="percentage">Percentage</option>
                             <option value="fixed">Fixed amount</option>
+                            <option value="lifetime_discount">
+                                Lifetime discount
+                            </option>
                             <option value="trial_extension">Trial days</option>
                         </select>
                     </div>
@@ -119,6 +130,20 @@ export default function AdminCoupons({ coupons, plans }: Props) {
                             }
                         />
                         <InputError message={form.errors.value} />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="min_amount">Min purchase ($)</Label>
+                        <Input
+                            id="min_amount"
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            placeholder="None"
+                            value={form.data.min_amount}
+                            onChange={(e) =>
+                                form.setData('min_amount', e.target.value)
+                            }
+                        />
                     </div>
                     <div className="grid gap-1.5">
                         <Label htmlFor="plan_id">Plan</Label>

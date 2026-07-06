@@ -76,7 +76,10 @@ class StripeSync
             return;
         }
 
-        $plan = Plan::query()->where('stripe_price_id', $subscription->stripe_price)->first();
+        // Match on the legacy primary id or any per-period gateway price id.
+        $plan = Plan::all()->first(
+            fn (Plan $plan): bool => $plan->matchesGatewayPrice($subscription->stripe_price)
+        );
 
         if ($plan !== null) {
             $tenant->forceFill(['plan_id' => $plan->id])->save();

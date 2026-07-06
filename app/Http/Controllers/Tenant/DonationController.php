@@ -9,6 +9,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
 use App\Support\RolesAndPermissions;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,9 +24,11 @@ class DonationController extends Controller
 {
     public function index(Request $request): Response
     {
-        $donations = Donation::query()
+        $filters = $this->filters($request);
+
+        $donations = $this->filtered($filters)
             ->with(['campaign:id,title', 'donor:id,name'])
-            ->latest('donated_at')
+            ->orderBy(...$this->sortColumn($filters['sort']))
             ->latest('id')
             ->paginate(20)
             ->withQueryString()
@@ -41,17 +44,101 @@ class DonationController extends Controller
                 'donated_at' => $donation->donated_at?->toDateString(),
             ]);
 
+        // Stats reflect the completed gifts within the current filter.
+        $completed = $this->filtered($filters)->where('status', Donation::STATUS_COMPLETED);
+        $raised = (int) (clone $completed)->sum('amount');
+        $count = (clone $completed)->count();
+
         return Inertia::render('tenant/donations/index', [
             'donations' => $donations,
+            'filters' => $filters,
             'totals' => [
-                'raised' => (int) Donation::query()->where('status', Donation::STATUS_COMPLETED)->sum('amount'),
-                'count' => Donation::query()->where('status', Donation::STATUS_COMPLETED)->count(),
+                'raised' => $raised,
+                'count' => $count,
+                'average' => $count > 0 ? (int) round($raised / $count) : 0,
             ],
+            'campaignOptions' => Campaign::query()
+                ->orderBy('title')
+                ->get(['id', 'title'])
+                ->map(fn (Campaign $campaign): array => [
+                    'value' => (string) $campaign->id,
+                    'label' => $campaign->title,
+                ]),
+            'methodOptions' => Donation::query()
+                ->whereNotNull('payment_method')
+                ->distinct()
+                ->orderBy('payment_method')
+                ->pluck('payment_method')
+                ->map(fn (string $method): array => ['value' => $method, 'label' => $method])
+                ->values(),
             'can' => [
                 'create' => $request->user()->can(RolesAndPermissions::DONATIONS_CREATE),
                 'delete' => $request->user()->can(RolesAndPermissions::DONATIONS_DELETE),
             ],
         ]);
+    }
+
+    /**
+     * Normalise the request into the supported filter set.
+     *
+     * @return array{search: string, status: string, frequency: string, method: string, campaign: string, from: string, to: string, min: string, max: string, sort: string}
+     */
+    private function filters(Request $request): array
+    {
+        return [
+            'search' => trim($request->string('search')->toString()),
+            'status' => $request->string('status')->toString(),
+            'frequency' => $request->string('frequency')->toString(),
+            'method' => $request->string('method')->toString(),
+            'campaign' => $request->string('campaign')->toString(),
+            'from' => $request->string('from')->toString(),
+            'to' => $request->string('to')->toString(),
+            'min' => $request->string('min')->toString(),
+            'max' => $request->string('max')->toString(),
+            'sort' => $request->string('sort')->toString() ?: 'recent',
+        ];
+    }
+
+    /**
+     * Build the filtered donations query shared by the list and its stats.
+     *
+     * @param  array<string, string>  $filters
+     * @return Builder<Donation>
+     */
+    private function filtered(array $filters): Builder
+    {
+        return Donation::query()
+            ->when($filters['search'] !== '', function ($query) use ($filters) {
+                $term = '%'.$filters['search'].'%';
+                $query->where(function ($inner) use ($term) {
+                    $inner->whereHas('donor', fn ($d) => $d->where('name', 'like', $term)->orWhere('email', 'like', $term))
+                        ->orWhereHas('campaign', fn ($c) => $c->where('title', 'like', $term))
+                        ->orWhere('message', 'like', $term);
+                });
+            })
+            ->when(in_array($filters['status'], Donation::STATUSES, true), fn ($q) => $q->where('status', $filters['status']))
+            ->when(in_array($filters['frequency'], Donation::FREQUENCIES, true), fn ($q) => $q->where('frequency', $filters['frequency']))
+            ->when($filters['method'] !== '', fn ($q) => $q->where('payment_method', $filters['method']))
+            ->when(ctype_digit($filters['campaign']), fn ($q) => $q->where('campaign_id', (int) $filters['campaign']))
+            ->when($filters['from'] !== '', fn ($q) => $q->whereDate('donated_at', '>=', $filters['from']))
+            ->when($filters['to'] !== '', fn ($q) => $q->whereDate('donated_at', '<=', $filters['to']))
+            ->when(is_numeric($filters['min']), fn ($q) => $q->where('amount', '>=', (int) round(((float) $filters['min']) * 100)))
+            ->when(is_numeric($filters['max']), fn ($q) => $q->where('amount', '<=', (int) round(((float) $filters['max']) * 100)));
+    }
+
+    /**
+     * Map a sort key to an [column, direction] pair.
+     *
+     * @return array{0: string, 1: 'asc'|'desc'}
+     */
+    private function sortColumn(string $sort): array
+    {
+        return match ($sort) {
+            'oldest' => ['donated_at', 'asc'],
+            'amount_high' => ['amount', 'desc'],
+            'amount_low' => ['amount', 'asc'],
+            default => ['donated_at', 'desc'],
+        };
     }
 
     public function create(): Response

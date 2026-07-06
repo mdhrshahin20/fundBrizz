@@ -9,9 +9,22 @@ import {
     Plus,
     Trash2,
 } from 'lucide-react';
+import {
+    PillGroup,
+    SearchField,
+    SelectField,
+    type SelectOption,
+    useListFilters,
+} from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { clone, create, destroy, edit } from '@/routes/tenant/campaigns';
+import {
+    clone,
+    create,
+    destroy,
+    edit,
+    index as campaignsIndex,
+} from '@/routes/tenant/campaigns';
 import { show as publicShow } from '@/routes/public/campaign';
 
 type Campaign = {
@@ -25,10 +38,19 @@ type Campaign = {
     raised: number;
     donations_count: number;
     deadline: string | null;
+    image_url: string | null;
+};
+
+type Filters = {
+    search: string;
+    status: string;
+    sort: string;
 };
 
 type Props = {
     campaigns: Campaign[];
+    filters: Filters;
+    stats: { raised: number; active: number; total: number };
     can: {
         create: boolean;
         update: boolean;
@@ -39,6 +61,20 @@ type Props = {
         campaigns_limit: number | null;
     };
 };
+
+const STATUS_OPTIONS: SelectOption[] = [
+    { value: 'active', label: 'Active' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'paused', label: 'Paused' },
+    { value: 'completed', label: 'Completed' },
+];
+
+const SORT_OPTIONS: SelectOption[] = [
+    { value: 'recent', label: 'Newest first' },
+    { value: 'raised', label: 'Most raised' },
+    { value: 'goal', label: 'Biggest goal' },
+    { value: 'ending', label: 'Ending soonest' },
+];
 
 /** Format minor units (cents) as a whole-dollar currency string. */
 function money(cents: number, currency = 'USD'): string {
@@ -56,10 +92,34 @@ const statusStyles: Record<string, string> = {
     completed: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
 };
 
-export default function CampaignsIndex({ campaigns, can, usage }: Props) {
+function Stat({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="rounded-2xl border border-border bg-card p-5">
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                {value}
+            </p>
+        </div>
+    );
+}
+
+export default function CampaignsIndex({
+    campaigns,
+    filters,
+    stats,
+    can,
+    usage,
+}: Props) {
+    const { values, set, reset, activeCount } = useListFilters(
+        campaignsIndex().url,
+        filters,
+        { sort: 'recent' },
+    );
     const atLimit =
         usage.campaigns_limit !== null &&
         usage.campaigns >= usage.campaigns_limit;
+    const isFiltered =
+        (values.search ?? '') !== '' || (values.status ?? '') !== '';
 
     const remove = (campaign: Campaign) => {
         if (confirm(`Delete "${campaign.title}"? This cannot be undone.`)) {
@@ -109,25 +169,83 @@ export default function CampaignsIndex({ campaigns, can, usage }: Props) {
                     )}
                 </div>
 
+                {stats.total > 0 && (
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Stat label="Total raised" value={money(stats.raised)} />
+                        <Stat
+                            label="Active campaigns"
+                            value={stats.active.toLocaleString()}
+                        />
+                        <Stat
+                            label="All campaigns"
+                            value={stats.total.toLocaleString()}
+                        />
+                    </div>
+                )}
+
+                {stats.total > 0 && (
+                    <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <SearchField
+                                value={values.search ?? ''}
+                                onChange={(v) =>
+                                    set('search', v, { debounce: true })
+                                }
+                                placeholder="Search campaigns…"
+                            />
+                            <SelectField
+                                value={values.sort ?? 'recent'}
+                                onChange={(v) => set('sort', v)}
+                                options={SORT_OPTIONS}
+                            />
+                            {activeCount > 0 && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={reset}
+                                >
+                                    Clear all
+                                </Button>
+                            )}
+                        </div>
+                        <PillGroup
+                            value={values.status ?? ''}
+                            onChange={(v) => set('status', v)}
+                            options={STATUS_OPTIONS}
+                        />
+                    </div>
+                )}
+
                 {campaigns.length === 0 ? (
                     <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border py-20 text-center">
                         <div className="flex size-12 items-center justify-center rounded-full bg-muted">
                             <Megaphone className="size-6 text-muted-foreground" />
                         </div>
                         <div>
-                            <h2 className="font-medium">No campaigns yet</h2>
+                            <h2 className="font-medium">
+                                {isFiltered
+                                    ? 'No campaigns match your filters'
+                                    : 'No campaigns yet'}
+                            </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Launch your first campaign to start raising
-                                funds.
+                                {isFiltered
+                                    ? 'Try a different search or status.'
+                                    : 'Launch your first campaign to start raising funds.'}
                             </p>
                         </div>
-                        {can.create && (
-                            <Link href={create()}>
-                                <Button variant="outline">
-                                    <Plus className="size-4" />
-                                    New campaign
-                                </Button>
-                            </Link>
+                        {isFiltered ? (
+                            <Button variant="outline" onClick={reset}>
+                                Clear filters
+                            </Button>
+                        ) : (
+                            can.create && (
+                                <Link href={create()}>
+                                    <Button variant="outline">
+                                        <Plus className="size-4" />
+                                        New campaign
+                                    </Button>
+                                </Link>
+                            )
                         )}
                     </div>
                 ) : (
@@ -148,8 +266,16 @@ export default function CampaignsIndex({ campaigns, can, usage }: Props) {
                             return (
                                 <div
                                     key={campaign.id}
-                                    className="group flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                                    className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
                                 >
+                                    {campaign.image_url && (
+                                        <img
+                                            src={campaign.image_url}
+                                            alt=""
+                                            className="aspect-[16/9] w-full object-cover"
+                                        />
+                                    )}
+                                    <div className="flex flex-1 flex-col gap-4 p-5">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <h3 className="truncate font-semibold">
@@ -264,6 +390,7 @@ export default function CampaignsIndex({ campaigns, can, usage }: Props) {
                                                 </Button>
                                             )}
                                         </div>
+                                    </div>
                                     </div>
                                 </div>
                             );

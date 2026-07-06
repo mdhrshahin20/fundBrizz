@@ -13,7 +13,10 @@ use App\Models\Paddle\Transaction as PaddleTransaction;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Observers\UserDirectoryObserver;
 use App\Support\Billing\BillingCredentials;
+use App\Support\MailSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -49,9 +52,15 @@ class AppServiceProvider extends ServiceProvider
         $this->configureTenancy();
         $this->configureBilling();
 
-        // Override Cashier's Stripe/Paddle credentials with the super-admin's
-        // in-app billing gateway settings once the container has fully booted.
-        $this->app->booted(fn () => BillingCredentials::apply());
+        // Index tenant users centrally so they can sign in from the central login.
+        User::observe(UserDirectoryObserver::class);
+
+        // Override Cashier's Stripe/Paddle credentials and the mail transport with
+        // the super-admin's in-app settings once the container has fully booted.
+        $this->app->booted(function (): void {
+            BillingCredentials::apply();
+            MailSettings::apply();
+        });
     }
 
     /**

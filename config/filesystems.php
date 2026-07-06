@@ -47,6 +47,20 @@ return [
             'report' => false,
         ],
 
+        // Tenant campaign cover images. Deliberately NOT tenant-suffixed (it's
+        // excluded from config('tenancy.filesystem.disks')) so an uploaded image
+        // is served from the shared public symlink at /storage/campaigns/... and
+        // resolves on any tenant subdomain (and for anonymous donors). Files are
+        // namespaced by tenant id within the disk for isolation.
+        'campaigns' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/campaigns'),
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage/campaigns',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

@@ -1,8 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { create, destroy, edit, toggle } from '@/routes/admin/plans';
+import { create, destroy, duplicate, edit, toggle } from '@/routes/admin/plans';
 
 type Plan = {
     id: string;
@@ -10,7 +10,12 @@ type Plan = {
     price: number;
     currency: string;
     interval: string;
+    monthly_price: number | null;
+    yearly_price: number | null;
+    lifetime_price: number | null;
     is_active: boolean;
+    is_popular: boolean;
+    is_recommended: boolean;
     tenants_count: number;
 };
 
@@ -23,6 +28,20 @@ const money = (cents: number, currency: string) =>
         style: 'currency',
         currency: currency.toUpperCase(),
     }).format(cents / 100);
+
+const periodPrices = (plan: Plan) => {
+    const parts: string[] = [];
+    if (plan.monthly_price !== null) {
+        parts.push(`${money(plan.monthly_price, plan.currency)}/mo`);
+    }
+    if (plan.yearly_price !== null) {
+        parts.push(`${money(plan.yearly_price, plan.currency)}/yr`);
+    }
+    if (plan.lifetime_price !== null) {
+        parts.push(`${money(plan.lifetime_price, plan.currency)} lifetime`);
+    }
+    return parts;
+};
 
 export default function AdminPlans({ plans }: Props) {
     const remove = (plan: Plan) => {
@@ -71,19 +90,31 @@ export default function AdminPlans({ plans }: Props) {
                             {plans.map((plan) => (
                                 <tr key={plan.id}>
                                     <td className="px-4 py-3">
-                                        <div className="font-medium">
-                                            {plan.name}
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-medium">
+                                                {plan.name}
+                                            </span>
+                                            {plan.is_popular && (
+                                                <Badge variant="secondary">
+                                                    Popular
+                                                </Badge>
+                                            )}
+                                            {plan.is_recommended && (
+                                                <Badge className="bg-emerald-600 hover:bg-emerald-600">
+                                                    Recommended
+                                                </Badge>
+                                            )}
                                         </div>
                                         <div className="text-xs text-muted-foreground">
                                             {plan.id}
                                         </div>
                                     </td>
                                     <td className="px-4 py-3">
-                                        {money(plan.price, plan.currency)}
-                                        <span className="text-muted-foreground">
-                                            {' '}
-                                            / {plan.interval}
-                                        </span>
+                                        <div className="flex flex-col text-xs">
+                                            {periodPrices(plan).map((p) => (
+                                                <span key={p}>{p}</span>
+                                            ))}
+                                        </div>
                                     </td>
                                     <td className="px-4 py-3 text-muted-foreground">
                                         {plan.tenants_count}
@@ -125,6 +156,18 @@ export default function AdminPlans({ plans }: Props) {
                                                     <Pencil className="size-4" />
                                                 </Button>
                                             </Link>
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                title="Duplicate plan"
+                                                onClick={() =>
+                                                    router.post(
+                                                        duplicate(plan.id).url,
+                                                    )
+                                                }
+                                            >
+                                                <Copy className="size-4" />
+                                            </Button>
                                             <Button
                                                 variant="ghost"
                                                 size="icon"

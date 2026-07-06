@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureFeatureIsEnabled;
 use App\Http\Middleware\EnsureIsPlatformStaff;
 use App\Http\Middleware\EnsurePlanAllowsFeature;
 use App\Http\Middleware\EnsurePlatformCan;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform.can' => EnsurePlatformCan::class,
             'super-admin' => EnsureUserIsSuperAdmin::class,
             'plan.feature' => EnsurePlanAllowsFeature::class,
+            'feature' => EnsureFeatureIsEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

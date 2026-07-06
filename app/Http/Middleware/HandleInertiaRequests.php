@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\FeatureFlags;
 use App\Support\PlanFeatures;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -74,6 +75,8 @@ class HandleInertiaRequests extends Middleware
                         ->mapWithKeys(fn (string $key) => [$key => tenant()->planLimit($key)])
                         ->all(),
                 ],
+                // Runtime feature flags resolved for this workspace (rollout engine).
+                'features' => FeatureFlags::map((string) tenant()->getTenantKey()),
             ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

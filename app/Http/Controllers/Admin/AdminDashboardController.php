@@ -92,11 +92,7 @@ class AdminDashboardController extends Controller
     {
         $plan = $this->planForPrice($plans, $priceId);
 
-        if ($plan === null) {
-            return 0;
-        }
-
-        return $plan->interval === 'year' ? (int) round($plan->price / 12) : $plan->price;
+        return $plan?->normalizedMonthlyCents($priceId) ?? 0;
     }
 
     /**
@@ -108,7 +104,7 @@ class AdminDashboardController extends Controller
             return null;
         }
 
-        return $plans->first(fn (Plan $plan): bool => $plan->stripe_price_id === $priceId);
+        return $plans->first(fn (Plan $plan): bool => $plan->matchesGatewayPrice($priceId));
     }
 
     /**

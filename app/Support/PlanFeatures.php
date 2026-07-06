@@ -6,7 +6,8 @@ namespace App\Support;
  * Canonical catalogue of everything a plan can control (its "entitlements"):
  *
  *  - FLAGS       : boolean feature toggles a tenant either has or doesn't.
- *  - LIMITS      : numeric caps (null value on a plan == unlimited).
+ *  - LIMITS      : numeric caps (null value on a plan == unlimited). Each limit
+ *                  declares a unit so the editor + usage screens can render it.
  *  - gated perms : the subset of tenant permissions (see RolesAndPermissions)
  *                  that a plan can switch on/off. A gated permission is granted
  *                  only when BOTH the user's role has it AND the plan unlocks it.
@@ -28,10 +29,42 @@ final class PlanFeatures
 
     public const PRIORITY_SUPPORT = 'priority_support';
 
+    public const WHITE_LABEL = 'white_label';
+
+    public const ADVANCED_ANALYTICS = 'advanced_analytics';
+
+    public const INTEGRATIONS = 'integrations';
+
+    public const SSO = 'sso';
+
+    public const DATA_EXPORT = 'data_export';
+
+    public const DATA_IMPORT = 'data_import';
+
     // Usage limit keys.
     public const LIMIT_MEMBERS = 'members';
 
+    public const LIMIT_WORKSPACES = 'workspaces';
+
     public const LIMIT_CAMPAIGNS = 'campaigns';
+
+    public const LIMIT_DONORS = 'donors';
+
+    public const LIMIT_STORAGE = 'storage_mb';
+
+    public const LIMIT_API_CALLS = 'api_calls';
+
+    public const LIMIT_AI_CREDITS = 'ai_credits';
+
+    public const LIMIT_EMAIL_SENDS = 'email_sends';
+
+    public const LIMIT_CUSTOM_DOMAINS = 'custom_domains';
+
+    public const LIMIT_WEBHOOKS = 'webhooks';
+
+    public const LIMIT_AUTOMATIONS = 'automations';
+
+    public const LIMIT_FILE_UPLOAD = 'file_upload_mb';
 
     /**
      * Every feature flag with a human label, keyed by flag key.
@@ -42,10 +75,16 @@ final class PlanFeatures
     {
         return [
             self::API_ACCESS => 'API access',
-            self::CUSTOM_DOMAIN => 'Custom domain',
-            self::ADVANCED_ROLES => 'Advanced roles',
-            self::AUDIT_LOG => 'Audit log',
+            self::WHITE_LABEL => 'White label / custom branding',
             self::PRIORITY_SUPPORT => 'Priority support',
+            self::ADVANCED_ANALYTICS => 'Advanced analytics',
+            self::INTEGRATIONS => 'Integrations',
+            self::SSO => 'SSO',
+            self::AUDIT_LOG => 'Audit logs',
+            self::ADVANCED_ROLES => 'Roles & permissions',
+            self::CUSTOM_DOMAIN => 'Custom domain',
+            self::DATA_EXPORT => 'Export',
+            self::DATA_IMPORT => 'Import',
         ];
     }
 
@@ -56,9 +95,30 @@ final class PlanFeatures
      */
     public static function limits(): array
     {
+        return array_map(fn (array $meta): string => $meta['label'], self::limitMeta());
+    }
+
+    /**
+     * Limit metadata: label + unit suffix, keyed by limit key. `unit` is a short
+     * suffix ('' for plain counts) shown next to the number in the UI.
+     *
+     * @return array<string, array{label: string, unit: string}>
+     */
+    public static function limitMeta(): array
+    {
         return [
-            self::LIMIT_MEMBERS => 'Members',
-            self::LIMIT_CAMPAIGNS => 'Campaigns',
+            self::LIMIT_MEMBERS => ['label' => 'Users', 'unit' => ''],
+            self::LIMIT_WORKSPACES => ['label' => 'Workspaces', 'unit' => ''],
+            self::LIMIT_CAMPAIGNS => ['label' => 'Campaigns', 'unit' => ''],
+            self::LIMIT_DONORS => ['label' => 'Donors', 'unit' => ''],
+            self::LIMIT_STORAGE => ['label' => 'Storage', 'unit' => 'MB'],
+            self::LIMIT_API_CALLS => ['label' => 'API calls', 'unit' => '/mo'],
+            self::LIMIT_AI_CREDITS => ['label' => 'AI credits', 'unit' => '/mo'],
+            self::LIMIT_EMAIL_SENDS => ['label' => 'Email sends', 'unit' => '/mo'],
+            self::LIMIT_CUSTOM_DOMAINS => ['label' => 'Custom domains', 'unit' => ''],
+            self::LIMIT_WEBHOOKS => ['label' => 'Webhooks', 'unit' => ''],
+            self::LIMIT_AUTOMATIONS => ['label' => 'Automations', 'unit' => ''],
+            self::LIMIT_FILE_UPLOAD => ['label' => 'File upload size', 'unit' => 'MB'],
         ];
     }
 

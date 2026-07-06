@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     Check,
     HeartHandshake,
+    ImagePlus,
     Megaphone,
     Plus,
     Trash2,
@@ -12,11 +13,26 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { autosave, index, store, update } from '@/routes/tenant/campaigns';
+import {
+    autosave,
+    image as uploadImage,
+    index,
+    store,
+    update,
+} from '@/routes/tenant/campaigns';
+import { destroy as removeImage } from '@/routes/tenant/campaigns/image';
 import {
     destroy as destroyUpdate,
     store as storeUpdate,
 } from '@/routes/tenant/campaigns/updates';
+import { cn } from '@/lib/utils';
+
+const TEMPLATES = [
+    { id: 'classic', label: 'Classic', hint: 'Title, then a wide cover image.' },
+    { id: 'hero', label: 'Hero', hint: 'Full-bleed cover with overlaid title.' },
+    { id: 'minimal', label: 'Minimal', hint: 'Clean, centered, text-forward.' },
+    { id: 'story', label: 'Story', hint: 'Big image first, long-form story.' },
+];
 
 type FaqItem = { question: string; answer: string };
 
@@ -29,6 +45,8 @@ type ExistingCampaign = {
     goal_amount: number;
     currency: string;
     status: string;
+    template: string;
+    image_url: string | null;
     scheduled_for: string | null;
     faq: FaqItem[];
     deadline: string | null;
@@ -82,6 +100,58 @@ function money(dollars: number, currency: string): string {
     }
 }
 
+/** A tiny layout thumbnail for the template picker. */
+function TemplateThumb({ id, brand }: { id: string; brand: string }) {
+    const bar = (
+        <div
+            className="h-1 rounded-full"
+            style={{ background: brand, width: '60%' }}
+        />
+    );
+    const img = (
+        <div
+            className="rounded"
+            style={{ background: `${brand}33` }}
+        />
+    );
+    return (
+        <div className="aspect-[16/9] w-full rounded-md border border-border bg-background p-1.5">
+            {id === 'hero' && (
+                <div className="relative size-full overflow-hidden rounded">
+                    <div className="size-full" style={{ background: `${brand}55` }} />
+                    <div className="absolute bottom-1 left-1 h-1 w-1/2 rounded-full bg-white/90" />
+                </div>
+            )}
+            {id === 'classic' && (
+                <div className="flex size-full flex-col gap-1">
+                    {bar}
+                    <div className="flex-1" style={{ background: `${brand}33` }} />
+                </div>
+            )}
+            {id === 'minimal' && (
+                <div className="flex size-full flex-col items-center justify-center gap-1">
+                    <div
+                        className="h-1 w-1/2 rounded-full"
+                        style={{ background: brand }}
+                    />
+                    <div className="h-0.5 w-1/3 rounded-full bg-muted-foreground/40" />
+                </div>
+            )}
+            {id === 'story' && (
+                <div className="flex size-full flex-col gap-1">
+                    <div
+                        className="h-1/2 rounded"
+                        style={{ background: `${brand}44` }}
+                    />
+                    {bar}
+                    <div className="h-0.5 w-full rounded-full bg-muted-foreground/30" />
+                </div>
+            )}
+            {!['hero', 'classic', 'minimal', 'story'].includes(id) && img}
+        </div>
+    );
+}
+
 export default function CampaignForm({ campaign, updates = [] }: Props) {
     const editing = campaign !== null;
     const { tenant } = usePage<SharedProps>().props;
@@ -110,6 +180,8 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         goal_amount: string;
         currency: string;
         status: string;
+        template: string;
+        image: File | null;
         scheduled_for: string;
         faq: FaqItem[];
         deadline: string;
@@ -120,10 +192,44 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         goal_amount: campaign ? String(campaign.goal_amount) : '',
         currency: campaign?.currency ?? 'USD',
         status: campaign?.status ?? 'draft',
+        template: campaign?.template ?? 'classic',
+        image: null,
         scheduled_for: campaign?.scheduled_for ?? '',
         faq: campaign?.faq ?? [],
         deadline: campaign?.deadline ?? '',
     });
+
+    // The cover image shown in the live preview (saved URL, or a locally chosen
+    // file before upload).
+    const [coverPreview, setCoverPreview] = useState<string | null>(
+        campaign?.image_url ?? null,
+    );
+
+    // Handle a chosen cover image: upload immediately in edit mode; hold in the
+    // form for the create submission otherwise.
+    const onPickImage = (file: File | null) => {
+        if (!file) return;
+        setCoverPreview(URL.createObjectURL(file));
+        if (editing && campaign) {
+            const data = new FormData();
+            data.append('image', file);
+            router.post(uploadImage(campaign.id).url, data, {
+                preserveScroll: true,
+            });
+        } else {
+            form.setData('image', file);
+        }
+    };
+
+    const clearImage = () => {
+        setCoverPreview(null);
+        form.setData('image', null);
+        if (editing && campaign) {
+            router.delete(removeImage(campaign.id).url, {
+                preserveScroll: true,
+            });
+        }
+    };
 
     const { data, setData, errors, processing } = form;
     const goal = Math.max(0, parseFloat(data.goal_amount || '0'));
@@ -157,6 +263,7 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         data.goal_amount,
         data.currency,
         data.status,
+        data.template,
         data.scheduled_for,
         data.deadline,
         JSON.stringify(data.faq),
@@ -177,7 +284,8 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         if (editing && campaign) {
             form.put(update(campaign.id).url);
         } else {
-            form.post(store().url);
+            // forceFormData so an optional cover image is sent with the create.
+            form.post(store().url, { forceFormData: true });
         }
     };
 
@@ -264,6 +372,95 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                     placeholder="Tell donors why this campaign matters…"
                                 />
                                 <InputError message={errors.story} />
+                            </div>
+                        </section>
+
+                        {/* Cover image + page template */}
+                        <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                            <div>
+                                <h2 className="font-medium">
+                                    Cover image &amp; template
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Upload a hero image and choose how the public
+                                    page looks.
+                                </p>
+                            </div>
+
+                            {/* Image uploader */}
+                            <div className="flex flex-wrap items-center gap-4">
+                                <div className="flex h-24 w-40 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
+                                    {coverPreview ? (
+                                        <img
+                                            src={coverPreview}
+                                            alt="Cover preview"
+                                            className="size-full object-cover"
+                                        />
+                                    ) : (
+                                        <ImagePlus className="size-6 text-muted-foreground" />
+                                    )}
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <label
+                                        className={cn(
+                                            'inline-flex h-9 cursor-pointer items-center rounded-md border border-input px-3 text-sm font-medium hover:bg-muted',
+                                        )}
+                                    >
+                                        {coverPreview
+                                            ? 'Replace image'
+                                            : 'Upload image'}
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            className="hidden"
+                                            onChange={(e) =>
+                                                onPickImage(
+                                                    e.target.files?.[0] ?? null,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    {coverPreview && (
+                                        <button
+                                            type="button"
+                                            onClick={clearImage}
+                                            className="text-left text-xs text-muted-foreground hover:text-destructive"
+                                        >
+                                            Remove image
+                                        </button>
+                                    )}
+                                    <span className="text-xs text-muted-foreground">
+                                        JPG, PNG or WebP · up to 4 MB
+                                    </span>
+                                </div>
+                            </div>
+                            <InputError message={errors.image} />
+
+                            {/* Template picker */}
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                {TEMPLATES.map((t) => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        onClick={() => setData('template', t.id)}
+                                        className={cn(
+                                            'flex flex-col gap-2 rounded-xl border p-3 text-left transition',
+                                            data.template === t.id
+                                                ? 'border-emerald-500 ring-1 ring-emerald-500'
+                                                : 'border-border hover:border-foreground/30',
+                                        )}
+                                    >
+                                        <TemplateThumb id={t.id} brand={brand} />
+                                        <div>
+                                            <div className="text-sm font-medium">
+                                                {t.label}
+                                            </div>
+                                            <div className="text-[11px] leading-tight text-muted-foreground">
+                                                {t.hint}
+                                            </div>
+                                        </div>
+                                    </button>
+                                ))}
                             </div>
                         </section>
 
@@ -489,12 +686,33 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                 </span>
                             </div>
 
-                            <div
-                                className="aspect-[16/8] w-full"
-                                style={{
-                                    background: `linear-gradient(135deg, ${brand}33, ${brand}14)`,
-                                }}
-                            />
+                            <div className="relative aspect-[16/8] w-full overflow-hidden">
+                                {coverPreview ? (
+                                    <img
+                                        src={coverPreview}
+                                        alt=""
+                                        className="size-full object-cover"
+                                    />
+                                ) : (
+                                    <div
+                                        className="size-full"
+                                        style={{
+                                            background: `linear-gradient(135deg, ${brand}33, ${brand}14)`,
+                                        }}
+                                    />
+                                )}
+                                {/* Hero template overlays the title on the cover. */}
+                                {data.template === 'hero' && (
+                                    <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-4">
+                                        <span className="text-sm font-bold text-white">
+                                            {data.title || 'Your campaign title'}
+                                        </span>
+                                    </div>
+                                )}
+                                <span className="absolute right-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium capitalize text-white">
+                                    {data.template}
+                                </span>
+                            </div>
 
                             <div className="flex flex-col gap-4 p-5">
                                 <div className="flex items-start justify-between gap-2">

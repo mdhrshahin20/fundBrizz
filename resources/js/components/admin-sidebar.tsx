@@ -3,6 +3,7 @@ import {
     Activity,
     Bell,
     Building2,
+    ChevronRight,
     Code2,
     CreditCard,
     FileText,
@@ -22,6 +23,11 @@ import {
 } from 'lucide-react';
 import { NavUser } from '@/components/nav-user';
 import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
@@ -31,6 +37,9 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarMenuSub,
+    SidebarMenuSubButton,
+    SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { home } from '@/routes';
@@ -45,7 +54,7 @@ import { index as invoicesIndex } from '@/routes/admin/invoices';
 import { index as notificationsIndex } from '@/routes/admin/notifications';
 import { index as plansIndex } from '@/routes/admin/plans';
 import { index as rolesIndex } from '@/routes/admin/roles';
-import { edit as settingsEdit } from '@/routes/admin/settings';
+import { edit as settingsEdit, email as settingsEmail } from '@/routes/admin/settings';
 import { index as staffIndex } from '@/routes/admin/staff';
 import { index as systemIndex } from '@/routes/admin/system';
 import { index as taxesIndex } from '@/routes/admin/taxes';
@@ -53,7 +62,7 @@ import { index as tenantsIndex } from '@/routes/admin/tenants';
 import { index as webhooksIndex } from '@/routes/admin/webhooks';
 import type { NavItem } from '@/types';
 
-type AdminNavItem = NavItem & { group?: string };
+type AdminNavItem = NavItem & { group?: string; children?: NavItem[] };
 
 const groups: { label: string; items: AdminNavItem[] }[] = [
     {
@@ -165,13 +174,17 @@ const groups: { label: string; items: AdminNavItem[] }[] = [
                 href: settingsEdit(),
                 icon: Settings,
                 group: 'Settings',
+                children: [
+                    { title: 'Global settings', href: settingsEdit() },
+                    { title: 'Email settings', href: settingsEmail() },
+                ],
             },
         ],
     },
 ];
 
 export function AdminSidebar() {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const accessible =
         usePage<{ auth: { platform: { groups: string[] } | null } }>().props.auth
             .platform?.groups ?? null;
@@ -217,20 +230,76 @@ export function AdminSidebar() {
                     <SidebarGroup key={group.label} className="px-2 py-0">
                         <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                         <SidebarMenu>
-                            {group.items.map((item) => (
-                                <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton
+                            {group.items.map((item) =>
+                                item.children && item.children.length > 0 ? (
+                                    <Collapsible
+                                        key={item.title}
                                         asChild
-                                        isActive={isCurrentOrParentUrl(item.href)}
-                                        tooltip={{ children: item.title }}
+                                        defaultOpen={item.children.some((c) =>
+                                            isCurrentOrParentUrl(c.href),
+                                        )}
+                                        className="group/collapsible"
                                     >
-                                        <Link href={item.href} prefetch>
-                                            {item.icon && <item.icon />}
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            ))}
+                                        <SidebarMenuItem>
+                                            <CollapsibleTrigger asChild>
+                                                <SidebarMenuButton
+                                                    tooltip={{
+                                                        children: item.title,
+                                                    }}
+                                                >
+                                                    {item.icon && <item.icon />}
+                                                    <span>{item.title}</span>
+                                                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                                                </SidebarMenuButton>
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent>
+                                                <SidebarMenuSub>
+                                                    {item.children.map((child) => (
+                                                        <SidebarMenuSubItem
+                                                            key={child.title}
+                                                        >
+                                                            <SidebarMenuSubButton
+                                                                asChild
+                                                                isActive={isCurrentUrl(
+                                                                    child.href,
+                                                                )}
+                                                            >
+                                                                <Link
+                                                                    href={
+                                                                        child.href
+                                                                    }
+                                                                    prefetch
+                                                                >
+                                                                    <span>
+                                                                        {
+                                                                            child.title
+                                                                        }
+                                                                    </span>
+                                                                </Link>
+                                                            </SidebarMenuSubButton>
+                                                        </SidebarMenuSubItem>
+                                                    ))}
+                                                </SidebarMenuSub>
+                                            </CollapsibleContent>
+                                        </SidebarMenuItem>
+                                    </Collapsible>
+                                ) : (
+                                    <SidebarMenuItem key={item.title}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={isCurrentOrParentUrl(
+                                                item.href,
+                                            )}
+                                            tooltip={{ children: item.title }}
+                                        >
+                                            <Link href={item.href} prefetch>
+                                                {item.icon && <item.icon />}
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                ),
+                            )}
                         </SidebarMenu>
                     </SidebarGroup>
                 ))}

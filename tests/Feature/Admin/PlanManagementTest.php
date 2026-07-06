@@ -143,6 +143,63 @@ class PlanManagementTest extends TestCase
         $this->assertFalse(Plan::whereKey('pro')->exists());
     }
 
+    public function test_a_plan_can_be_created_with_per_period_pricing_and_badges(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/plans', $this->validPayload([
+                'name' => 'Scale',
+                'price' => null,
+                'interval' => null,
+                'monthly_price' => 49,
+                'yearly_price' => 490,
+                'lifetime_price' => 1499,
+                'is_popular' => true,
+                'is_recommended' => true,
+            ]))
+            ->assertRedirect('/admin/plans');
+
+        $plan = Plan::whereKey('scale')->first();
+
+        $this->assertNotNull($plan);
+        $this->assertSame(4900, $plan->monthly_price);
+        $this->assertSame(49000, $plan->yearly_price);
+        $this->assertSame(149900, $plan->lifetime_price);
+        // Primary price/interval are derived from the monthly price.
+        $this->assertSame(4900, $plan->price);
+        $this->assertSame('month', $plan->interval);
+        $this->assertTrue($plan->is_popular);
+        $this->assertTrue($plan->is_recommended);
+        $this->assertEqualsCanonicalizing(['month', 'year', 'lifetime'], $plan->offeredPeriods());
+    }
+
+    public function test_a_plan_requires_at_least_one_price(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/plans', $this->validPayload([
+                'price' => null,
+                'interval' => null,
+                'monthly_price' => null,
+                'yearly_price' => null,
+                'lifetime_price' => null,
+            ]))
+            ->assertSessionHasErrors('monthly_price');
+    }
+
+    public function test_a_super_admin_can_duplicate_a_plan(): void
+    {
+        Plan::create(['id' => 'pro', 'name' => 'Pro', 'price' => 2900, 'monthly_price' => 2900, 'is_active' => true]);
+
+        $this->actingAs($this->superAdmin())
+            ->post('/admin/plans/pro/duplicate')
+            ->assertRedirect('/admin/plans/pro-copy/edit');
+
+        $copy = Plan::whereKey('pro-copy')->first();
+        $this->assertNotNull($copy);
+        $this->assertSame('Pro (Copy)', $copy->name);
+        $this->assertFalse($copy->is_active);
+        $this->assertSame(2900, $copy->monthly_price);
+    }
+
     public function test_a_super_admin_can_toggle_a_plan(): void
     {
         Plan::create(['id' => 'pro', 'name' => 'Pro', 'price' => 2900, 'is_active' => true]);

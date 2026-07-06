@@ -18,6 +18,10 @@ class DatabaseSeeder extends Seeder
         $this->call([
             // Central subscription plans.
             PlanSeeder::class,
+            // Example discount codes.
+            CouponSeeder::class,
+            // Example runtime feature flags.
+            FeatureFlagSeeder::class,
             // Platform super-admin (operator of /admin).
             SuperAdminSeeder::class,
             // Demo workspaces (skipped in production). Each provisions its own

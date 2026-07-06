@@ -28,7 +28,12 @@ class PlanController extends Controller
             'price' => $plan->price,
             'currency' => $plan->currency,
             'interval' => $plan->interval,
+            'monthly_price' => $plan->monthly_price,
+            'yearly_price' => $plan->yearly_price,
+            'lifetime_price' => $plan->lifetime_price,
             'is_active' => $plan->is_active,
+            'is_popular' => $plan->is_popular,
+            'is_recommended' => $plan->is_recommended,
             'tenants_count' => $plan->tenants_count,
         ]);
 
@@ -64,15 +69,18 @@ class PlanController extends Controller
                 'id' => $plan->id,
                 'name' => $plan->name,
                 'description' => $plan->description,
-                'price' => $plan->price / 100,
+                'monthly_price' => $this->majorUnits($plan->monthly_price),
+                'yearly_price' => $this->majorUnits($plan->yearly_price),
+                'lifetime_price' => $this->majorUnits($plan->lifetime_price),
                 'currency' => $plan->currency,
-                'interval' => $plan->interval,
                 'trial_days' => $plan->trial_days,
                 'features' => $plan->features ?? [],
                 'flags' => $plan->entitlements['flags'] ?? [],
                 'limits' => $plan->entitlements['limits'] ?? [],
                 'permissions' => $plan->gatedPermissions(),
                 'is_active' => $plan->is_active,
+                'is_popular' => $plan->is_popular,
+                'is_recommended' => $plan->is_recommended,
                 'sort_order' => $plan->sort_order,
             ],
             'catalogue' => $this->catalogue(),
@@ -83,11 +91,12 @@ class PlanController extends Controller
     {
         $attributes = $request->planAttributes();
 
-        // Gateway prices are immutable — if the pricing changed, drop the cached
-        // ids so a fresh price is auto-provisioned on the next checkout.
-        $pricingChanged = (int) $attributes['price'] !== $plan->price
-            || $attributes['currency'] !== $plan->currency
-            || $attributes['interval'] !== $plan->interval;
+        // Gateway prices are immutable — if any price/currency changed, drop the
+        // cached ids so fresh prices are auto-provisioned on the next checkout.
+        $pricingChanged = $attributes['currency'] !== $plan->currency
+            || (int) $attributes['monthly_price'] !== (int) $plan->monthly_price
+            || (int) $attributes['yearly_price'] !== (int) $plan->yearly_price
+            || (int) $attributes['lifetime_price'] !== (int) $plan->lifetime_price;
 
         $plan->update($attributes);
 
@@ -98,6 +107,28 @@ class PlanController extends Controller
         return redirect()
             ->route('admin.plans.index')
             ->with('status', "Plan \"{$plan->name}\" updated.");
+    }
+
+    /**
+     * Duplicate a plan into a new inactive draft (fresh slug, no gateway ids, no
+     * workspaces) opened straight in the editor.
+     */
+    public function duplicate(Plan $plan): RedirectResponse
+    {
+        $copy = $plan->replicate([
+            'stripe_price_id', 'stripe_product_id',
+            'paddle_price_id', 'paddle_product_id', 'gateway_prices',
+        ]);
+        $copy->name = "{$plan->name} (Copy)";
+        $copy->id = $this->uniqueSlug($copy->name);
+        $copy->is_active = false;
+        $copy->is_popular = false;
+        $copy->is_recommended = false;
+        $copy->save();
+
+        return redirect()
+            ->route('admin.plans.edit', $copy)
+            ->with('status', "Duplicated \"{$plan->name}\". Review and activate the copy.");
     }
 
     /**
@@ -137,13 +168,21 @@ class PlanController extends Controller
             'flags' => collect(PlanFeatures::flags())
                 ->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])
                 ->values(),
-            'limits' => collect(PlanFeatures::limits())
-                ->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])
+            'limits' => collect(PlanFeatures::limitMeta())
+                ->map(fn (array $meta, string $key) => ['key' => $key, 'label' => $meta['label'], 'unit' => $meta['unit']])
                 ->values(),
             'permissions' => collect(PlanFeatures::gatedPermissions())
                 ->map(fn (string $key) => ['key' => $key, 'label' => Str::headline($key)])
                 ->values(),
         ];
+    }
+
+    /**
+     * Convert a cents value to major units for the editor (null stays null).
+     */
+    private function majorUnits(?int $cents): ?float
+    {
+        return $cents === null ? null : $cents / 100;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PublicPlans;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,6 +23,8 @@ class HomeController extends Controller
             return redirect('/dashboard');
         }
 
-        return Inertia::render('marketing/home');
+        return Inertia::render('marketing/home', [
+            'plans' => PublicPlans::all(),
+        ]);
     }
 }

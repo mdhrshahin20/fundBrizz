@@ -24,8 +24,10 @@ class CouponController extends Controller
                 'id' => $c->id,
                 'code' => $c->code,
                 'type' => $c->type,
+                'duration' => $c->duration,
                 'value' => $c->value,
                 'label' => $c->label(),
+                'min_amount' => $c->min_amount,
                 'plan_id' => $c->plan_id,
                 'max_redemptions' => $c->max_redemptions,
                 'redeemed_count' => $c->redeemed_count,
@@ -45,9 +47,19 @@ class CouponController extends Controller
         // Fixed discounts are entered in dollars; store minor units.
         if ($data['type'] === Coupon::TYPE_FIXED) {
             $data['value'] *= 100;
-        } elseif ($data['type'] === Coupon::TYPE_PERCENTAGE) {
+        } elseif (in_array($data['type'], [Coupon::TYPE_PERCENTAGE, Coupon::TYPE_LIFETIME_DISCOUNT], true)) {
             $data['value'] = min(100, $data['value']);
         }
+
+        // Minimum purchase is entered in dollars.
+        if (isset($data['min_amount'])) {
+            $data['min_amount'] = (int) round($data['min_amount'] * 100);
+        }
+
+        // Lifetime discounts always recur.
+        $data['duration'] = $data['type'] === Coupon::TYPE_LIFETIME_DISCOUNT
+            ? Coupon::DURATION_FOREVER
+            : ($data['duration'] ?? Coupon::DURATION_ONCE);
 
         Coupon::query()->create($data);
 
@@ -88,8 +100,11 @@ class CouponController extends Controller
                 Coupon::TYPE_PERCENTAGE,
                 Coupon::TYPE_FIXED,
                 Coupon::TYPE_TRIAL_EXTENSION,
+                Coupon::TYPE_LIFETIME_DISCOUNT,
             ])],
+            'duration' => ['nullable', Rule::in([Coupon::DURATION_ONCE, Coupon::DURATION_FOREVER])],
             'value' => ['required', 'integer', 'min:1'],
+            'min_amount' => ['nullable', 'numeric', 'min:0'],
             'plan_id' => ['nullable', 'string', Rule::exists('plans', 'id')],
             'max_redemptions' => ['nullable', 'integer', 'min:1'],
             'expires_at' => ['nullable', 'date', 'after:today'],

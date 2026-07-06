@@ -21,9 +21,13 @@ class PlatformSettings
         'platform_name' => 'Bloom',
         'support_email' => 'support@bloom.test',
         'default_currency' => 'usd',
+        'default_timezone' => 'UTC',
         'default_trial_days' => '14',
+        'trial_reminder_days' => '3,1',
         'invoice_prefix' => 'INV',
         'maintenance_mode' => '0',
+        'mail_provider' => 'log',
+        'mail_encryption' => 'tls',
         'billing_provider' => 'stripe',
         'paddle_environment' => 'sandbox',
     ];

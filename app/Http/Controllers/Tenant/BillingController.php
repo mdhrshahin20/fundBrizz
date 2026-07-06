@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Support\Billing\BillingCredentials;
+use App\Support\Billing\BillingState;
+use App\Support\Billing\CouponService;
 use App\Support\Billing\PlanProvisioner;
 use App\Support\Billing\StripeSync;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +57,11 @@ class BillingController extends Controller
                 'price' => $plan->price,
                 'currency' => $plan->currency,
                 'interval' => $plan->interval,
+                'monthly_price' => $plan->monthly_price,
+                'yearly_price' => $plan->yearly_price,
+                'lifetime_price' => $plan->lifetime_price,
+                'is_popular' => $plan->is_popular,
+                'is_recommended' => $plan->is_recommended,
                 'features' => $plan->features ?? [],
                 // Any active plan is purchasable once a gateway is configured.
                 'purchasable' => $configured,
@@ -67,34 +74,60 @@ class BillingController extends Controller
      * Stripe: start a hosted Checkout session for a NEW subscription. The Stripe
      * product & price are auto-created from the plan if they don't exist yet.
      */
-    public function checkout(Request $request, PlanProvisioner $provisioner): HttpResponse
+    public function checkout(Request $request, PlanProvisioner $provisioner, CouponService $coupons): HttpResponse
     {
         $this->ensureConfigured();
         $tenant = tenant();
         $plan = $this->requestedPlan($request);
+        $period = $this->requestedPeriod($request, $plan);
 
-        $checkout = $tenant
-            ->newSubscription('default', $provisioner->stripePriceId($plan))
-            ->checkout([
-                'success_url' => $tenant->url('/billing?checkout=success'),
-                'cancel_url' => $tenant->url('/billing?checkout=cancelled'),
-                'metadata' => ['plan_id' => $plan->id],
-            ]);
+        $builder = $tenant->newSubscription('default', $provisioner->stripePriceId($plan, $period));
+
+        // Optional discount code: attach a money coupon to the Stripe checkout.
+        if (filled($request->input('coupon'))) {
+            $coupon = $coupons->resolve($request->string('coupon')->toString(), $plan, $period);
+            $stripeCouponId = $coupons->stripeCouponId($coupon);
+
+            if ($stripeCouponId !== null) {
+                $builder->withCoupon($stripeCouponId);
+                $coupons->redeem($coupon, $tenant->getTenantKey());
+            }
+        }
+
+        $checkout = $builder->checkout([
+            'success_url' => $tenant->url('/billing?checkout=success'),
+            'cancel_url' => $tenant->url('/billing?checkout=cancelled'),
+            'metadata' => ['plan_id' => $plan->id],
+        ]);
 
         return Inertia::location($checkout->url);
+    }
+
+    /**
+     * Validate a discount code against the chosen plan/period and return a preview
+     * of the resulting totals (no gateway call — used by the billing page).
+     */
+    public function previewCoupon(Request $request, CouponService $coupons): JsonResponse
+    {
+        $plan = $this->requestedPlan($request);
+        $period = $this->requestedPeriod($request, $plan);
+        $coupon = $coupons->resolve($request->string('coupon')->toString(), $plan, $period);
+
+        return response()->json($coupons->preview($coupon, $plan, $period));
     }
 
     /**
      * Paddle: build the client-side checkout for a NEW subscription (auto-creating
      * the Paddle product & price), returning the overlay options.
      */
-    public function paddleCheckout(Plan $plan, PlanProvisioner $provisioner): JsonResponse
+    public function paddleCheckout(Request $request, Plan $plan, PlanProvisioner $provisioner): JsonResponse
     {
         abort_unless(BillingCredentials::provider() === 'paddle', 404);
         $this->ensureConfigured();
+        $period = $this->requestedPeriod($request, $plan);
 
         $checkout = tenant()
-            ->paddleCheckout($provisioner->paddlePriceId($plan))
+            ->paddleCheckout($provisioner->paddlePriceId($plan, $period))
             ->returnTo(tenant()->url('/billing?checkout=success'))
             ->customData(['plan_id' => $plan->id, 'subscription_type' => 'default']);
 
@@ -110,11 +143,12 @@ class BillingController extends Controller
         $this->ensureConfigured();
         $tenant = tenant();
         $plan = $this->requestedPlan($request);
+        $period = $this->requestedPeriod($request, $plan);
 
         if ($tenant->subscribed()) {
-            $tenant->subscription('default')->swap($provisioner->stripePriceId($plan));
+            $tenant->subscription('default')->swap($provisioner->stripePriceId($plan, $period));
         } elseif ($tenant->paddleSubscribed()) {
-            $tenant->paddleSubscription()->swap($provisioner->paddlePriceId($plan));
+            $tenant->paddleSubscription()->swap($provisioner->paddlePriceId($plan, $period));
         } else {
             throw ValidationException::withMessages(['plan' => 'You have no active subscription to change.']);
         }
@@ -139,6 +173,73 @@ class BillingController extends Controller
         }
 
         return back()->with('status', 'Your subscription will end at the close of the billing period.');
+    }
+
+    /**
+     * Resume/renew a subscription that is on its grace period (cancelled but not
+     * yet ended) or paused, with either provider.
+     */
+    public function resume(): RedirectResponse
+    {
+        $this->ensureConfigured();
+        $tenant = tenant();
+
+        $stripe = $tenant->subscription('default');
+        $paddle = $tenant->paddleSubscription();
+
+        if ($stripe !== null) {
+            if ($stripe->onGracePeriod()) {
+                $stripe->resume();
+            } else {
+                // Lift a Stripe pause (pause_collection) on an otherwise active sub.
+                $stripe->updateStripeSubscription(['pause_collection' => '']);
+            }
+        } elseif ($paddle !== null) {
+            $paddle->resume();
+        } else {
+            throw ValidationException::withMessages(['plan' => 'You have no subscription to resume.']);
+        }
+
+        return back()->with('status', 'Your subscription has been resumed.');
+    }
+
+    /**
+     * Pause an active subscription (stops billing; access is retained per gateway
+     * settings). Paddle pauses natively; Stripe uses pause_collection.
+     */
+    public function pause(): RedirectResponse
+    {
+        $this->ensureConfigured();
+        $tenant = tenant();
+
+        $stripe = $tenant->subscription('default');
+        $paddle = $tenant->paddleSubscription();
+
+        if ($stripe !== null && $stripe->active()) {
+            $stripe->updateStripeSubscription(['pause_collection' => ['behavior' => 'void']]);
+        } elseif ($paddle !== null && $paddle->active()) {
+            $paddle->pause();
+        } else {
+            throw ValidationException::withMessages(['plan' => 'You have no active subscription to pause.']);
+        }
+
+        return back()->with('status', 'Your subscription has been paused.');
+    }
+
+    /**
+     * Retry a failed (past-due) payment by sending the tenant to the hosted portal
+     * where the card can be updated and the invoice re-charged.
+     */
+    public function retry(): RedirectResponse
+    {
+        $this->ensureConfigured();
+        $tenant = tenant();
+
+        if ($tenant->hasStripeId()) {
+            return $tenant->redirectToBillingPortal($tenant->url('/billing'));
+        }
+
+        return back()->with('status', 'Update your payment method to retry the charge.');
     }
 
     /**
@@ -175,6 +276,21 @@ class BillingController extends Controller
     }
 
     /**
+     * The requested recurring billing period (month|year), defaulting to the
+     * plan's primary interval and validated against the periods it actually offers.
+     */
+    private function requestedPeriod(Request $request, Plan $plan): string
+    {
+        $period = $request->string('period')->toString() ?: $plan->interval;
+
+        if (! $plan->offersRecurringPeriod($period)) {
+            throw ValidationException::withMessages(['period' => 'That billing period is not available for this plan.']);
+        }
+
+        return $period;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function subscriptionState(Tenant $tenant, bool $stripe): array
@@ -191,6 +307,8 @@ class BillingController extends Controller
             'trial_ends_at' => $tenant->trial_ends_at,
             'ends_at' => $subscription?->ends_at,
             'card_last_four' => $tenant->pm_last_four,
+            // Canonical lifecycle state + which operations it permits.
+            'engine' => BillingState::for($tenant),
         ];
     }
 

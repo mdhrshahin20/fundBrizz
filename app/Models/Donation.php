@@ -46,6 +46,26 @@ class Donation extends Model
 
     public const STATUS_REFUNDED = 'refunded';
 
+    /**
+     * @var list<string>
+     */
+    public const STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_COMPLETED,
+        self::STATUS_FAILED,
+        self::STATUS_REFUNDED,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const FREQUENCIES = [
+        self::FREQUENCY_ONE_TIME,
+        self::FREQUENCY_WEEKLY,
+        self::FREQUENCY_MONTHLY,
+        self::FREQUENCY_YEARLY,
+    ];
+
     protected $guarded = [];
 
     /**

@@ -77,6 +77,8 @@ class PublicCampaignController extends Controller
                 'goal_amount' => $campaign->goal_amount,
                 'currency' => $campaign->currency,
                 'status' => $campaign->status,
+                'template' => $campaign->template,
+                'image_url' => $campaign->imageUrl(),
                 'deadline' => $campaign->deadline?->toDateString(),
                 'faq' => $campaign->faq ?? [],
             ],

@@ -13,6 +13,7 @@ use App\Support\RolesAndPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -28,10 +29,21 @@ class CampaignController extends Controller
 {
     public function index(Request $request): Response
     {
+        $search = trim($request->string('search')->toString());
+        $status = $request->string('status')->toString();
+        $sort = $request->string('sort')->toString() ?: 'recent';
+
         $campaigns = Campaign::query()
             ->withSum(['donations as raised' => $this->completedDonations()], 'amount')
             ->withCount(['donations as donations_count' => $this->completedDonations()])
-            ->latest()
+            ->when($search !== '', function ($q) use ($search) {
+                $term = '%'.$search.'%';
+                $q->where(fn ($inner) => $inner
+                    ->where('title', 'like', $term)
+                    ->orWhere('summary', 'like', $term));
+            })
+            ->when(in_array($status, Campaign::STATUSES, true), fn ($q) => $q->where('status', $status))
+            ->orderBy(...$this->campaignSort($sort))
             ->get()
             ->map(fn (Campaign $campaign): array => [
                 'id' => $campaign->id,
@@ -44,10 +56,25 @@ class CampaignController extends Controller
                 'raised' => (int) ($campaign->getAttribute('raised') ?? 0),
                 'donations_count' => (int) $campaign->getAttribute('donations_count'),
                 'deadline' => $campaign->deadline?->toDateString(),
+                'image_url' => $campaign->imageUrl(),
+                'template' => $campaign->template,
             ]);
 
         return Inertia::render('tenant/campaigns/index', [
             'campaigns' => $campaigns,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'sort' => $sort,
+            ],
+            'stats' => [
+                'raised' => (int) Campaign::query()
+                    ->withSum(['donations as raised' => $this->completedDonations()], 'amount')
+                    ->get()
+                    ->sum(fn (Campaign $c) => (int) ($c->getAttribute('raised') ?? 0)),
+                'active' => Campaign::query()->where('status', Campaign::STATUS_ACTIVE)->count(),
+                'total' => Campaign::count(),
+            ],
             'can' => [
                 'create' => $request->user()->can(RolesAndPermissions::CAMPAIGNS_CREATE),
                 'update' => $request->user()->can(RolesAndPermissions::CAMPAIGNS_UPDATE),
@@ -58,6 +85,21 @@ class CampaignController extends Controller
                 'campaigns_limit' => tenant()->planLimit(PlanFeatures::LIMIT_CAMPAIGNS),
             ],
         ]);
+    }
+
+    /**
+     * Map a campaign sort key to an [column, direction] pair.
+     *
+     * @return array{0: string, 1: 'asc'|'desc'}
+     */
+    private function campaignSort(string $sort): array
+    {
+        return match ($sort) {
+            'raised' => ['raised', 'desc'],
+            'goal' => ['goal_amount', 'desc'],
+            'ending' => ['deadline', 'asc'],
+            default => ['created_at', 'desc'],
+        };
     }
 
     public function create(): Response
@@ -86,11 +128,17 @@ class CampaignController extends Controller
             'goal_amount' => $this->toCents($data['goal_amount']),
             'currency' => strtoupper($data['currency']),
             'status' => $data['status'],
+            'template' => $data['template'] ?? 'classic',
             'scheduled_for' => $data['scheduled_for'] ?? null,
             'faq' => $data['faq'] ?? [],
             'deadline' => $data['deadline'] ?? null,
             'created_by' => $request->user()->id,
         ]);
+
+        // A cover image may accompany the create form (multipart).
+        if ($request->hasFile('image')) {
+            $this->storeImage($request, $campaign);
+        }
 
         return redirect()->route('tenant.campaigns.index')
             ->with('status', "Campaign \"{$campaign->title}\" created.");
@@ -139,6 +187,8 @@ class CampaignController extends Controller
                 'goal_amount' => $campaign->goal_amount / 100,
                 'currency' => $campaign->currency,
                 'status' => $campaign->status,
+                'template' => $campaign->template,
+                'image_url' => $campaign->imageUrl(),
                 'scheduled_for' => $campaign->scheduled_for?->format('Y-m-d\TH:i'),
                 'faq' => $campaign->faq ?? [],
                 'deadline' => $campaign->deadline?->toDateString(),
@@ -191,17 +241,70 @@ class CampaignController extends Controller
             'goal_amount' => $this->toCents($data['goal_amount']),
             'currency' => strtoupper($data['currency']),
             'status' => $data['status'],
+            'template' => $data['template'] ?? 'classic',
             'scheduled_for' => $data['scheduled_for'] ?? null,
             'faq' => $data['faq'] ?? [],
             'deadline' => $data['deadline'] ?? null,
         ];
     }
 
+    /**
+     * Replace a campaign's cover image (edit-mode uploader). Stored on the shared
+     * `campaigns` disk, namespaced by tenant id.
+     */
+    public function uploadImage(Request $request, Campaign $campaign): RedirectResponse
+    {
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        $this->storeImage($request, $campaign);
+
+        return back()->with('status', 'Cover image updated.');
+    }
+
+    /**
+     * Remove a campaign's cover image.
+     */
+    public function destroyImage(Campaign $campaign): RedirectResponse
+    {
+        $this->deleteImage($campaign);
+        $campaign->update(['image_path' => null]);
+
+        return back()->with('status', 'Cover image removed.');
+    }
+
     public function destroy(Campaign $campaign): RedirectResponse
     {
+        $this->deleteImage($campaign);
         $campaign->delete();
 
         return back()->with('status', 'Campaign deleted.');
+    }
+
+    /**
+     * Store the request's uploaded image for a campaign (replacing any existing),
+     * namespaced by tenant id on the shared `campaigns` disk.
+     */
+    private function storeImage(Request $request, Campaign $campaign): void
+    {
+        $this->deleteImage($campaign);
+
+        $path = $request->file('image')?->store((string) tenant()->getTenantKey(), 'campaigns');
+
+        if (is_string($path)) {
+            $campaign->update(['image_path' => $path]);
+        }
+    }
+
+    /**
+     * Delete a campaign's stored cover image file, if any.
+     */
+    private function deleteImage(Campaign $campaign): void
+    {
+        if ($campaign->image_path !== null) {
+            Storage::disk('campaigns')->delete($campaign->image_path);
+        }
     }
 
     /**
