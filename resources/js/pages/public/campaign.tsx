@@ -23,7 +23,12 @@ import { cn } from '@/lib/utils';
 
 type Branding = {
     primary_color: string;
+    secondary_color: string | null;
     logo_url: string | null;
+    favicon_url: string | null;
+    social_preview_url: string | null;
+    font_stack: string;
+    font_google: string | null;
     tagline: string | null;
 };
 
@@ -247,19 +252,38 @@ export default function PublicCampaign({
     };
 
     return (
-        <div className="min-h-screen bg-muted/30 text-foreground">
+        <div
+            className="min-h-screen bg-muted/30 text-foreground"
+            style={{ fontFamily: tenant.branding.font_stack }}
+        >
             <Head title={seo.title}>
                 {seo.description && (
                     <meta name="description" content={seo.description} />
                 )}
                 <link rel="canonical" href={seo.canonical} />
+                {tenant.branding.favicon_url && (
+                    <link rel="icon" href={tenant.branding.favicon_url} />
+                )}
+                {tenant.branding.font_google && (
+                    <link
+                        rel="stylesheet"
+                        href={`https://fonts.googleapis.com/css2?family=${tenant.branding.font_google}&display=swap`}
+                    />
+                )}
                 <meta property="og:type" content="website" />
                 <meta property="og:title" content={seo.title} />
                 {seo.description && (
                     <meta property="og:description" content={seo.description} />
                 )}
                 <meta property="og:url" content={seo.url} />
-                {seo.image && <meta property="og:image" content={seo.image} />}
+                {(seo.image || tenant.branding.social_preview_url) && (
+                    <meta
+                        property="og:image"
+                        content={
+                            seo.image ?? tenant.branding.social_preview_url ?? ''
+                        }
+                    />
+                )}
                 <meta
                     name="twitter:card"
                     content={seo.image ? 'summary_large_image' : 'summary'}

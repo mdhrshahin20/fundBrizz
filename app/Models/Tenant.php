@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BrandFonts;
 use App\Support\PlanFeatures;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -28,7 +29,15 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property bool $stripe_connect_charges_enabled
  * @property bool $stripe_connect_details_submitted
  * @property string|null $primary_color virtual (data JSON) — org brand colour
- * @property string|null $logo_url virtual (data JSON) — org logo URL
+ * @property string|null $logo_url virtual (data JSON) — org logo URL (legacy / external)
+ * @property string|null $logo_path virtual (data JSON) — uploaded logo asset path
+ * @property string|null $banner_path virtual (data JSON) — uploaded banner asset path
+ * @property string|null $favicon_path virtual (data JSON) — uploaded favicon asset path
+ * @property string|null $email_header_path virtual (data JSON) — uploaded email header asset path
+ * @property string|null $social_preview_path virtual (data JSON) — uploaded social share image path
+ * @property string|null $secondary_color virtual (data JSON) — org secondary brand colour
+ * @property string|null $font virtual (data JSON) — chosen typeface key
+ * @property bool|null $dark_mode virtual (data JSON) — prefer dark public pages
  * @property string|null $tagline virtual (data JSON) — org tagline
  * @property string|null $description virtual (data JSON) — org description
  * @property string|null $timezone virtual (data JSON) — org timezone
@@ -36,6 +45,13 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string|null $phone virtual (data JSON) — customer contact phone
  * @property string|null $country virtual (data JSON) — customer country (ISO-3166 alpha-2)
  * @property string|null $language virtual (data JSON) — customer preferred language
+ * @property string|null $org_type virtual (data JSON) — business discovery: org category
+ * @property string|null $team_size virtual (data JSON) — business discovery: team size band
+ * @property string|null $expected_raise virtual (data JSON) — business discovery: fundraising ambition band
+ * @property string|null $referral_source virtual (data JSON) — how the org found the platform
+ * @property string|null $custom_domain virtual (data JSON) — requested white-label domain (FQDN)
+ * @property string|null $custom_domain_token virtual (data JSON) — DNS TXT ownership-verification token
+ * @property string|null $custom_domain_verified_at virtual (data JSON) — custom-domain verification timestamp
  * @property string|null $onboarded_at virtual (data JSON) — onboarding completion timestamp
  * @property string|null $tax_id virtual (data JSON) — org tax / charity number
  * @property string|null $receipt_statement virtual (data JSON) — receipt footer statement
@@ -97,16 +113,90 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     }
 
     /**
+     * Resolve a stored branding-asset path to its public URL (host-agnostic, from
+     * the shared /storage symlink), or null.
+     */
+    private function brandingAssetUrl(string $attribute): ?string
+    {
+        $path = $this->getAttribute($attribute);
+
+        return is_string($path) && $path !== '' ? '/storage/branding/'.$path : null;
+    }
+
+    /**
+     * The logo URL — an uploaded asset takes precedence over a legacy logo URL.
+     */
+    public function logoUrl(): ?string
+    {
+        return $this->brandingAssetUrl('logo_path')
+            ?? (is_string($this->logo_url) ? $this->logo_url : null);
+    }
+
+    public function bannerUrl(): ?string
+    {
+        return $this->brandingAssetUrl('banner_path');
+    }
+
+    public function faviconUrl(): ?string
+    {
+        return $this->brandingAssetUrl('favicon_path');
+    }
+
+    public function emailHeaderUrl(): ?string
+    {
+        return $this->brandingAssetUrl('email_header_path');
+    }
+
+    public function socialPreviewUrl(): ?string
+    {
+        return $this->brandingAssetUrl('social_preview_path');
+    }
+
+    public function secondaryColor(): ?string
+    {
+        $color = $this->secondary_color;
+
+        return is_string($color) && $color !== '' ? $color : null;
+    }
+
+    /**
+     * The chosen font key, defaulting to the system stack.
+     */
+    public function fontKey(): string
+    {
+        $font = $this->font;
+
+        return BrandFonts::isValid(is_string($font) ? $font : null)
+            ? (string) $font
+            : 'system';
+    }
+
+    public function darkMode(): bool
+    {
+        return (bool) $this->dark_mode;
+    }
+
+    /**
      * Branding + identity settings surfaced to the frontend (hosted pages,
      * sidebar, previews).
      *
-     * @return array{primary_color: string, logo_url: string|null, tagline: string|null}
+     * @return array{primary_color: string, secondary_color: string|null, logo_url: string|null, banner_url: string|null, favicon_url: string|null, social_preview_url: string|null, font: string, font_stack: string, font_google: string|null, dark_mode: bool, tagline: string|null}
      */
     public function branding(): array
     {
+        $fontKey = $this->fontKey();
+
         return [
             'primary_color' => $this->primaryColor(),
-            'logo_url' => is_string($this->logo_url) ? $this->logo_url : null,
+            'secondary_color' => $this->secondaryColor(),
+            'logo_url' => $this->logoUrl(),
+            'banner_url' => $this->bannerUrl(),
+            'favicon_url' => $this->faviconUrl(),
+            'social_preview_url' => $this->socialPreviewUrl(),
+            'font' => $fontKey,
+            'font_stack' => BrandFonts::FONTS[$fontKey]['stack'],
+            'font_google' => BrandFonts::FONTS[$fontKey]['google'],
+            'dark_mode' => $this->darkMode(),
             'tagline' => is_string($this->tagline) ? $this->tagline : null,
         ];
     }
@@ -320,7 +410,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
      */
     public function subdomain(): ?string
     {
-        return $this->domains()->value('domain');
+        // A tenant may also have a connected custom-domain row (an FQDN with
+        // dots); the subdomain is the bare label, so ignore dotted entries.
+        return $this->domains()
+            ->where('domain', 'not like', '%.%')
+            ->value('domain');
     }
 
     /**
@@ -358,5 +452,37 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         $port = isset($base['port']) ? ':'.$base['port'] : '';
 
         return $scheme.'://'.$hostname.$port.'/'.ltrim($path, '/');
+    }
+
+    /**
+     * The custom domain the tenant wants to serve their site from (e.g.
+     * "donate.acme.org"), or null if none has been requested.
+     */
+    public function customDomain(): ?string
+    {
+        $domain = $this->custom_domain;
+
+        return is_string($domain) && $domain !== '' ? $domain : null;
+    }
+
+    /**
+     * Whether the custom domain has passed ownership verification (and is thus
+     * live in the `domains` table, resolving to this tenant).
+     */
+    public function customDomainVerified(): bool
+    {
+        return $this->customDomain() !== null && $this->custom_domain_verified_at !== null;
+    }
+
+    /**
+     * Connection state for the custom domain: none | pending | active.
+     */
+    public function customDomainStatus(): string
+    {
+        if ($this->customDomain() === null) {
+            return 'none';
+        }
+
+        return $this->customDomainVerified() ? 'active' : 'pending';
     }
 }

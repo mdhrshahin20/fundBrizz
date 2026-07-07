@@ -16,7 +16,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Stancl\Tenancy\Exceptions\TenantCouldNotBeIdentifiedOnDomainException;
-use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
+use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -30,15 +30,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // External billing webhooks are verified by signature, not CSRF token.
         $middleware->validateCsrfTokens(except: ['paddle/webhook']);
 
-        // Identify the tenant from the subdomain on every web request. On the
-        // central domain this is a no-op (see AppServiceProvider::configureTenancy).
+        // Identify the tenant on every web request. Subdomains of a central
+        // domain (acme.localhost) resolve by subdomain label; any other host
+        // (a connected custom domain like donate.acme.org) resolves by full
+        // domain against the `domains` table. On the central domain itself this
+        // is a no-op (see AppServiceProvider::configureTenancy). An unknown
+        // custom domain throws TenantCouldNotBeIdentifiedOnDomainException → 404.
         // TenancyServiceProvider raises this middleware's priority so it runs
         // before StartSession. Sessions themselves are pinned to the central
         // connection (see config/session.php) so the DB the session lives in
-        // does not flip with tenancy; per-subdomain isolation comes from the
+        // does not flip with tenancy; per-host isolation comes from the
         // host-scoped session cookie (SESSION_DOMAIN=null).
         $middleware->web(prepend: [
-            InitializeTenancyBySubdomain::class,
+            InitializeTenancyByDomainOrSubdomain::class,
         ]);
 
         $middleware->web(append: [

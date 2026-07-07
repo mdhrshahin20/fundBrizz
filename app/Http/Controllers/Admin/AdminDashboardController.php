@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Support\BusinessProfile;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -80,7 +81,58 @@ class AdminDashboardController extends Controller
             'revenueByPlan' => $this->revenueByPlan($plans, $activeSubscriptions),
             'currency' => Plan::query()->value('currency') ?? 'usd',
             'recentTenants' => $this->recentTenants(),
+            'acquisition' => $this->acquisition(),
         ]);
+    }
+
+    /**
+     * Where signups come from + what kind of orgs they are, from the onboarding
+     * business-discovery answers (stored in the tenant `data` column).
+     *
+     * @return array{sources: list<array{label: string, count: int}>, types: list<array{label: string, count: int}>}
+     */
+    private function acquisition(): array
+    {
+        /** @var array<string, int> $sources */
+        $sources = [];
+        /** @var array<string, int> $types */
+        $types = [];
+
+        foreach (Tenant::all() as $tenant) {
+            $rs = $tenant->getAttribute('referral_source');
+            $ot = $tenant->getAttribute('org_type');
+            $source = is_string($rs) && $rs !== '' ? $rs : 'unknown';
+            $type = is_string($ot) && $ot !== '' ? $ot : 'unknown';
+
+            $sources[$source] = ($sources[$source] ?? 0) + 1;
+            $types[$type] = ($types[$type] ?? 0) + 1;
+        }
+
+        return [
+            'sources' => $this->topGroups($sources),
+            'types' => $this->topGroups($types),
+        ];
+    }
+
+    /**
+     * Sort a label=>count map descending and shape the top rows for display.
+     *
+     * @param  array<string, int>  $counts
+     * @return list<array{label: string, count: int}>
+     */
+    private function topGroups(array $counts): array
+    {
+        arsort($counts);
+
+        $rows = [];
+        foreach (array_slice($counts, 0, 8, true) as $key => $count) {
+            $rows[] = [
+                'label' => $key === 'unknown' ? 'Unknown' : BusinessProfile::label($key),
+                'count' => $count,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

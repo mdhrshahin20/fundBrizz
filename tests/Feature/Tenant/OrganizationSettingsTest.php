@@ -7,7 +7,9 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\RolesAndPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -165,5 +167,95 @@ class OrganizationSettingsTest extends TestCase
                 ->component('public/campaign')
                 ->where('tenant.branding.primary_color', '#7c3aed')
             );
+    }
+
+    public function test_the_branding_studio_renders(): void
+    {
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER, 'owner@test.com');
+
+        $this->actingAs($owner)
+            ->get($this->url('/branding'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tenant/branding')
+                ->where('branding.name', 'Hope Foundation')
+                ->where('branding.font', 'system')
+                ->has('fonts')
+            );
+    }
+
+    public function test_an_admin_can_save_studio_colours_and_font(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->post($this->url('/branding'), [
+                'primary_color' => '#0EA5E9',
+                'secondary_color' => '#F97316',
+                'font' => 'poppins',
+                'dark_mode' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->tenant->refresh();
+        $this->assertSame('#0ea5e9', $this->tenant->primaryColor());
+        $this->assertSame('#f97316', $this->tenant->secondaryColor());
+        $this->assertSame('poppins', $this->tenant->fontKey());
+        $this->assertTrue($this->tenant->darkMode());
+    }
+
+    public function test_an_admin_can_upload_and_remove_a_logo(): void
+    {
+        Storage::fake('branding');
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->post($this->url('/branding'), [
+                'primary_color' => '#0ea5e9',
+                'logo' => UploadedFile::fake()->image('logo.png', 200, 200),
+            ])
+            ->assertRedirect();
+
+        $this->tenant->refresh();
+        $path = $this->tenant->getAttribute('logo_path');
+        $this->assertIsString($path);
+        Storage::disk('branding')->assertExists($path);
+        $this->assertNotNull($this->tenant->logoUrl());
+
+        // Now remove it.
+        $this->actingAs($admin)
+            ->post($this->url('/branding'), [
+                'primary_color' => '#0ea5e9',
+                'remove' => ['logo'],
+            ])
+            ->assertRedirect();
+
+        $this->tenant->refresh();
+        Storage::disk('branding')->assertMissing($path);
+        $this->assertNull($this->tenant->getAttribute('logo_path'));
+    }
+
+    public function test_the_studio_rejects_an_invalid_font(): void
+    {
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->from($this->url('/branding'))
+            ->post($this->url('/branding'), [
+                'primary_color' => '#0ea5e9',
+                'font' => 'comic-sans',
+            ])
+            ->assertSessionHasErrors('font');
+    }
+
+    public function test_a_member_cannot_save_branding_studio(): void
+    {
+        $member = $this->tenantUser(RolesAndPermissions::MEMBER, 'member@test.com');
+
+        $this->actingAs($member)
+            ->post($this->url('/branding'), [
+                'primary_color' => '#000000',
+            ])
+            ->assertForbidden();
     }
 }

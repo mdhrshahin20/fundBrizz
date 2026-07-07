@@ -80,6 +80,7 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+                'error' => fn () => $request->session()->get('error'),
                 // One-time secrets surfaced right after creation (never persisted).
                 'new_api_key' => fn () => $request->session()->get('new_api_key'),
                 'new_staff_password' => fn () => $request->session()->get('new_staff_password'),

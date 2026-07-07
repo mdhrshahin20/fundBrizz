@@ -72,6 +72,18 @@ return [
             'report' => false,
         ],
 
+        // Tenant branding assets (logo, banner, favicon, …). Not tenant-suffixed;
+        // files are namespaced by tenant id and served from /storage/branding/...
+        // so they resolve on any subdomain.
+        'branding' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/branding'),
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage/branding',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

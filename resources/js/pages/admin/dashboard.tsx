@@ -45,6 +45,10 @@ type Props = {
         plan: string | null;
         created_at: string;
     }>;
+    acquisition: {
+        sources: Array<{ label: string; count: number }>;
+        types: Array<{ label: string; count: number }>;
+    };
 };
 
 function money(cents: number, currency = 'usd', compact = false): string {
@@ -84,11 +88,49 @@ function Trend({ change }: { change: number | null }) {
     );
 }
 
+function AcquisitionCard({
+    title,
+    rows,
+}: {
+    title: string;
+    rows: Array<{ label: string; count: number }>;
+}) {
+    const max = Math.max(1, ...rows.map((r) => r.count));
+    return (
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <h2 className="mb-4 text-sm font-medium">{title}</h2>
+            {rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No data yet.</p>
+            ) : (
+                <ul className="flex flex-col gap-2.5">
+                    {rows.map((r) => (
+                        <li key={r.label} className="flex flex-col gap-1">
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="truncate">{r.label}</span>
+                                <span className="tabular-nums text-muted-foreground">
+                                    {r.count}
+                                </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                <div
+                                    className="h-full rounded-full bg-emerald-500"
+                                    style={{ width: `${(r.count / max) * 100}%` }}
+                                />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 export default function AdminDashboard({
     metrics,
     mrrTrend,
     newSubscriptions,
     revenueByPlan,
+    acquisition,
     currency,
     recentTenants,
 }: Props) {
@@ -363,6 +405,18 @@ export default function AdminDashboard({
                             )}
                         </ul>
                     </div>
+                </div>
+
+                {/* Acquisition — from onboarding business-discovery answers. */}
+                <div className="grid gap-6 sm:grid-cols-2">
+                    <AcquisitionCard
+                        title="Acquisition sources"
+                        rows={acquisition.sources}
+                    />
+                    <AcquisitionCard
+                        title="Organization types"
+                        rows={acquisition.types}
+                    />
                 </div>
             </div>
         </>

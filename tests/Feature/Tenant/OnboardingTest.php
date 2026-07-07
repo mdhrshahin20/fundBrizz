@@ -90,12 +90,18 @@ class OnboardingTest extends TestCase
 
         $this->actingAs($owner)
             ->post($this->url('/onboarding'), [
+                'org_type' => 'charity',
+                'team_size' => '2_5',
+                'expected_raise' => '10k_100k',
+                'referral_source' => 'google',
                 'name' => 'New Org Intl',
                 'tagline' => 'Doing good',
                 'primary_color' => '#2563EB',
                 'logo_url' => 'https://example.com/l.png',
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
+                'country' => 'BD',
+                'language' => 'bn',
             ])
             ->assertRedirect($this->url('/dashboard'));
 
@@ -105,6 +111,28 @@ class OnboardingTest extends TestCase
         $this->assertSame('#2563eb', $this->tenant->primaryColor());
         $this->assertSame('BDT', $this->tenant->currency);
         $this->assertSame('Asia/Dhaka', $this->tenant->timezone);
+        // Business-discovery answers are persisted.
+        $this->assertSame('charity', $this->tenant->org_type);
+        $this->assertSame('2_5', $this->tenant->team_size);
+        $this->assertSame('10k_100k', $this->tenant->expected_raise);
+        $this->assertSame('google', $this->tenant->referral_source);
+        $this->assertSame('BD', $this->tenant->country);
+        $this->assertSame('bn', $this->tenant->language);
+    }
+
+    public function test_business_discovery_answers_are_required(): void
+    {
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER, 'owner2@newco.test');
+
+        $this->actingAs($owner)
+            ->from($this->url('/onboarding'))
+            ->post($this->url('/onboarding'), [
+                'name' => 'No Discovery',
+                'primary_color' => '#2563EB',
+                'currency' => 'USD',
+                'timezone' => 'UTC',
+            ])
+            ->assertSessionHasErrors(['org_type', 'team_size', 'expected_raise']);
     }
 
     public function test_an_onboarded_org_is_not_redirected_to_onboarding(): void

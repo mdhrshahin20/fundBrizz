@@ -6,6 +6,7 @@ use App\Http\Controllers\Tenant\AnalyticsController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\CampaignController;
 use App\Http\Controllers\Tenant\CampaignUpdateController;
+use App\Http\Controllers\Tenant\DomainController;
 use App\Http\Controllers\Tenant\DonationController;
 use App\Http\Controllers\Tenant\DonorController;
 use App\Http\Controllers\Tenant\DonorExportController;
@@ -164,6 +165,24 @@ Route::middleware([
         Route::patch('/organization/receipts', [OrganizationController::class, 'updateReceipts'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
             ->name('tenant.organization.receipts');
+        Route::get('/branding', [OrganizationController::class, 'branding'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.branding.edit');
+        Route::post('/branding', [OrganizationController::class, 'updateBrandingStudio'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.branding.update');
+        Route::get('/domain', [DomainController::class, 'edit'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.domain.edit');
+        Route::post('/domain', [DomainController::class, 'store'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.domain.store');
+        Route::post('/domain/verify', [DomainController::class, 'verify'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.domain.verify');
+        Route::delete('/domain', [DomainController::class, 'destroy'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.domain.destroy');
 
         // Team member management, gated behind an active subscription or trial
         // and the matching permission (seeded per-tenant via spatie).

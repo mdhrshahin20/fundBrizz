@@ -54,4 +54,39 @@ final class Regions
             'Australia/Sydney',
         ];
     }
+
+    /**
+     * A curated set of countries, keyed by ISO-3166 alpha-2 code.
+     *
+     * @return array<string, string>
+     */
+    public static function countries(): array
+    {
+        return [
+            'US' => 'United States', 'CA' => 'Canada', 'GB' => 'United Kingdom',
+            'AU' => 'Australia', 'IE' => 'Ireland', 'DE' => 'Germany',
+            'FR' => 'France', 'ES' => 'Spain', 'IT' => 'Italy',
+            'NL' => 'Netherlands', 'SE' => 'Sweden', 'NG' => 'Nigeria',
+            'KE' => 'Kenya', 'ZA' => 'South Africa', 'IN' => 'India',
+            'BD' => 'Bangladesh', 'PK' => 'Pakistan', 'AE' => 'United Arab Emirates',
+            'SG' => 'Singapore', 'MY' => 'Malaysia', 'ID' => 'Indonesia',
+            'PH' => 'Philippines', 'BR' => 'Brazil', 'MX' => 'Mexico',
+            'JP' => 'Japan', 'NZ' => 'New Zealand',
+        ];
+    }
+
+    /**
+     * Supported interface / communication languages, keyed by ISO-639-1 code.
+     *
+     * @return array<string, string>
+     */
+    public static function languages(): array
+    {
+        return [
+            'en' => 'English', 'es' => 'Spanish', 'fr' => 'French',
+            'de' => 'German', 'ar' => 'Arabic', 'bn' => 'Bengali',
+            'hi' => 'Hindi', 'ur' => 'Urdu', 'pt' => 'Portuguese',
+            'id' => 'Indonesian', 'ms' => 'Malay', 'zh' => 'Chinese',
+        ];
+    }
 }

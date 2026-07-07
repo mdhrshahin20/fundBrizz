@@ -3,12 +3,33 @@ import {
     ArrowLeft,
     ArrowRight,
     Building2,
+    Calendar,
     Check,
+    Church,
+    Cross,
+    DollarSign,
+    Facebook,
     Globe,
+    GraduationCap,
     HeartHandshake,
-    Palette,
+    Instagram,
+    Landmark,
+    Linkedin,
+    LocateFixed,
+    Megaphone,
+    MoreHorizontal,
+    Newspaper,
+    Rocket,
+    Search,
     Sparkles,
+    TrendingUp,
+    Trophy,
+    User,
+    UserPlus,
+    Users,
+    Youtube,
 } from 'lucide-react';
+import type { ComponentType } from 'react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -16,6 +37,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { store } from '@/routes/tenant/onboarding';
+
+type Option = { value: string; label: string; icon: ComponentType<{ className?: string }> };
 
 type Props = {
     organization: {
@@ -25,20 +48,75 @@ type Props = {
         logo_url: string | null;
         currency: string;
         timezone: string;
+        country: string | null;
+        language: string | null;
+        org_type: string | null;
+        team_size: string | null;
+        expected_raise: string | null;
+        referral_source: string | null;
     };
     options: {
         currencies: Record<string, string>;
         timezones: string[];
+        countries: Record<string, string>;
+        languages: Record<string, string>;
     };
 };
 
 const controlClass =
     'h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring';
 
+const ORG_TYPES: Option[] = [
+    { value: 'charity', label: 'Charity', icon: HeartHandshake },
+    { value: 'ngo', label: 'NGO', icon: Globe },
+    { value: 'school', label: 'School', icon: GraduationCap },
+    { value: 'mosque', label: 'Mosque', icon: Building2 },
+    { value: 'church', label: 'Church', icon: Church },
+    { value: 'hospital', label: 'Hospital', icon: Cross },
+    { value: 'personal', label: 'Personal', icon: User },
+    { value: 'political', label: 'Political', icon: Megaphone },
+    { value: 'community', label: 'Community', icon: Users },
+    { value: 'foundation', label: 'Foundation', icon: Landmark },
+    { value: 'startup', label: 'Startup', icon: Rocket },
+    { value: 'other', label: 'Other', icon: MoreHorizontal },
+];
+
+const TEAM_SIZES: Option[] = [
+    { value: 'just_me', label: 'Just me', icon: User },
+    { value: '2_5', label: '2–5', icon: Users },
+    { value: '6_20', label: '6–20', icon: Users },
+    { value: '20_plus', label: '20+', icon: Users },
+];
+
+const RAISE_BANDS: Option[] = [
+    { value: 'under_10k', label: 'Under $10k', icon: DollarSign },
+    { value: '10k_100k', label: '$10k – $100k', icon: DollarSign },
+    { value: '100k_1m', label: '$100k – $1M', icon: TrendingUp },
+    { value: '1m_plus', label: '$1M+', icon: Trophy },
+];
+
+const REFERRAL_SOURCES: Option[] = [
+    { value: 'google', label: 'Google', icon: Search },
+    { value: 'facebook', label: 'Facebook', icon: Facebook },
+    { value: 'instagram', label: 'Instagram', icon: Instagram },
+    { value: 'twitter', label: 'X / Twitter', icon: Megaphone },
+    { value: 'linkedin', label: 'LinkedIn', icon: Linkedin },
+    { value: 'youtube', label: 'YouTube', icon: Youtube },
+    { value: 'friend', label: 'A friend', icon: UserPlus },
+    { value: 'event', label: 'An event', icon: Calendar },
+    { value: 'blog', label: 'A blog', icon: Newspaper },
+    { value: 'ai_assistant', label: 'AI assistant', icon: Sparkles },
+    { value: 'other', label: 'Other', icon: MoreHorizontal },
+];
+
 const STEPS = [
-    { title: 'Organization', icon: Building2 },
-    { title: 'Branding', icon: Palette },
-    { title: 'Regional', icon: Globe },
+    'About you',
+    'Your team',
+    'Your goal',
+    'Organization',
+    'Branding',
+    'Location',
+    'Referral',
 ];
 
 function money(amount: number, currency: string): string {
@@ -53,24 +131,113 @@ function money(amount: number, currency: string): string {
     }
 }
 
+/** A radio card grid — the core of the discovery questions. */
+function ChoiceGrid({
+    options,
+    value,
+    onChange,
+    brand,
+    columns = 3,
+}: {
+    options: Option[];
+    value: string;
+    onChange: (v: string) => void;
+    brand: string;
+    columns?: number;
+}) {
+    return (
+        <div
+            className={cn(
+                'grid gap-3',
+                columns === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3',
+            )}
+        >
+            {options.map((o) => {
+                const active = value === o.value;
+                return (
+                    <button
+                        key={o.value}
+                        type="button"
+                        onClick={() => onChange(o.value)}
+                        className={cn(
+                            'flex flex-col items-center gap-2 rounded-xl border p-4 text-center text-sm font-medium transition-all',
+                            active
+                                ? 'text-foreground shadow-sm'
+                                : 'border-border text-muted-foreground hover:border-foreground/20 hover:bg-muted/50',
+                        )}
+                        style={
+                            active
+                                ? {
+                                      borderColor: brand,
+                                      background: `${brand}12`,
+                                  }
+                                : undefined
+                        }
+                    >
+                        <o.icon
+                            className="size-5"
+                            style={active ? { color: brand } : undefined}
+                        />
+                        {o.label}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
 export default function Onboarding({ organization, options }: Props) {
     const [step, setStep] = useState(0);
     const form = useForm({
+        org_type: organization.org_type ?? '',
+        team_size: organization.team_size ?? '',
+        expected_raise: organization.expected_raise ?? '',
         name: organization.name,
         tagline: organization.tagline ?? '',
         primary_color: organization.primary_color,
         logo_url: organization.logo_url ?? '',
         currency: organization.currency,
         timezone: organization.timezone,
+        country: organization.country ?? '',
+        language: organization.language ?? 'en',
+        referral_source: organization.referral_source ?? '',
     });
     const { data, setData, errors, processing } = form;
     const brand = data.primary_color;
 
-    const canNext = step === 0 ? data.name.trim().length > 0 : true;
+    const canNext = [
+        data.org_type !== '',
+        data.team_size !== '',
+        data.expected_raise !== '',
+        data.name.trim().length > 0,
+        true,
+        true,
+        true,
+    ][step];
     const isLast = step === STEPS.length - 1;
 
     const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
     const back = () => setStep((s) => Math.max(s - 1, 0));
+
+    /** Best-effort geo defaults from the browser. */
+    const autoDetect = () => {
+        try {
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            if (tz && options.timezones.includes(tz)) {
+                setData('timezone', tz);
+            }
+            const lang = navigator.language?.split('-')[0];
+            if (lang && options.languages[lang]) {
+                setData('language', lang);
+            }
+            const region = navigator.language?.split('-')[1]?.toUpperCase();
+            if (region && options.countries[region]) {
+                setData('country', region);
+            }
+        } catch {
+            /* ignore */
+        }
+    };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -84,74 +251,90 @@ export default function Onboarding({ organization, options }: Props) {
             <div className="mx-auto grid min-h-screen max-w-6xl lg:grid-cols-2">
                 {/* Wizard */}
                 <div className="flex flex-col justify-center px-6 py-10 md:px-12">
-                    <div className="mx-auto w-full max-w-md">
-                        <div className="mb-8 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <div className="mx-auto w-full max-w-lg">
+                        <div className="mb-6 flex items-center gap-2 text-sm font-medium text-muted-foreground">
                             <Sparkles className="size-4" style={{ color: brand }} />
-                            Let’s set up your organization
+                            Let’s get you set up
                         </div>
 
-                        {/* Step indicator */}
-                        <div className="mb-8 flex items-center gap-2">
-                            {STEPS.map((s, i) => {
-                                const done = i < step;
-                                const active = i === step;
-                                return (
-                                    <div
-                                        key={s.title}
-                                        className="flex flex-1 items-center gap-2"
-                                    >
-                                        <div
-                                            className={cn(
-                                                'flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium transition-colors',
-                                                active || done
-                                                    ? 'border-transparent text-white'
-                                                    : 'border-border text-muted-foreground',
-                                            )}
-                                            style={
-                                                active || done
-                                                    ? { background: brand }
-                                                    : undefined
-                                            }
-                                        >
-                                            {done ? (
-                                                <Check className="size-4" />
-                                            ) : (
-                                                i + 1
-                                            )}
-                                        </div>
-                                        {i < STEPS.length - 1 && (
-                                            <div
-                                                className="h-0.5 flex-1 rounded-full bg-muted"
-                                                style={
-                                                    done
-                                                        ? { background: brand }
-                                                        : undefined
-                                                }
-                                            />
-                                        )}
-                                    </div>
-                                );
-                            })}
+                        {/* Progress bar */}
+                        <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                            <span>
+                                Step {step + 1} of {STEPS.length}
+                            </span>
+                            <span>
+                                {Math.round(((step + 1) / STEPS.length) * 100)}%
+                            </span>
+                        </div>
+                        <div className="mb-8 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                                className="h-full rounded-full transition-all duration-300"
+                                style={{
+                                    width: `${((step + 1) / STEPS.length) * 100}%`,
+                                    background: brand,
+                                }}
+                            />
                         </div>
 
                         <form onSubmit={submit} className="flex flex-col gap-6">
                             <div>
                                 <h1 className="text-2xl font-semibold tracking-tight">
-                                    {step === 0 && 'What’s your organization called?'}
-                                    {step === 1 && 'Make it yours'}
-                                    {step === 2 && 'Where are you based?'}
+                                    {step === 0 && 'What best describes you?'}
+                                    {step === 1 && 'How many people work with you?'}
+                                    {step === 2 && 'How much do you expect to raise?'}
+                                    {step === 3 && 'What’s your organization called?'}
+                                    {step === 4 && 'Make it yours'}
+                                    {step === 5 && 'Where are you located?'}
+                                    {step === 6 && 'How did you hear about us?'}
                                 </h1>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {step === 0 &&
-                                        'This appears on your donor pages and receipts.'}
+                                        'We’ll tailor your workspace to fit.'}
                                     {step === 1 &&
-                                        'Pick a color and logo — your pages update live.'}
+                                        'This helps us recommend the right plan.'}
                                     {step === 2 &&
-                                        'Sets the currency and timezone for donations.'}
+                                        'A rough estimate is fine — it just guides setup.'}
+                                    {step === 3 &&
+                                        'This appears on your donor pages and receipts.'}
+                                    {step === 4 &&
+                                        'Pick a color and logo — your page updates live.'}
+                                    {step === 5 &&
+                                        'Sets the currency, timezone and language.'}
+                                    {step === 6 &&
+                                        'Optional — it helps us reach more organizations like yours.'}
                                 </p>
                             </div>
 
                             {step === 0 && (
+                                <ChoiceGrid
+                                    options={ORG_TYPES}
+                                    value={data.org_type}
+                                    onChange={(v) => setData('org_type', v)}
+                                    brand={brand}
+                                />
+                            )}
+                            {step === 1 && (
+                                <ChoiceGrid
+                                    options={TEAM_SIZES}
+                                    value={data.team_size}
+                                    onChange={(v) => setData('team_size', v)}
+                                    brand={brand}
+                                    columns={2}
+                                />
+                            )}
+                            {step === 2 && (
+                                <ChoiceGrid
+                                    options={RAISE_BANDS}
+                                    value={data.expected_raise}
+                                    onChange={(v) =>
+                                        setData('expected_raise', v)
+                                    }
+                                    brand={brand}
+                                    columns={2}
+                                />
+                            )}
+
+                            {step === 3 && (
                                 <div className="flex flex-col gap-4">
                                     <div className="grid gap-2">
                                         <Label htmlFor="name">
@@ -174,19 +357,15 @@ export default function Onboarding({ organization, options }: Props) {
                                             id="tagline"
                                             value={data.tagline}
                                             onChange={(e) =>
-                                                setData(
-                                                    'tagline',
-                                                    e.target.value,
-                                                )
+                                                setData('tagline', e.target.value)
                                             }
                                             placeholder="Clean water for every child."
                                         />
-                                        <InputError message={errors.tagline} />
                                     </div>
                                 </div>
                             )}
 
-                            {step === 1 && (
+                            {step === 4 && (
                                 <div className="flex flex-col gap-4">
                                     <div className="grid gap-2">
                                         <Label htmlFor="primary_color">
@@ -232,10 +411,7 @@ export default function Onboarding({ organization, options }: Props) {
                                             id="logo_url"
                                             value={data.logo_url}
                                             onChange={(e) =>
-                                                setData(
-                                                    'logo_url',
-                                                    e.target.value,
-                                                )
+                                                setData('logo_url', e.target.value)
                                             }
                                             placeholder="https://…/logo.png"
                                         />
@@ -244,53 +420,132 @@ export default function Onboarding({ organization, options }: Props) {
                                 </div>
                             )}
 
-                            {step === 2 && (
+                            {step === 5 && (
                                 <div className="flex flex-col gap-4">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="currency">Currency</Label>
-                                        <select
-                                            id="currency"
-                                            className={controlClass}
-                                            value={data.currency}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'currency',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            {Object.entries(
-                                                options.currencies,
-                                            ).map(([code, label]) => (
-                                                <option key={code} value={code}>
-                                                    {label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError message={errors.currency} />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="timezone">Timezone</Label>
-                                        <select
-                                            id="timezone"
-                                            className={controlClass}
-                                            value={data.timezone}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'timezone',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            {options.timezones.map((tz) => (
-                                                <option key={tz} value={tz}>
-                                                    {tz.replace(/_/g, ' ')}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <InputError message={errors.timezone} />
+                                    <button
+                                        type="button"
+                                        onClick={autoDetect}
+                                        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted"
+                                    >
+                                        <LocateFixed className="size-3.5" />
+                                        Auto-detect from my browser
+                                    </button>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="country">Country</Label>
+                                            <select
+                                                id="country"
+                                                className={controlClass}
+                                                value={data.country}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'country',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="">Select…</option>
+                                                {Object.entries(
+                                                    options.countries,
+                                                ).map(([code, label]) => (
+                                                    <option
+                                                        key={code}
+                                                        value={code}
+                                                    >
+                                                        {label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="language">
+                                                Language
+                                            </Label>
+                                            <select
+                                                id="language"
+                                                className={controlClass}
+                                                value={data.language}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'language',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            >
+                                                {Object.entries(
+                                                    options.languages,
+                                                ).map(([code, label]) => (
+                                                    <option
+                                                        key={code}
+                                                        value={code}
+                                                    >
+                                                        {label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="currency">
+                                                Currency
+                                            </Label>
+                                            <select
+                                                id="currency"
+                                                className={controlClass}
+                                                value={data.currency}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'currency',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            >
+                                                {Object.entries(
+                                                    options.currencies,
+                                                ).map(([code, label]) => (
+                                                    <option
+                                                        key={code}
+                                                        value={code}
+                                                    >
+                                                        {label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="timezone">
+                                                Timezone
+                                            </Label>
+                                            <select
+                                                id="timezone"
+                                                className={controlClass}
+                                                value={data.timezone}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'timezone',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            >
+                                                {options.timezones.map((tz) => (
+                                                    <option key={tz} value={tz}>
+                                                        {tz.replace(/_/g, ' ')}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
+                            )}
+
+                            {step === 6 && (
+                                <ChoiceGrid
+                                    options={REFERRAL_SOURCES}
+                                    value={data.referral_source}
+                                    onChange={(v) =>
+                                        setData('referral_source', v)
+                                    }
+                                    brand={brand}
+                                />
                             )}
 
                             <div className="flex items-center justify-between pt-2">
@@ -353,9 +608,7 @@ export default function Onboarding({ organization, options }: Props) {
                                         className="flex size-7 items-center justify-center rounded-md text-sm font-semibold text-white"
                                         style={{ background: brand }}
                                     >
-                                        {(data.name || 'W')
-                                            .charAt(0)
-                                            .toUpperCase()}
+                                        {(data.name || 'W').charAt(0).toUpperCase()}
                                     </span>
                                 )}
                                 <span className="text-sm font-semibold">

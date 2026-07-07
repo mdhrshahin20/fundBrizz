@@ -4,6 +4,9 @@ import { ArrowRight, CalendarDays, HeartHandshake } from 'lucide-react';
 type Branding = {
     primary_color: string;
     logo_url: string | null;
+    favicon_url: string | null;
+    font_stack: string;
+    font_google: string | null;
 };
 
 type CampaignCard = {
@@ -134,12 +137,24 @@ export default function PublicCampaigns({
     const brand = tenant.branding.primary_color;
 
     return (
-        <div className="min-h-screen bg-muted/30 text-foreground">
+        <div
+            className="min-h-screen bg-muted/30 text-foreground"
+            style={{ fontFamily: tenant.branding.font_stack }}
+        >
             <Head title={seo.title}>
                 {seo.description && (
                     <meta name="description" content={seo.description} />
                 )}
                 <link rel="canonical" href={seo.canonical} />
+                {tenant.branding.favicon_url && (
+                    <link rel="icon" href={tenant.branding.favicon_url} />
+                )}
+                {tenant.branding.font_google && (
+                    <link
+                        rel="stylesheet"
+                        href={`https://fonts.googleapis.com/css2?family=${tenant.branding.font_google}&display=swap`}
+                    />
+                )}
                 <meta property="og:type" content="website" />
                 <meta property="og:title" content={seo.title} />
                 {seo.description && (

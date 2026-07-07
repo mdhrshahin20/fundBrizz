@@ -5,9 +5,11 @@ import {
     Contact,
     CreditCard,
     FileText,
+    Globe,
     HeartHandshake,
     LayoutGrid,
     Megaphone,
+    Palette,
     Repeat,
     Settings,
     Users,
@@ -37,6 +39,8 @@ import { index as widgetsIndex } from '@/routes/tenant/widgets';
 import { index as reportsIndex } from '@/routes/tenant/reports';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
+import { edit as brandingEdit } from '@/routes/tenant/branding';
+import { edit as domainEdit } from '@/routes/tenant/domain';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import type { NavItem } from '@/types';
 
@@ -134,6 +138,16 @@ export function TenantSidebar() {
             title: 'Payment gateway',
             href: paymentGatewayShow(),
             icon: Wallet,
+        },
+        can('settings.view') && {
+            title: 'Branding',
+            href: brandingEdit(),
+            icon: Palette,
+        },
+        can('settings.view') && {
+            title: 'Domain',
+            href: domainEdit(),
+            icon: Globe,
         },
         can('settings.view') && {
             title: 'Settings',
