@@ -73,7 +73,7 @@ export default function Security() {
                     {PILLARS.map((p) => (
                         <div
                             key={p.title}
-                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5"
                         >
                             <FeatureIcon icon={p.icon} />
                             <h3 className="font-semibold">{p.title}</h3>

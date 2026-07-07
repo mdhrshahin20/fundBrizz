@@ -43,6 +43,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    className="h-11 rounded-xl"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -67,6 +68,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
+                                    className="h-11 rounded-xl"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -82,7 +84,8 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
+                                size="lg"
+                                className="mt-4 h-11 w-full rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-base font-semibold text-white shadow-lg shadow-emerald-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-600 hover:shadow-xl hover:shadow-emerald-600/35"
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"

@@ -101,7 +101,7 @@ export default function Product() {
                     title="Built for the way you actually work"
                 />
                 <div className="mt-10 grid gap-6 md:grid-cols-2">
-                    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-8 shadow-sm">
+                    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-8 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5">
                         <FeatureIcon icon={LayoutDashboard} />
                         <h3 className="text-xl font-semibold">For admins</h3>
                         <p className="text-muted-foreground">
@@ -110,7 +110,7 @@ export default function Product() {
                             plain, short, and confirmable inline.
                         </p>
                     </div>
-                    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-8 shadow-sm">
+                    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-8 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5">
                         <FeatureIcon icon={Heart} />
                         <h3 className="text-xl font-semibold">For donors</h3>
                         <p className="text-muted-foreground">

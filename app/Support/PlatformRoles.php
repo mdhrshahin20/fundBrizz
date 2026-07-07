@@ -15,7 +15,7 @@ use Throwable;
  */
 class PlatformRoles
 {
-    public const GROUPS = ['Billing', 'Customers', 'Plans', 'Coupons', 'Invoices', 'Settings', 'Analytics', 'Logs'];
+    public const GROUPS = ['Billing', 'Customers', 'Plans', 'Coupons', 'Invoices', 'Settings', 'Analytics', 'Logs', 'Content'];
 
     private const CACHE_KEY = 'platform.roles.matrix';
 

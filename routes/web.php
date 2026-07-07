@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BillingGatewayController;
+use App\Http\Controllers\Admin\BlogCategoryController;
+use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BillingOverviewController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\EmailSettingsController;
@@ -18,10 +20,12 @@ use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\WebhookController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\Central\WorkspaceRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,6 +66,15 @@ Route::controller(MarketingController::class)->name('marketing.')->group(functio
     Route::get('/compare', 'comparison')->name('compare');
     Route::get('/contact', 'contact')->name('contact');
 });
+
+// Public marketing blog (central domain). Only published posts are served.
+Route::controller(BlogController::class)->name('blog.')->group(function () {
+    Route::get('/blog', 'index')->name('index');
+    Route::get('/blog/{post:slug}', 'show')->name('show');
+});
+
+// SEO sitemap.
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
 // Workspace sign-up (central). Guests only.
 Route::middleware('guest')->group(function () {
@@ -127,6 +140,23 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
         Route::patch('/coupons/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
         Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
+    });
+
+    // Marketing blog — the "Content" permission group.
+    Route::middleware('platform.can:Content')->group(function () {
+        Route::get('/blog', [BlogPostController::class, 'index'])->name('blog.index');
+        Route::get('/blog/create', [BlogPostController::class, 'create'])->name('blog.create');
+        Route::post('/blog', [BlogPostController::class, 'store'])->name('blog.store');
+        Route::get('/blog/{post}/edit', [BlogPostController::class, 'edit'])->name('blog.edit');
+        // Cover/OG uploads ride the form as multipart, so update is POST+_method.
+        Route::post('/blog/{post}', [BlogPostController::class, 'update'])->name('blog.update');
+        Route::post('/blog/{post}/toggle', [BlogPostController::class, 'togglePublish'])->name('blog.toggle');
+        Route::post('/blog/{post}/duplicate', [BlogPostController::class, 'duplicate'])->name('blog.duplicate');
+        Route::delete('/blog/{post}', [BlogPostController::class, 'destroy'])->name('blog.destroy');
+
+        Route::post('/blog-categories', [BlogCategoryController::class, 'store'])->name('blog-categories.store');
+        Route::put('/blog-categories/{category}', [BlogCategoryController::class, 'update'])->name('blog-categories.update');
+        Route::delete('/blog-categories/{category}', [BlogCategoryController::class, 'destroy'])->name('blog-categories.destroy');
     });
 
     // Platform configuration (feature flags, webhooks, API keys, notifications,

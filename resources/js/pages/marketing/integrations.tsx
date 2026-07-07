@@ -76,7 +76,7 @@ export default function Integrations() {
                     {DEV.map((d) => (
                         <div
                             key={d.title}
-                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5"
                         >
                             <FeatureIcon icon={d.icon} />
                             <h3 className="font-semibold">{d.title}</h3>

@@ -61,7 +61,7 @@ export default function About() {
                     {VALUES.map((v) => (
                         <div
                             key={v.title}
-                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5"
                         >
                             <FeatureIcon icon={v.icon} />
                             <h3 className="text-lg font-semibold">{v.title}</h3>

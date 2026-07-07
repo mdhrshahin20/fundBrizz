@@ -47,6 +47,7 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     placeholder="Acme Inc"
+                                    className="h-11 rounded-xl"
                                     onChange={(e) => {
                                         if (!subdomain) {
                                             setSubdomain(slugify(e.target.value));
@@ -58,7 +59,7 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="subdomain">Workspace URL</Label>
-                                <div className="flex items-center rounded-md border border-input focus-within:ring-1 focus-within:ring-ring">
+                                <div className="flex h-11 items-center rounded-xl border border-input transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                                     <Input
                                         id="subdomain"
                                         name="subdomain"
@@ -73,9 +74,9 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
                                         onChange={(e) =>
                                             setSubdomain(slugify(e.target.value))
                                         }
-                                        className="border-0 focus-visible:ring-0"
+                                        className="h-full border-0 bg-transparent focus-visible:ring-0"
                                     />
-                                    <span className="whitespace-nowrap px-3 text-sm text-muted-foreground">
+                                    <span className="whitespace-nowrap pr-3 pl-1 text-sm text-muted-foreground">
                                         .{centralDomain}
                                     </span>
                                 </div>
@@ -94,6 +95,7 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
                                     tabIndex={3}
                                     autoComplete="name"
                                     placeholder="Jane Doe"
+                                    className="h-11 rounded-xl"
                                 />
                                 <InputError message={errors.owner_name} />
                             </div>
@@ -108,6 +110,7 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
                                     tabIndex={4}
                                     autoComplete="email"
                                     placeholder="jane@example.com"
+                                    className="h-11 rounded-xl"
                                 />
                                 <InputError message={errors.owner_email} />
                             </div>
@@ -121,6 +124,7 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
                                     tabIndex={5}
                                     autoComplete="new-password"
                                     placeholder="Password"
+                                    className="h-11 rounded-xl"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -136,6 +140,7 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
                                     tabIndex={6}
                                     autoComplete="new-password"
                                     placeholder="Confirm password"
+                                    className="h-11 rounded-xl"
                                 />
                                 <InputError
                                     message={errors.password_confirmation}
@@ -144,7 +149,8 @@ export default function RegisterWorkspace({ centralDomain }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-2 w-full"
+                                size="lg"
+                                className="mt-2 h-11 w-full rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-base font-semibold text-white shadow-lg shadow-emerald-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-600 hover:shadow-xl hover:shadow-emerald-600/35"
                                 tabIndex={7}
                                 data-test="register-workspace-button"
                             >

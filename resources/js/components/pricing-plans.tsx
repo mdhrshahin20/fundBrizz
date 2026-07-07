@@ -101,14 +101,14 @@ export function PricingPlans({
                         <div
                             key={plan.id}
                             className={cn(
-                                'relative flex flex-col gap-6 rounded-3xl border bg-card p-7 shadow-sm transition',
+                                'group relative flex flex-col gap-6 rounded-3xl border p-7 shadow-sm transition-all duration-200 hover:-translate-y-1',
                                 featured
-                                    ? 'border-emerald-500 shadow-md ring-1 ring-emerald-500'
-                                    : 'border-border',
+                                    ? 'border-emerald-500/60 bg-gradient-to-b from-emerald-500/[0.08] to-card shadow-lg shadow-emerald-600/10 ring-1 ring-emerald-500/40 hover:shadow-xl hover:shadow-emerald-600/20'
+                                    : 'border-border bg-card hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5',
                             )}
                         >
                             {featured && (
-                                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow">
+                                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-emerald-600/30">
                                     {plan.is_recommended
                                         ? 'Recommended'
                                         : 'Most popular'}
@@ -157,10 +157,10 @@ export function PricingPlans({
                             <Link
                                 href={registerHref}
                                 className={cn(
-                                    'inline-flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold transition',
+                                    'inline-flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold transition-all duration-200',
                                     featured
-                                        ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                                        : 'border border-border hover:bg-muted',
+                                        ? 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-600/35'
+                                        : 'border border-border hover:border-emerald-500/40 hover:bg-muted',
                                 )}
                             >
                                 Start free trial

@@ -18,12 +18,18 @@ import {
     Container,
     Eyebrow,
     FeatureIcon,
+    GlowField,
     primaryCta,
     secondaryCta,
     Section,
     SectionHeading,
     TextLink,
 } from '@/components/marketing';
+import {
+    ConfettiDecor,
+    GrowthArt,
+    OrbitArt,
+} from '@/components/illustrations';
 import { PricingPlans, type PublicPlan } from '@/components/pricing-plans';
 import { pricing } from '@/routes/marketing';
 import { register } from '@/routes';
@@ -398,35 +404,34 @@ export default function Home({ plans }: Props) {
 
             {/* Hero */}
             <section className="relative overflow-hidden">
-                <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 -z-10"
-                >
-                    <div className="absolute left-1/2 top-[-10%] size-[42rem] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-3xl" />
-                </div>
-                <Container className="grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-2">
+                <GlowField variant="hero" />
+                <ConfettiDecor className="hidden opacity-60 lg:block" />
+                <Container className="relative grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-2">
                     <div className="flex flex-col items-start gap-6">
-                        <Eyebrow>All-in-one fundraising platform</Eyebrow>
-                        <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-                            Launch a professional fundraising campaign in under
-                            five minutes.
+                        <div className="animate-rise">
+                            <Eyebrow>All-in-one fundraising platform</Eyebrow>
+                        </div>
+                        <h1 className="animate-rise text-4xl font-semibold tracking-tight text-balance [animation-delay:60ms] sm:text-5xl lg:text-6xl">
+                            Launch a fundraising campaign that{' '}
+                            <span className="text-gradient-brand">feels
+                            effortless.</span>
                         </h1>
-                        <p className="max-w-xl text-lg text-muted-foreground">
+                        <p className="animate-rise max-w-xl text-lg text-muted-foreground [animation-delay:120ms]">
                             Accept donations worldwide, manage donors like a CRM,
                             automate every thank-you, and use AI to raise more —
                             all from one platform. No developers required.
                         </p>
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div className="animate-rise flex flex-wrap items-center gap-3 [animation-delay:180ms]">
                             <Link href={register()} className={primaryCta}>
                                 Start free
-                                <ArrowRight className="size-4" />
+                                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                             <Link href="/contact" className={secondaryCta}>
                                 <PlayCircle className="size-4" />
                                 See a live demo
                             </Link>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                        <div className="animate-rise flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground [animation-delay:240ms]">
                             {[
                                 'No credit card to start',
                                 'Cancel anytime',
@@ -446,8 +451,39 @@ export default function Home({ plans }: Props) {
                             NGOs in 40+ countries.
                         </p>
                     </div>
-                    <div className="flex justify-center lg:justify-end">
-                        <CampaignMock />
+                    <div className="relative flex justify-center lg:justify-end">
+                        {/* Glow behind the product preview */}
+                        <div
+                            aria-hidden
+                            className="absolute inset-0 -z-10 mx-auto size-72 self-center rounded-full bg-emerald-500/20 blur-3xl"
+                        />
+                        <div className="animate-float">
+                            <CampaignMock />
+                        </div>
+                        {/* Floating stat badges */}
+                        <div className="animate-float-slow absolute -left-4 top-6 hidden rounded-2xl border border-border bg-card/90 px-4 py-3 shadow-xl backdrop-blur sm:block">
+                            <div className="text-xs text-muted-foreground">
+                                Raised today
+                            </div>
+                            <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                                +$3,240
+                            </div>
+                        </div>
+                        <div className="animate-float absolute -bottom-4 -right-2 hidden rounded-2xl border border-border bg-card/90 px-4 py-3 shadow-xl backdrop-blur [animation-delay:1.5s] sm:block">
+                            <div className="flex items-center gap-2">
+                                <span className="flex size-7 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                    <Repeat className="size-4" />
+                                </span>
+                                <div>
+                                    <div className="text-xs text-muted-foreground">
+                                        New monthly donor
+                                    </div>
+                                    <div className="text-sm font-semibold">
+                                        Ada L. · $50/mo
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </Container>
             </section>
@@ -458,7 +494,7 @@ export default function Home({ plans }: Props) {
                     {VALUE_PROPS.map((v) => (
                         <div
                             key={v.title}
-                            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+                            className="group flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5"
                         >
                             <FeatureIcon icon={v.icon} />
                             <h3 className="text-lg font-semibold">{v.title}</h3>
@@ -482,9 +518,9 @@ export default function Home({ plans }: Props) {
                     {STEPS.map((s) => (
                         <div
                             key={s.n}
-                            className="relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm"
+                            className="group relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5"
                         >
-                            <span className="flex size-9 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
+                            <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-semibold text-white shadow-md shadow-emerald-600/25">
                                 {s.n}
                             </span>
                             <h3 className="font-semibold">{s.title}</h3>
@@ -547,19 +583,28 @@ export default function Home({ plans }: Props) {
                 </div>
             </Section>
 
-            {/* Numbers strip */}
+            {/* Numbers strip + illustration */}
             <Section>
-                <div className="grid gap-8 rounded-3xl border border-border bg-card p-10 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
-                    {NUMBERS.map((n) => (
-                        <div key={n.label} className="text-center">
-                            <div className="text-4xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-                                {n.value}
+                <div className="relative grid items-center gap-10 overflow-hidden rounded-3xl border border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.07] via-card to-teal-500/[0.05] p-8 shadow-sm sm:p-10 lg:grid-cols-2">
+                    <div
+                        aria-hidden
+                        className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-emerald-500/10 blur-3xl"
+                    />
+                    <div className="relative flex justify-center lg:justify-start">
+                        <GrowthArt className="max-w-md animate-float-slow" />
+                    </div>
+                    <div className="relative grid grid-cols-2 gap-8">
+                        {NUMBERS.map((n) => (
+                            <div key={n.label}>
+                                <div className="text-4xl font-bold tracking-tight text-gradient-brand">
+                                    {n.value}
+                                </div>
+                                <div className="mt-2 text-sm text-muted-foreground">
+                                    {n.label}
+                                </div>
                             </div>
-                            <div className="mt-2 text-sm text-muted-foreground">
-                                {n.label}
-                            </div>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
                 </div>
             </Section>
 
@@ -585,14 +630,24 @@ export default function Home({ plans }: Props) {
 
             {/* Testimonial */}
             <Section muted>
-                <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
-                    <Shield className="size-8 text-emerald-600 dark:text-emerald-400" />
-                    <blockquote className="text-balance text-2xl font-medium tracking-tight sm:text-3xl">
-                        “We moved off three tools and a spreadsheet. Bloom does all
-                        of it — and the AI wrote our year-end appeal in a minute.”
-                    </blockquote>
-                    <div className="text-sm text-muted-foreground">
-                        Director of Development, national nonprofit
+                <div className="grid items-center gap-12 lg:grid-cols-2">
+                    <div className="relative flex justify-center">
+                        <div
+                            aria-hidden
+                            className="absolute inset-0 -z-10 mx-auto size-64 self-center rounded-full bg-emerald-500/15 blur-3xl"
+                        />
+                        <OrbitArt className="max-w-sm animate-float-slow" />
+                    </div>
+                    <div className="flex flex-col items-start gap-6">
+                        <Shield className="size-8 text-emerald-600 dark:text-emerald-400" />
+                        <blockquote className="text-2xl font-medium tracking-tight text-balance sm:text-3xl">
+                            “We moved off three tools and a spreadsheet. Bloom does
+                            all of it — and the AI wrote our year-end appeal in a
+                            minute.”
+                        </blockquote>
+                        <div className="text-sm text-muted-foreground">
+                            Director of Development, national nonprofit
+                        </div>
                     </div>
                 </div>
             </Section>

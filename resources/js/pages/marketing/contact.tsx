@@ -24,7 +24,7 @@ export default function Contact() {
                 <Container>
                     <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
                         {/* Just start */}
-                        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-8 shadow-sm">
+                        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-8 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-600/5">
                             <div className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                                 <Rocket className="size-5" />
                             </div>
