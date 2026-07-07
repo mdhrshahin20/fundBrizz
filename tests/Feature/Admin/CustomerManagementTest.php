@@ -81,7 +81,36 @@ class CustomerManagementTest extends TestCase
                 ->has('invoices')
                 ->has('activity')
                 ->has('plans')
-                ->has('usage.donors'));
+                ->has('usage.donors')
+                ->has('onboarding.checklist.items', 7)
+                ->has('onboarding.discovery')
+                ->has('onboarding.branding')
+                ->has('onboarding.domain'));
+    }
+
+    public function test_the_detail_surfaces_the_tenants_onboarding_answers(): void
+    {
+        $tenant = $this->workspace();
+        $tenant->forceFill([
+            'onboarded_at' => now()->toIso8601String(),
+            'org_type' => 'charity',
+            'team_size' => '2_5',
+            'expected_raise' => '10k_100k',
+            'referral_source' => 'google',
+            'primary_color' => '#123456',
+            'custom_domain' => 'give.acme.test',
+        ])->save();
+
+        $this->actingAs($this->superAdmin())
+            ->get("/admin/tenants/{$tenant->getTenantKey()}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('onboarding.completed', true)
+                ->where('onboarding.branding.primary_color', '#123456')
+                ->where('onboarding.domain.custom_domain', 'give.acme.test')
+                ->where('onboarding.domain.status', 'pending')
+                ->where('onboarding.discovery.0.value', 'Charity')
+                ->where('onboarding.discovery.1.value', '2–5'));
     }
 
     public function test_an_operator_can_update_the_customer_profile(): void
