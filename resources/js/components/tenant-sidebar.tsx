@@ -11,6 +11,7 @@ import {
     Megaphone,
     Palette,
     Repeat,
+    Rocket,
     Settings,
     Users,
     Wallet,
@@ -29,6 +30,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
+import { gettingStarted } from '@/routes/tenant';
 import { show as billingShow } from '@/routes/tenant/billing';
 import { index as campaignsIndex } from '@/routes/tenant/campaigns';
 import { index as donationsIndex } from '@/routes/tenant/donations';
@@ -62,7 +64,10 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
             <SidebarGroupLabel>{label}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
+                    <SidebarMenuItem
+                        key={item.title}
+                        data-tour={item.tourId}
+                    >
                         <SidebarMenuButton
                             asChild
                             isActive={isCurrentOrParentUrl(item.href)}
@@ -85,11 +90,13 @@ export function TenantSidebar() {
     const can = (permission: string) => auth.permissions.includes(permission);
 
     const fundraising: NavItem[] = [
-        { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+        { title: 'Dashboard', href: dashboard(), icon: LayoutGrid, tourId: 'dashboard' },
+        { title: 'Getting started', href: gettingStarted(), icon: Rocket },
         can('campaigns.view') && {
             title: 'Campaigns',
             href: campaignsIndex(),
             icon: Megaphone,
+            tourId: 'campaigns',
         },
         can('campaigns.view') && {
             title: 'Widgets',
@@ -110,11 +117,13 @@ export function TenantSidebar() {
             title: 'Donors',
             href: donorsIndex(),
             icon: Contact,
+            tourId: 'crm',
         },
         can('donations.view') && {
             title: 'Analytics',
             href: analyticsIndex(),
             icon: ChartColumn,
+            tourId: 'analytics',
         },
         can('donations.view') && {
             title: 'Reports',
@@ -135,9 +144,10 @@ export function TenantSidebar() {
             icon: CreditCard,
         },
         can('billing.view') && {
-            title: 'Payment gateway',
+            title: 'Accept donations',
             href: paymentGatewayShow(),
             icon: Wallet,
+            tourId: 'payments',
         },
         can('settings.view') && {
             title: 'Branding',
@@ -153,6 +163,7 @@ export function TenantSidebar() {
             title: 'Settings',
             href: organizationEdit(),
             icon: Settings,
+            tourId: 'settings',
         },
     ].filter(Boolean) as NavItem[];
 

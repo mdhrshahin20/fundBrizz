@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import {
+    AlertCircle,
     CheckCircle2,
     ExternalLink,
     KeyRound,
@@ -20,9 +21,19 @@ import {
     paypal as paypalRoute,
 } from '@/routes/tenant/payment-gateway';
 
+type Readiness = {
+    ready: boolean;
+    live: boolean;
+    method: string | null;
+    label: string;
+    headline: string;
+    detail: string;
+};
+
 type Props = {
     canManage: boolean;
     connectAvailable: boolean;
+    readiness: Readiness;
     mode: 'connect' | 'keys' | 'paypal' | 'offline' | null;
     active: boolean;
     offlineActive: boolean;
@@ -101,6 +112,7 @@ function ProviderCard({
 export default function PaymentGateway({
     canManage,
     connectAvailable,
+    readiness,
     mode,
     active,
     offlineActive,
@@ -145,17 +157,6 @@ export default function PaymentGateway({
     const connectActive = active && mode === 'connect';
     const keysActive = active && mode === 'keys';
     const paypalActive = active && mode === 'paypal';
-    const anyActive = active || offlineActive;
-
-    const activeLabel = connectActive
-        ? 'Stripe Connect'
-        : keysActive
-          ? 'your own Stripe keys'
-          : paypalActive
-            ? 'PayPal'
-            : offlineActive
-              ? 'offline pledges'
-              : null;
 
     const DisableButton = () =>
         canManage ? (
@@ -176,28 +177,33 @@ export default function PaymentGateway({
             <div className="mx-auto flex max-w-3xl flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
-                        Payment gateway
+                        How would you like to accept donations?
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Choose how donations to your campaigns are collected. Only
-                        one gateway is active at a time.
+                        This is critical — pick how gifts are collected. Only one
+                        method is active at a time.
                     </p>
                 </div>
 
-                {anyActive ? (
-                    <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-700 dark:text-emerald-400">
+                <div
+                    className={`flex items-start gap-3 rounded-2xl border px-5 py-4 text-sm ${
+                        readiness.ready
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                    }`}
+                >
+                    {readiness.ready ? (
                         <CheckCircle2 className="size-5 shrink-0" />
-                        <span>
-                            Donations are collected via{' '}
-                            <strong>{activeLabel}</strong>.
+                    ) : (
+                        <AlertCircle className="size-5 shrink-0" />
+                    )}
+                    <span>
+                        <strong>{readiness.headline}</strong>
+                        <span className="mt-0.5 block opacity-90">
+                            {readiness.detail}
                         </span>
-                    </div>
-                ) : (
-                    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-700 dark:text-amber-400">
-                        No gateway is active yet. Until you enable one, donations
-                        are recorded in demo mode without a real charge.
-                    </div>
-                )}
+                    </span>
+                </div>
 
                 {/* Stripe Connect */}
                 <ProviderCard

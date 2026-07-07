@@ -5,6 +5,7 @@ namespace Tests\Feature\Tenant;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
+use App\Models\PaymentGateway;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\RolesAndPermissions;
@@ -95,6 +96,39 @@ class TenantDashboardTest extends TestCase
                 ->has('topCampaigns', 1)
                 ->has('recentDonations', 2)
                 ->has('series')
+                // No payment method connected yet → not ready.
+                ->where('paymentReadiness.ready', false)
+            );
+    }
+
+    public function test_the_dashboard_reports_payment_ready_once_a_gateway_is_connected(): void
+    {
+        $owner = $this->tenant->run(function () {
+            PaymentGateway::create([
+                'mode' => PaymentGateway::MODE_PAYPAL,
+                'paypal_client_id' => 'client-id',
+                'paypal_secret' => 'secret',
+                'paypal_environment' => 'sandbox',
+                'is_active' => true,
+            ]);
+
+            $user = User::create([
+                'name' => 'Owner',
+                'email' => 'owner@dash.test',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]);
+            $user->assignRole(RolesAndPermissions::OWNER);
+
+            return $user;
+        });
+
+        $this->actingAs($owner)
+            ->get('http://dash.'.Tenant::centralDomain().'/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('paymentReadiness.ready', true)
+                ->where('paymentReadiness.method', 'paypal')
             );
     }
 }

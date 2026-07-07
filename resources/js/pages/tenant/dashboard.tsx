@@ -3,17 +3,20 @@ import {
     ArrowDownRight,
     ArrowUpRight,
     BarChart3,
+    Compass,
     ExternalLink,
     HeartHandshake,
     Megaphone,
     Plus,
+    Rocket,
     Sparkles,
     TrendingUp,
     Users,
     Wallet,
 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AreaChart, type ChartPoint } from '@/components/area-chart';
+import DashboardTour from '@/components/dashboard-tour';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { index as analyticsIndex } from '@/routes/tenant/analytics';
@@ -23,6 +26,7 @@ import {
     index as campaignsIndex,
 } from '@/routes/tenant/campaigns';
 import { create as newDonation, index as donationsIndex } from '@/routes/tenant/donations';
+import { gettingStarted } from '@/routes/tenant';
 
 type Kpi = { value: number; change: number | null };
 
@@ -71,6 +75,27 @@ type Props = {
     series: SeriesPoint[];
     recentDonations: RecentDonation[];
     topCampaigns: TopCampaign[];
+    paymentReadiness: {
+        ready: boolean;
+        live: boolean;
+        method: string | null;
+        label: string;
+        headline: string;
+        detail: string;
+    };
+    setup: {
+        items: {
+            key: string;
+            label: string;
+            description: string;
+            done: boolean;
+            href: string | null;
+        }[];
+        completed: number;
+        total: number;
+        percent: number;
+        done: boolean;
+    };
     currency: string;
 };
 
@@ -194,11 +219,18 @@ export default function TenantDashboard({
     series,
     recentDonations,
     topCampaigns,
+    setup,
     currency,
 }: Props) {
-    const brand =
-        usePage<{ tenant: { branding: { primary_color: string } } | null }>()
-            .props.tenant?.branding.primary_color ?? '#10b981';
+    const tenantProps = usePage<{
+        tenant: {
+            branding: { primary_color: string };
+            tour_completed: boolean;
+        } | null;
+    }>().props.tenant;
+    const brand = tenantProps?.branding.primary_color ?? '#10b981';
+    const tourCompleted = tenantProps?.tour_completed ?? true;
+    const [tourSignal, setTourSignal] = useState(0);
 
     const trialEnds = workspace.trial_ends_at
         ? new Date(workspace.trial_ends_at)
@@ -240,6 +272,14 @@ export default function TenantDashboard({
                         </a>
                     </div>
                     <div className="flex items-center gap-2">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setTourSignal((s) => s + 1)}
+                        >
+                            <Compass className="size-4" />
+                            Take a tour
+                        </Button>
                         <Link href={newDonation()}>
                             <Button variant="outline">
                                 <HeartHandshake className="size-4" />
@@ -254,6 +294,11 @@ export default function TenantDashboard({
                         </Link>
                     </div>
                 </div>
+
+                <DashboardTour
+                    completed={tourCompleted}
+                    startSignal={tourSignal}
+                />
 
                 {/* Trial banner */}
                 {trialDaysLeft !== null && trialDaysLeft >= 0 && (
@@ -282,6 +327,53 @@ export default function TenantDashboard({
                                 Upgrade plan
                             </Button>
                         </Link>
+                    </div>
+                )}
+
+                {/* Activation checklist — guides a new workspace to "ready".
+                    Disappears once every step is complete. */}
+                {!setup.done && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                    <Rocket className="size-4.5" />
+                                </div>
+                                <div className="text-sm">
+                                    <p className="font-medium">
+                                        Finish setting up your workspace
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        {setup.completed} of {setup.total} done ·{' '}
+                                        {setup.percent}%
+                                    </p>
+                                </div>
+                            </div>
+                            <Link href={gettingStarted()}>
+                                <Button size="sm">Continue setup</Button>
+                            </Link>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-muted">
+                            <div
+                                className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
+                                style={{ width: `${setup.percent}%` }}
+                            />
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {setup.items
+                                .filter((i) => !i.done && i.href)
+                                .slice(0, 4)
+                                .map((i) => (
+                                    <Link
+                                        key={i.key}
+                                        href={i.href as string}
+                                        className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-emerald-500/50 hover:text-foreground"
+                                    >
+                                        {i.label}
+                                        <ArrowUpRight className="size-3" />
+                                    </Link>
+                                ))}
+                        </div>
                     </div>
                 )}
 

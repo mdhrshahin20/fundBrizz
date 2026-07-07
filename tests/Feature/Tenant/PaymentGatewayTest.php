@@ -83,6 +83,64 @@ class PaymentGatewayTest extends TestCase
             );
     }
 
+    public function test_the_page_reports_not_ready_until_a_method_is_connected(): void
+    {
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER, 'owner@test.com');
+
+        $this->actingAs($owner)
+            ->get($this->url('/payment-gateway'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('readiness.ready', false)
+                ->where('readiness.method', null)
+            );
+    }
+
+    public function test_readiness_becomes_ready_after_connecting_a_method(): void
+    {
+        $owner = $this->tenantUser(RolesAndPermissions::OWNER, 'owner@test.com');
+
+        $this->actingAs($owner)->put($this->url('/payment-gateway/keys'), [
+            'publishable_key' => 'pk_test_abc123',
+            'secret_key' => 'sk_test_secret456',
+        ]);
+
+        $this->actingAs($owner)
+            ->get($this->url('/payment-gateway'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('readiness.ready', true)
+                ->where('readiness.live', true)
+                ->where('readiness.method', 'stripe_keys')
+            );
+    }
+
+    public function test_offline_is_ready_but_not_live(): void
+    {
+        $gateway = $this->tenant->run(fn () => PaymentGateway::create([
+            'mode' => PaymentGateway::MODE_OFFLINE,
+            'instructions' => 'Bank transfer to...',
+            'is_active' => true,
+        ]));
+
+        $readiness = $gateway->readiness();
+        $this->assertTrue($readiness['ready']);
+        $this->assertFalse($readiness['live']);
+        $this->assertSame('offline', $readiness['method']);
+    }
+
+    public function test_connect_is_not_ready_until_stripe_onboarding_completes(): void
+    {
+        $gateway = $this->tenant->run(fn () => PaymentGateway::create([
+            'mode' => PaymentGateway::MODE_CONNECT,
+            'is_active' => true,
+        ]));
+
+        // Linked but onboarding not finished → not ready.
+        $this->assertFalse($gateway->readiness(false)['ready']);
+        // Onboarding complete → ready.
+        $this->assertTrue($gateway->readiness(true)['ready']);
+    }
+
     public function test_an_owner_can_save_their_own_stripe_keys(): void
     {
         $owner = $this->tenantUser(RolesAndPermissions::OWNER, 'owner@test.com');

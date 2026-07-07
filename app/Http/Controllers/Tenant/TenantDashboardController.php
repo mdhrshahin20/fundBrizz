@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
+use App\Models\PaymentGateway;
 use App\Models\User;
+use App\Support\ActivationChecklist;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -55,6 +57,8 @@ class TenantDashboardController extends Controller
             'series' => $this->dailySeries($currentFrom, $now),
             'recentDonations' => $this->recentDonations(),
             'topCampaigns' => $this->topCampaigns(),
+            'paymentReadiness' => PaymentGateway::current()->readiness($tenant->connectReady()),
+            'setup' => ActivationChecklist::for($tenant),
             'currency' => $tenant->currency ?? 'USD',
         ]);
     }

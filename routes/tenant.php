@@ -13,6 +13,7 @@ use App\Http\Controllers\Tenant\DonorExportController;
 use App\Http\Controllers\Tenant\DonorImportController;
 use App\Http\Controllers\Tenant\DonorSegmentController;
 use App\Http\Controllers\Tenant\EmbedController;
+use App\Http\Controllers\Tenant\GettingStartedController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\OrganizationController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Tenant\PublicRecurringController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
+use App\Http\Controllers\Tenant\TourController;
 use App\Http\Controllers\Tenant\WidgetController;
 use App\Support\RolesAndPermissions;
 use Illuminate\Support\Facades\Route;
@@ -88,6 +90,14 @@ Route::middleware([
         Route::post('/onboarding', [OnboardingController::class, 'store'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
             ->name('tenant.onboarding.store');
+
+        // Post-onboarding "Workspace Ready" activation checklist.
+        Route::get('/getting-started', [GettingStartedController::class, 'index'])
+            ->name('tenant.getting-started');
+
+        // Dismiss the guided dashboard tour for the current member.
+        Route::post('/tour/complete', [TourController::class, 'complete'])
+            ->name('tenant.tour.complete');
 
         // Billing is always reachable (even without an active subscription) so a
         // lapsed tenant can re-subscribe. Viewing requires billing.view; taking

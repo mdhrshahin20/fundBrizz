@@ -67,6 +67,32 @@ type Props = {
     activity: Array<{ action: string; actor: string | null; at: string }>;
     usage: { members: Usage; campaigns: Usage; donors: Usage };
     flags: Array<{ key: string; label: string; enabled: boolean }>;
+    onboarding: {
+        completed: boolean;
+        completed_at: string | null;
+        discovery: Array<{ label: string; value: string }>;
+        branding: {
+            primary_color: string;
+            secondary_color: string | null;
+            font: string;
+            dark_mode: boolean;
+            logo_url: string | null;
+        };
+        domain: { custom_domain: string | null; status: string };
+        checklist: {
+            items: Array<{
+                key: string;
+                label: string;
+                description: string;
+                done: boolean;
+                href: string | null;
+            }>;
+            completed: number;
+            total: number;
+            percent: number;
+            done: boolean;
+        };
+    };
 };
 
 const fmtLimit = (u: Usage) =>
@@ -87,6 +113,18 @@ function Field({ label, value }: { label: string; value: string | null }) {
     );
 }
 
+function Swatch({ color }: { color: string }) {
+    return (
+        <span className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5">
+            <span
+                className="size-3.5 rounded-full"
+                style={{ backgroundColor: color }}
+            />
+            <span className="font-mono text-xs">{color}</span>
+        </span>
+    );
+}
+
 export default function TenantDetail({
     tenant,
     plan,
@@ -98,6 +136,7 @@ export default function TenantDetail({
     activity,
     usage,
     flags,
+    onboarding,
 }: Props) {
     const [editing, setEditing] = useState(false);
     const [newOwner, setNewOwner] = useState('');
@@ -387,6 +426,173 @@ export default function TenantDetail({
                                 />
                             </dl>
                         )}
+                    </section>
+
+                    {/* Onboarding data */}
+                    <section className="rounded-xl border border-border p-5 md:col-span-2">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-medium">Onboarding</h2>
+                            <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                    onboarding.completed
+                                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                        : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                }`}
+                            >
+                                {onboarding.completed
+                                    ? `Completed${onboarding.completed_at ? ` · ${onboarding.completed_at}` : ''}`
+                                    : 'Not finished'}
+                            </span>
+                        </div>
+
+                        <div className="grid gap-6 md:grid-cols-2">
+                            {/* Activation checklist */}
+                            <div>
+                                <div className="mb-2 flex items-center justify-between text-sm">
+                                    <span className="font-medium">
+                                        Activation checklist
+                                    </span>
+                                    <span className="tabular-nums text-muted-foreground">
+                                        {onboarding.checklist.completed}/
+                                        {onboarding.checklist.total} ·{' '}
+                                        {onboarding.checklist.percent}%
+                                    </span>
+                                </div>
+                                <div className="mb-3 h-2 overflow-hidden rounded-full bg-muted">
+                                    <div
+                                        className="h-full rounded-full bg-emerald-500"
+                                        style={{
+                                            width: `${onboarding.checklist.percent}%`,
+                                        }}
+                                    />
+                                </div>
+                                <ul className="flex flex-col gap-1.5 text-sm">
+                                    {onboarding.checklist.items.map((item) => (
+                                        <li
+                                            key={item.key}
+                                            className="flex items-center gap-2"
+                                        >
+                                            {item.done ? (
+                                                <Check className="size-4 text-emerald-500" />
+                                            ) : (
+                                                <Minus className="size-4 text-muted-foreground" />
+                                            )}
+                                            <span
+                                                className={
+                                                    item.done
+                                                        ? ''
+                                                        : 'text-muted-foreground'
+                                                }
+                                            >
+                                                {item.label}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            {/* Business discovery */}
+                            <div>
+                                <p className="mb-2 text-sm font-medium">
+                                    Business discovery
+                                </p>
+                                <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                                    {onboarding.discovery.map((d) => (
+                                        <div
+                                            key={d.label}
+                                            className="col-span-2 grid grid-cols-2"
+                                        >
+                                            <dt className="text-muted-foreground">
+                                                {d.label}
+                                            </dt>
+                                            <dd>{d.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </div>
+
+                            {/* Branding */}
+                            <div>
+                                <p className="mb-2 text-sm font-medium">
+                                    Branding
+                                </p>
+                                <div className="flex items-center gap-3">
+                                    {onboarding.branding.logo_url ? (
+                                        <img
+                                            src={onboarding.branding.logo_url}
+                                            alt="Logo"
+                                            className="size-10 rounded-lg border border-border object-contain p-1"
+                                        />
+                                    ) : (
+                                        <div className="flex size-10 items-center justify-center rounded-lg border border-border text-xs text-muted-foreground">
+                                            —
+                                        </div>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                        <Swatch
+                                            color={
+                                                onboarding.branding.primary_color
+                                            }
+                                        />
+                                        {onboarding.branding.secondary_color && (
+                                            <Swatch
+                                                color={
+                                                    onboarding.branding
+                                                        .secondary_color
+                                                }
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                                <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
+                                    <dt className="text-muted-foreground">
+                                        Font
+                                    </dt>
+                                    <dd className="capitalize">
+                                        {onboarding.branding.font.replace(
+                                            '_',
+                                            ' ',
+                                        )}
+                                    </dd>
+                                    <dt className="text-muted-foreground">
+                                        Dark mode
+                                    </dt>
+                                    <dd>
+                                        {onboarding.branding.dark_mode
+                                            ? 'On'
+                                            : 'Off'}
+                                    </dd>
+                                </dl>
+                            </div>
+
+                            {/* Custom domain */}
+                            <div>
+                                <p className="mb-2 text-sm font-medium">
+                                    Custom domain
+                                </p>
+                                {onboarding.domain.custom_domain ? (
+                                    <div className="flex items-center gap-2 text-sm">
+                                        <span className="font-mono">
+                                            {onboarding.domain.custom_domain}
+                                        </span>
+                                        <span
+                                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                                onboarding.domain.status ===
+                                                'active'
+                                                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                            }`}
+                                        >
+                                            {onboarding.domain.status}
+                                        </span>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        None connected
+                                    </p>
+                                )}
+                            </div>
+                        </div>
                     </section>
 
                     {/* Subscription + billing actions */}

@@ -77,6 +77,8 @@ class HandleInertiaRequests extends Middleware
                 ],
                 // Runtime feature flags resolved for this workspace (rollout engine).
                 'features' => FeatureFlags::map((string) tenant()->getTenantKey()),
+                // Whether the current member has finished/skipped the guided tour.
+                'tour_completed' => (bool) $request->user()?->tour_completed_at,
             ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

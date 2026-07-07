@@ -10,12 +10,16 @@ use App\Models\Plan;
 use App\Models\PlatformInvoice;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\ActivationChecklist;
 use App\Support\Audit;
 use App\Support\Billing\BillingState;
+use App\Support\BusinessProfile;
 use App\Support\PlanFeatures;
 use App\Support\PlatformSettings;
+use App\Support\Regions;
 use App\Support\RolesAndPermissions;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -58,9 +62,9 @@ class TenantController extends Controller
     {
         $subscription = $tenant->subscription();
 
-        // Counts + the member roster (for the transfer-ownership picker), read
-        // from inside the tenant database.
-        [$memberCount, $campaignCount, $donorCount, $members] = $tenant->run(function (): array {
+        // Counts + the member roster (for the transfer-ownership picker) + the
+        // activation checklist, read from inside the tenant database.
+        [$memberCount, $campaignCount, $donorCount, $members, $checklist] = $tenant->run(function () use ($tenant): array {
             return [
                 User::count(),
                 Campaign::count(),
@@ -71,6 +75,7 @@ class TenantController extends Controller
                     'email' => $u->email,
                     'role' => $u->getRoleNames()->first(),
                 ])->all(),
+                ActivationChecklist::for($tenant),
             ];
         });
 
@@ -134,6 +139,7 @@ class TenantController extends Controller
                 'campaigns' => ['used' => $campaignCount, 'limit' => $tenant->planLimit(PlanFeatures::LIMIT_CAMPAIGNS)],
                 'donors' => ['used' => $donorCount, 'limit' => $tenant->planLimit(PlanFeatures::LIMIT_DONORS)],
             ],
+            'onboarding' => $this->onboardingSummary($tenant, $checklist),
             'flags' => collect(PlanFeatures::flags())
                 ->map(fn (string $label, string $key) => [
                     'key' => $key,
@@ -142,6 +148,46 @@ class TenantController extends Controller
                 ])
                 ->values(),
         ]);
+    }
+
+    /**
+     * Everything the tenant answered / configured during onboarding, surfaced
+     * read-only to platform staff: business discovery, branding, custom domain,
+     * and the activation-checklist state.
+     *
+     * @param  array{items: list<array{key: string, label: string, description: string, done: bool, href: string|null}>, completed: int, total: int, percent: int, done: bool}  $checklist
+     * @return array<string, mixed>
+     */
+    private function onboardingSummary(Tenant $tenant, array $checklist): array
+    {
+        $onboardedAt = $tenant->getAttribute('onboarded_at');
+        $country = is_string($tenant->country) ? $tenant->country : null;
+        $language = is_string($tenant->language) ? $tenant->language : null;
+
+        return [
+            'completed' => $tenant->isOnboarded(),
+            'completed_at' => is_string($onboardedAt) ? Carbon::parse($onboardedAt)->toDateString() : null,
+            'discovery' => [
+                ['label' => 'Organization type', 'value' => BusinessProfile::label($tenant->getAttribute('org_type'))],
+                ['label' => 'Team size', 'value' => BusinessProfile::label($tenant->getAttribute('team_size'))],
+                ['label' => 'Expected to raise', 'value' => BusinessProfile::label($tenant->getAttribute('expected_raise'))],
+                ['label' => 'Heard about us via', 'value' => BusinessProfile::label($tenant->getAttribute('referral_source'))],
+                ['label' => 'Country', 'value' => $country ? (Regions::countries()[$country] ?? $country) : 'Unknown'],
+                ['label' => 'Language', 'value' => $language ? (Regions::languages()[$language] ?? $language) : 'Unknown'],
+            ],
+            'branding' => [
+                'primary_color' => $tenant->primaryColor(),
+                'secondary_color' => $tenant->secondaryColor(),
+                'font' => $tenant->fontKey(),
+                'dark_mode' => $tenant->darkMode(),
+                'logo_url' => $tenant->logoUrl(),
+            ],
+            'domain' => [
+                'custom_domain' => $tenant->customDomain(),
+                'status' => $tenant->customDomainStatus(),
+            ],
+            'checklist' => $checklist,
+        ];
     }
 
     /**

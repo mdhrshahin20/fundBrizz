@@ -76,7 +76,8 @@ class OnboardingController extends Controller
 
         $tenant->markOnboarded();
 
-        return redirect()->route('dashboard')
+        // Land on the activation checklist rather than an empty dashboard.
+        return redirect()->route('tenant.getting-started')
             ->with('status', "You're all set — welcome to {$tenant->name}!");
     }
 }

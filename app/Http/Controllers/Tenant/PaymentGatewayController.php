@@ -33,6 +33,7 @@ class PaymentGatewayController extends Controller
             'canManage' => $request->user()->can(RolesAndPermissions::BILLING_MANAGE),
             // Connect requires the *platform* to have Stripe configured.
             'connectAvailable' => $connect->enabled(),
+            'readiness' => $gateway->readiness($tenant->connectReady()),
             'mode' => $gateway->mode,
             // "Active" means a gateway that actually charges online (Stripe/PayPal).
             'active' => $checkout->enabled() || $gateway->usesPayPal(),

@@ -103,7 +103,7 @@ class OnboardingTest extends TestCase
                 'country' => 'BD',
                 'language' => 'bn',
             ])
-            ->assertRedirect($this->url('/dashboard'));
+            ->assertRedirect($this->url('/getting-started'));
 
         $this->tenant->refresh();
         $this->assertTrue($this->tenant->isOnboarded());
