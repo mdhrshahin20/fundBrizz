@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\BlogCategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,8 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
 class BlogCategory extends Model
 {
     use CentralConnection;
+
+    /** @use HasFactory<BlogCategoryFactory> */
     use HasFactory;
 
     protected $guarded = [];

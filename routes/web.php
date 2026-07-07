@@ -4,9 +4,10 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BillingGatewayController;
-use App\Http\Controllers\Admin\BlogCategoryController;
-use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\BillingOverviewController;
+use App\Http\Controllers\Admin\BlogCategoryController;
+use App\Http\Controllers\Admin\BlogCommentController;
+use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\EmailSettingsController;
 use App\Http\Controllers\Admin\FeatureFlagController;
@@ -71,6 +72,8 @@ Route::controller(MarketingController::class)->name('marketing.')->group(functio
 Route::controller(BlogController::class)->name('blog.')->group(function () {
     Route::get('/blog', 'index')->name('index');
     Route::get('/blog/{post:slug}', 'show')->name('show');
+    Route::post('/blog/{post:slug}/comments', 'comment')
+        ->middleware('throttle:10,1')->name('comment');
 });
 
 // SEO sitemap.
@@ -146,6 +149,7 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
     Route::middleware('platform.can:Content')->group(function () {
         Route::get('/blog', [BlogPostController::class, 'index'])->name('blog.index');
         Route::get('/blog/create', [BlogPostController::class, 'create'])->name('blog.create');
+        Route::post('/blog/upload-image', [BlogPostController::class, 'uploadImage'])->name('blog.upload-image');
         Route::post('/blog', [BlogPostController::class, 'store'])->name('blog.store');
         Route::get('/blog/{post}/edit', [BlogPostController::class, 'edit'])->name('blog.edit');
         // Cover/OG uploads ride the form as multipart, so update is POST+_method.
@@ -157,6 +161,12 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         Route::post('/blog-categories', [BlogCategoryController::class, 'store'])->name('blog-categories.store');
         Route::put('/blog-categories/{category}', [BlogCategoryController::class, 'update'])->name('blog-categories.update');
         Route::delete('/blog-categories/{category}', [BlogCategoryController::class, 'destroy'])->name('blog-categories.destroy');
+
+        // Comment moderation.
+        Route::get('/blog-comments', [BlogCommentController::class, 'index'])->name('blog-comments.index');
+        Route::post('/blog-comments/{comment}/approve', [BlogCommentController::class, 'approve'])->name('blog-comments.approve');
+        Route::post('/blog-comments/{comment}/spam', [BlogCommentController::class, 'spam'])->name('blog-comments.spam');
+        Route::delete('/blog-comments/{comment}', [BlogCommentController::class, 'destroy'])->name('blog-comments.destroy');
     });
 
     // Platform configuration (feature flags, webhooks, API keys, notifications,

@@ -8,8 +8,11 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Support\Audit;
 use App\Support\HtmlSanitizer;
+use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,6 +64,23 @@ class BlogPostController extends Controller
             'post' => null,
             'categories' => $this->categories(),
             'allTags' => $this->allTags(),
+        ]);
+    }
+
+    /**
+     * Handle an inline image upload from the editor. Returns the public URL as
+     * JSON so the editor can insert it.
+     */
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+        ]);
+
+        $path = $request->file('file')?->store('inline', 'blog');
+
+        return response()->json([
+            'url' => is_string($path) ? '/storage/blog/'.$path : null,
         ]);
     }
 
@@ -176,11 +196,13 @@ class BlogPostController extends Controller
 
         if ($request->hasFile('cover')) {
             $this->deleteImage($post->cover_image_path);
-            $post->cover_image_path = $request->file('cover')?->store('covers', 'blog');
+            $stored = $request->file('cover')?->store('covers', 'blog');
+            $post->cover_image_path = is_string($stored) ? $stored : null;
         }
         if ($request->hasFile('og_image')) {
             $this->deleteImage($post->og_image_path);
-            $post->og_image_path = $request->file('og_image')?->store('og', 'blog');
+            $stored = $request->file('og_image')?->store('og', 'blog');
+            $post->og_image_path = is_string($stored) ? $stored : null;
         }
     }
 
@@ -190,10 +212,10 @@ class BlogPostController extends Controller
      *
      * @param  array<string, mixed>  $data
      */
-    private function resolvePublishDate(array $data): ?\Illuminate\Support\Carbon
+    private function resolvePublishDate(array $data): ?CarbonInterface
     {
         $set = ! empty($data['published_at'])
-            ? \Illuminate\Support\Carbon::parse($data['published_at'])
+            ? Carbon::parse($data['published_at'])
             : null;
 
         return match ($data['status']) {
@@ -261,9 +283,9 @@ class BlogPostController extends Controller
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, array{value: string, label: string}>
+     * @return array<int, array{id: int, value: string, label: string, slug: string, description: string|null, posts_count: int}>
      */
-    private function categories()
+    private function categories(): array
     {
         return BlogCategory::query()
             ->withCount('posts')
@@ -276,7 +298,9 @@ class BlogPostController extends Controller
                 'slug' => $c->slug,
                 'description' => $c->description,
                 'posts_count' => (int) $c->getAttribute('posts_count'),
-            ]);
+            ])
+            ->values()
+            ->all();
     }
 
     /**

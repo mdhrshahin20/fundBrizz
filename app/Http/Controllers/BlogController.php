@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\NotifyCommentModerators;
 use App\Models\BlogCategory;
+use App\Models\BlogComment;
 use App\Models\BlogPost;
+use App\Support\BlogContent;
+use App\Support\SpamGuard;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,7 +52,10 @@ class BlogController extends Controller
             'posts' => $posts,
             'featured' => $featured !== null ? $this->card($featured) : null,
             'categories' => BlogCategory::query()
-                ->whereHas('posts', fn ($q) => $q->published())
+                ->whereHas('posts', fn (Builder $q) => $q
+                    ->where('status', BlogPost::STATUS_PUBLISHED)
+                    ->whereNotNull('published_at')
+                    ->where('published_at', '<=', now()))
                 ->orderBy('name')
                 ->get(['id', 'name', 'slug'])
                 ->map(fn (BlogCategory $c): array => [
@@ -63,8 +72,8 @@ class BlogController extends Controller
 
         $post->loadMissing(['category:id,name,slug', 'author:id,name']);
 
-        // Best-effort view counter; never blocks rendering.
-        $post->incrementQuietly('views');
+        // Best-effort view counter; don't bump updated_at (used for SEO lastmod).
+        BlogPost::withoutTimestamps(fn () => $post->increment('views'));
 
         $related = BlogPost::query()
             ->published()
@@ -88,12 +97,15 @@ class BlogController extends Controller
             $related = $related->concat($fill);
         }
 
+        $processed = BlogContent::withToc($post->body);
+
         return Inertia::render('marketing/blog/show', [
             'post' => [
                 'title' => $post->title,
                 'slug' => $post->slug,
                 'excerpt' => $post->excerpt,
-                'body' => $post->body,
+                'body' => $processed['html'],
+                'toc' => $processed['toc'],
                 'cover_url' => $post->coverUrl(),
                 'category' => $post->category ? ['name' => $post->category->name, 'slug' => $post->category->slug] : null,
                 'author' => $post->author?->name,
@@ -117,7 +129,92 @@ class BlogController extends Controller
                 'tags' => $post->tags ?? [],
             ],
             'related' => $related,
+            'comments' => $this->comments($post),
+            'shareUrl' => url($post->url),
         ]);
+    }
+
+    /**
+     * Store a visitor comment. It stays hidden until a moderator approves it.
+     */
+    public function comment(Request $request, BlogPost $post): RedirectResponse
+    {
+        abort_unless($post->isPublished(), 404);
+
+        $confirmation = 'Thanks! Your comment will appear once approved.';
+
+        // Honeypot: bots fill the hidden field. Pretend success and store nothing
+        // so they don't learn they were blocked.
+        if (SpamGuard::honeypotTripped($request->input('website'))) {
+            return back()->with('status', $confirmation);
+        }
+
+        $data = $request->validate([
+            'author_name' => ['required', 'string', 'max:80'],
+            'author_email' => ['required', 'email', 'max:120'],
+            'body' => ['required', 'string', 'max:2000'],
+            'parent_id' => ['nullable', 'integer'],
+        ]);
+
+        // Replies may only attach to an approved comment on this same post.
+        $parentId = null;
+        if (! empty($data['parent_id'])) {
+            $parent = BlogComment::query()
+                ->where('id', $data['parent_id'])
+                ->where('blog_post_id', $post->id)
+                ->where('status', BlogComment::STATUS_APPROVED)
+                ->first();
+            $parentId = $parent?->id;
+        }
+
+        // Obvious spam is filed under Spam (kept for review) rather than Pending.
+        $status = SpamGuard::looksLikeSpam($data['body'])
+            ? BlogComment::STATUS_SPAM
+            : BlogComment::STATUS_PENDING;
+
+        $comment = $post->comments()->create([
+            'parent_id' => $parentId,
+            'author_name' => $data['author_name'],
+            'author_email' => $data['author_email'],
+            'body' => $data['body'],
+            'status' => $status,
+            'ip' => $request->ip(),
+        ]);
+
+        // Notify moderators only for comments that actually need review.
+        if ($status === BlogComment::STATUS_PENDING) {
+            app(NotifyCommentModerators::class)->handle($comment);
+        }
+
+        return back()->with('status', $confirmation);
+    }
+
+    /**
+     * Approved top-level comments with their approved replies, oldest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function comments(BlogPost $post): array
+    {
+        $approved = $post->comments()
+            ->approved()
+            ->with(['replies' => fn ($q) => $q->approved()->oldest()])
+            ->whereNull('parent_id')
+            ->oldest()
+            ->get();
+
+        return $approved->map(fn (BlogComment $c): array => [
+            'id' => $c->id,
+            'author_name' => $c->author_name,
+            'body' => $c->body,
+            'created_label' => $c->created_at?->format('M j, Y'),
+            'replies' => $c->replies->map(fn (BlogComment $r): array => [
+                'id' => $r->id,
+                'author_name' => $r->author_name,
+                'body' => $r->body,
+                'created_label' => $r->created_at?->format('M j, Y'),
+            ])->all(),
+        ])->all();
     }
 
     /**

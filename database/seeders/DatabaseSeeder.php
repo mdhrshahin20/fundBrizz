@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
             FeatureFlagSeeder::class,
             // Platform super-admin (operator of /admin).
             SuperAdminSeeder::class,
+            // Demo marketing blog posts (needs the super-admin as author).
+            BlogSeeder::class,
             // Demo workspaces (skipped in production). Each provisions its own
             // isolated database, roles, an owner and members.
             TenantSeeder::class,

@@ -13,7 +13,7 @@ const NAV = [
     { label: 'Product', href: '/product' },
     { label: 'Features', href: '/features' },
     { label: 'Pricing', href: '/pricing' },
-    { label: 'Integrations', href: '/integrations' },
+    { label: 'Blog', href: '/blog' },
     { label: 'Security', href: '/security' },
 ];
 
@@ -40,6 +40,7 @@ const FOOTER: { title: string; links: { label: string; href: string }[] }[] = [
         title: 'Company',
         links: [
             { label: 'About', href: '/about' },
+            { label: 'Blog', href: '/blog' },
             { label: 'Security', href: '/security' },
             { label: 'Contact', href: '/contact' },
         ],

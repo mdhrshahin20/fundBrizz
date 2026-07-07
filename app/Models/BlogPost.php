@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Database\Factories\BlogPostFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
@@ -40,6 +42,8 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
 class BlogPost extends Model
 {
     use CentralConnection;
+
+    /** @use HasFactory<BlogPostFactory> */
     use HasFactory;
 
     public const STATUS_DRAFT = 'draft';
@@ -88,6 +92,14 @@ class BlogPost extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
+    }
+
+    /**
+     * @return HasMany<BlogComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(BlogComment::class);
     }
 
     /**

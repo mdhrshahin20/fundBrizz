@@ -10,6 +10,8 @@ import {
     KeyRound,
     LayoutGrid,
     LogOut,
+    MessageSquare,
+    Newspaper,
     Percent,
     ScrollText,
     Settings,
@@ -48,6 +50,8 @@ import { index as apiKeysIndex } from '@/routes/admin/api-keys';
 import { index as auditIndex } from '@/routes/admin/audit';
 import { index as billingIndex } from '@/routes/admin/billing';
 import { show as billingGatewayShow } from '@/routes/admin/billing-gateway';
+import { index as blogIndex } from '@/routes/admin/blog';
+import { index as blogCommentsIndex } from '@/routes/admin/blog-comments';
 import { index as couponsIndex } from '@/routes/admin/coupons';
 import { index as featuresIndex } from '@/routes/admin/features';
 import { index as invoicesIndex } from '@/routes/admin/invoices';
@@ -110,6 +114,23 @@ const groups: { label: string; items: AdminNavItem[] }[] = [
                 href: taxesIndex(),
                 icon: Percent,
                 group: 'Billing',
+            },
+        ],
+    },
+    {
+        label: 'Content',
+        items: [
+            {
+                title: 'Blog',
+                href: blogIndex(),
+                icon: Newspaper,
+                group: 'Content',
+            },
+            {
+                title: 'Comments',
+                href: blogCommentsIndex(),
+                icon: MessageSquare,
+                group: 'Content',
             },
         ],
     },
