@@ -7,12 +7,14 @@ use App\Http\Requests\StoreCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
 use App\Models\Campaign;
 use App\Models\CampaignUpdate;
+use App\Models\CampaignVisit;
 use App\Models\Donation;
 use App\Support\PlanFeatures;
 use App\Support\RolesAndPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -129,6 +131,8 @@ class CampaignController extends Controller
             'currency' => strtoupper($data['currency']),
             'status' => $data['status'],
             'template' => $data['template'] ?? 'classic',
+            'meta_title' => $data['meta_title'] ?? null,
+            'meta_description' => $data['meta_description'] ?? null,
             'scheduled_for' => $data['scheduled_for'] ?? null,
             'faq' => $data['faq'] ?? [],
             'deadline' => $data['deadline'] ?? null,
@@ -188,6 +192,8 @@ class CampaignController extends Controller
                 'currency' => $campaign->currency,
                 'status' => $campaign->status,
                 'template' => $campaign->template,
+                'meta_title' => $campaign->meta_title,
+                'meta_description' => $campaign->meta_description,
                 'image_url' => $campaign->imageUrl(),
                 'scheduled_for' => $campaign->scheduled_for?->format('Y-m-d\TH:i'),
                 'faq' => $campaign->faq ?? [],
@@ -242,6 +248,8 @@ class CampaignController extends Controller
             'currency' => strtoupper($data['currency']),
             'status' => $data['status'],
             'template' => $data['template'] ?? 'classic',
+            'meta_title' => $data['meta_title'] ?? null,
+            'meta_description' => $data['meta_description'] ?? null,
             'scheduled_for' => $data['scheduled_for'] ?? null,
             'faq' => $data['faq'] ?? [],
             'deadline' => $data['deadline'] ?? null,
@@ -305,6 +313,169 @@ class CampaignController extends Controller
         if ($campaign->image_path !== null) {
             Storage::disk('campaigns')->delete($campaign->image_path);
         }
+    }
+
+    /**
+     * Per-campaign analytics: fundraising KPIs + marketing traffic sources.
+     */
+    public function analytics(Request $request, Campaign $campaign): Response
+    {
+        $completed = $campaign->donations()->where('status', Donation::STATUS_COMPLETED);
+
+        $raised = (int) (clone $completed)->sum('amount');
+        $donationsCount = (clone $completed)->count();
+        $donors = (int) (clone $completed)->distinct('donor_id')->count('donor_id');
+        $views = $campaign->visits()->count();
+        $from = Carbon::now()->subDays(29)->startOfDay();
+
+        return Inertia::render('tenant/campaigns/analytics', [
+            'campaign' => [
+                'id' => $campaign->id,
+                'title' => $campaign->title,
+                'slug' => $campaign->slug,
+                'status' => $campaign->status,
+                'goal_amount' => $campaign->goal_amount,
+                'currency' => $campaign->currency,
+                'image_url' => $campaign->imageUrl(),
+                'public_url' => '/c/'.$campaign->slug,
+            ],
+            'kpis' => [
+                'raised' => $raised,
+                'goal' => $campaign->goal_amount,
+                'progress' => $campaign->goal_amount > 0
+                    ? min(100, (int) round($raised / $campaign->goal_amount * 100))
+                    : 0,
+                'donations' => $donationsCount,
+                'donors' => $donors,
+                'views' => $views,
+                'conversion_rate' => $views > 0
+                    ? round($donationsCount / $views * 100, 1)
+                    : 0.0,
+                'avg_gift' => $donationsCount > 0 ? (int) round($raised / $donationsCount) : 0,
+            ],
+            'series' => $this->analyticsSeries($campaign, $from),
+            'sources' => [
+                'referrers' => $this->trafficGroup($campaign, 'referrer_host', 'Direct'),
+                'utm_source' => $this->trafficGroup($campaign, 'utm_source', 'None'),
+                'utm_medium' => $this->trafficGroup($campaign, 'utm_medium', 'None'),
+                'utm_campaign' => $this->trafficGroup($campaign, 'utm_campaign', 'None'),
+            ],
+            // Which source actually drove completed gifts (revenue attribution).
+            'attribution' => $this->conversionSources($campaign),
+            'recentDonations' => (clone $completed)
+                ->with('donor:id,name')
+                ->latest('donated_at')
+                ->latest('id')
+                ->take(8)
+                ->get()
+                ->map(fn (Donation $d): array => [
+                    'id' => $d->id,
+                    'donor' => $d->is_anonymous ? null : $d->donor?->name,
+                    'amount' => $d->amount,
+                    'currency' => $d->currency,
+                    'donated_at' => $d->donated_at?->toIso8601String(),
+                ]),
+            'can' => [
+                'update' => $request->user()->can(RolesAndPermissions::CAMPAIGNS_UPDATE),
+            ],
+        ]);
+    }
+
+    /**
+     * Daily raised + page-views series for the trend chart.
+     *
+     * @return list<array{date: string, label: string, raised: int, visits: int}>
+     */
+    private function analyticsSeries(Campaign $campaign, Carbon $from): array
+    {
+        /** @var array<string, array{date: string, label: string, raised: int, visits: int}> $buckets */
+        $buckets = [];
+        $cursor = $from->copy();
+        $now = Carbon::now();
+
+        while ($cursor->lessThanOrEqualTo($now)) {
+            $buckets[$cursor->toDateString()] = [
+                'date' => $cursor->toDateString(),
+                'label' => $cursor->format('M j'),
+                'raised' => 0,
+                'visits' => 0,
+            ];
+            $cursor->addDay();
+        }
+
+        $campaign->donations()
+            ->where('status', Donation::STATUS_COMPLETED)
+            ->where('donated_at', '>=', $from)
+            ->get(['amount', 'donated_at'])
+            ->each(function (Donation $d) use (&$buckets): void {
+                $key = $d->donated_at?->toDateString();
+                if ($key !== null && isset($buckets[$key])) {
+                    $buckets[$key]['raised'] += $d->amount;
+                }
+            });
+
+        $campaign->visits()
+            ->where('visited_at', '>=', $from)
+            ->get(['visited_at'])
+            ->each(function (CampaignVisit $v) use (&$buckets): void {
+                $key = $v->visited_at->toDateString();
+                if (isset($buckets[$key])) {
+                    $buckets[$key]['visits']++;
+                }
+            });
+
+        return array_values($buckets);
+    }
+
+    /**
+     * Top values of a visit column, with a fallback bucket for nulls.
+     *
+     * @return array<int, array{label: string, count: int}>
+     */
+    private function trafficGroup(Campaign $campaign, string $column, string $nullLabel): array
+    {
+        $expression = match ($column) {
+            'referrer_host' => 'COALESCE(referrer_host, ?) as label, COUNT(*) as total',
+            'utm_source' => 'COALESCE(utm_source, ?) as label, COUNT(*) as total',
+            'utm_medium' => 'COALESCE(utm_medium, ?) as label, COUNT(*) as total',
+            'utm_campaign' => 'COALESCE(utm_campaign, ?) as label, COUNT(*) as total',
+            default => 'COALESCE(referrer_host, ?) as label, COUNT(*) as total',
+        };
+
+        return $campaign->visits()
+            ->selectRaw($expression, [$nullLabel])
+            ->groupBy('label')
+            ->orderByDesc('total')
+            ->take(6)
+            ->get()
+            ->map(fn ($row): array => [
+                'label' => (string) $row->getAttribute('label'),
+                'count' => (int) $row->getAttribute('total'),
+            ])
+            ->all();
+    }
+
+    /**
+     * Completed gifts grouped by the source that drove them — conversions and
+     * revenue attributed to each first-touch UTM source.
+     *
+     * @return array<int, array{label: string, conversions: int, revenue: int}>
+     */
+    private function conversionSources(Campaign $campaign): array
+    {
+        return $campaign->donations()
+            ->where('status', Donation::STATUS_COMPLETED)
+            ->selectRaw("COALESCE(utm_source, 'Direct') as label, COUNT(*) as conversions, COALESCE(SUM(amount), 0) as revenue")
+            ->groupBy('label')
+            ->orderByDesc('revenue')
+            ->take(6)
+            ->get()
+            ->map(fn ($row): array => [
+                'label' => (string) $row->getAttribute('label'),
+                'conversions' => (int) $row->getAttribute('conversions'),
+                'revenue' => (int) $row->getAttribute('revenue'),
+            ])
+            ->all();
     }
 
     /**

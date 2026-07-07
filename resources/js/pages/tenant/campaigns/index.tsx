@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    BarChart3,
     CalendarDays,
     Copy,
     ExternalLink,
@@ -18,6 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+    analytics,
     clone,
     create,
     destroy,
@@ -398,6 +400,15 @@ export default function CampaignsIndex({
                                                     >
                                                         <ExternalLink className="size-4" />
                                                     </a>
+                                                    <Link
+                                                        href={analytics(
+                                                            campaign.id,
+                                                        )}
+                                                        title="View analytics"
+                                                        className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                    >
+                                                        <BarChart3 className="size-4" />
+                                                    </Link>
                                                     {can.create && (
                                                         <Button
                                                             variant="ghost"

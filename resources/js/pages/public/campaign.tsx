@@ -58,6 +58,13 @@ type Update = {
 
 type Props = {
     tenant: { name: string; branding: Branding };
+    seo: {
+        title: string;
+        description: string | null;
+        canonical: string;
+        url: string;
+        image: string | null;
+    };
     campaign: Campaign;
     raised: number;
     donationsCount: number;
@@ -134,6 +141,7 @@ function Cover({
 
 export default function PublicCampaign({
     tenant,
+    seo,
     campaign,
     raised,
     donationsCount,
@@ -228,9 +236,46 @@ export default function PublicCampaign({
     );
     const shareText = encodeURIComponent(`Support ${campaign.title}`);
 
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'DonateAction',
+        name: campaign.title,
+        description: seo.description ?? undefined,
+        url: seo.url,
+        recipient: { '@type': 'Organization', name: tenant.name },
+        ...(campaign.image_url ? { image: seo.image ?? undefined } : {}),
+    };
+
     return (
         <div className="min-h-screen bg-muted/30 text-foreground">
-            <Head title={`${campaign.title} — ${tenant.name}`} />
+            <Head title={seo.title}>
+                {seo.description && (
+                    <meta name="description" content={seo.description} />
+                )}
+                <link rel="canonical" href={seo.canonical} />
+                <meta property="og:type" content="website" />
+                <meta property="og:title" content={seo.title} />
+                {seo.description && (
+                    <meta property="og:description" content={seo.description} />
+                )}
+                <meta property="og:url" content={seo.url} />
+                {seo.image && <meta property="og:image" content={seo.image} />}
+                <meta
+                    name="twitter:card"
+                    content={seo.image ? 'summary_large_image' : 'summary'}
+                />
+                <meta name="twitter:title" content={seo.title} />
+                {seo.description && (
+                    <meta name="twitter:description" content={seo.description} />
+                )}
+                {seo.image && (
+                    <meta name="twitter:image" content={seo.image} />
+                )}
+                <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                />
+            </Head>
 
             <header className="border-b border-border bg-background">
                 <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">

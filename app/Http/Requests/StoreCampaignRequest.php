@@ -40,6 +40,8 @@ class StoreCampaignRequest extends FormRequest
                 Campaign::STATUS_COMPLETED,
             ])],
             'template' => ['nullable', Rule::in(Campaign::TEMPLATES)],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:300'],
             'deadline' => ['nullable', 'date'],
             'scheduled_for' => ['nullable', 'date'],
             'faq' => ['nullable', 'array', 'max:30'],

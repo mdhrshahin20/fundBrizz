@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $story
  * @property string|null $image_path
  * @property string $template
+ * @property string|null $meta_title
+ * @property string|null $meta_description
  * @property int $goal_amount
  * @property string $currency
  * @property string $status
@@ -118,6 +120,14 @@ class Campaign extends Model
     }
 
     /**
+     * @return HasMany<CampaignVisit, $this>
+     */
+    public function visits(): HasMany
+    {
+        return $this->hasMany(CampaignVisit::class);
+    }
+
+    /**
      * Total raised so far (completed donations only), in minor units.
      */
     public function raisedAmount(): int
@@ -125,5 +135,21 @@ class Campaign extends Model
         return (int) $this->donations()
             ->where('status', Donation::STATUS_COMPLETED)
             ->sum('amount');
+    }
+
+    /**
+     * SEO title — a per-campaign override, else the campaign title.
+     */
+    public function seoTitle(): string
+    {
+        return $this->meta_title ?: $this->title;
+    }
+
+    /**
+     * SEO description — a per-campaign override, else the summary.
+     */
+    public function seoDescription(): ?string
+    {
+        return $this->meta_description ?: $this->summary;
     }
 }

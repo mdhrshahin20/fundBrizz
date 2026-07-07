@@ -14,6 +14,7 @@ use App\Support\Payments\DonationCheckout;
 use App\Support\Payments\PayPalCheckout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -28,6 +29,56 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class PublicCampaignController extends Controller
 {
+    /**
+     * The tenant's public campaign directory — every active or completed
+     * campaign, shown on their own subdomain (e.g. acme.localhost/c).
+     */
+    public function index(): Response
+    {
+        $campaigns = Campaign::query()
+            ->whereIn('status', [Campaign::STATUS_ACTIVE, Campaign::STATUS_COMPLETED])
+            ->withSum(['donations as raised' => fn ($q) => $q->where('status', Donation::STATUS_COMPLETED)], 'amount')
+            ->withCount(['donations as donations_count' => fn ($q) => $q->where('status', Donation::STATUS_COMPLETED)])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [Campaign::STATUS_ACTIVE])
+            ->latest()
+            ->get()
+            ->map(fn (Campaign $campaign): array => [
+                'title' => $campaign->title,
+                'slug' => $campaign->slug,
+                'summary' => $campaign->summary,
+                'goal_amount' => $campaign->goal_amount,
+                'currency' => $campaign->currency,
+                'status' => $campaign->status,
+                'image_url' => $campaign->imageUrl(),
+                'raised' => (int) ($campaign->getAttribute('raised') ?? 0),
+                'donations_count' => (int) $campaign->getAttribute('donations_count'),
+                'deadline' => $campaign->deadline?->toDateString(),
+            ]);
+
+        $listUrl = url('/c');
+
+        return Inertia::render('public/campaigns', [
+            'tenant' => [
+                'name' => tenant()->name,
+                'branding' => tenant()->branding(),
+            ],
+            'seo' => [
+                'title' => 'Campaigns · '.tenant()->name,
+                'description' => 'Support '.tenant()->name.' — browse and give to our active fundraising campaigns.',
+                'canonical' => $listUrl,
+                'url' => $listUrl,
+            ],
+            'campaigns' => $campaigns,
+            'stats' => [
+                'total_raised' => (int) Campaign::query()
+                    ->join('donations', 'donations.campaign_id', '=', 'campaigns.id')
+                    ->where('donations.status', Donation::STATUS_COMPLETED)
+                    ->sum('donations.amount'),
+                'campaigns' => $campaigns->count(),
+            ],
+        ]);
+    }
+
     public function show(Request $request, Campaign $campaign, DonationCheckout $checkout, PayPalCheckout $paypal): Response|RedirectResponse
     {
         abort_unless(
@@ -64,11 +115,17 @@ class PublicCampaignController extends Controller
             return redirect()->to('/c/'.$campaign->slug);
         }
 
+        // Record the page view + its traffic source for per-campaign analytics,
+        // and remember the first-touch source so a later gift is attributed to it.
+        $this->recordVisit($request, $campaign);
+        $this->captureAttribution($request, $campaign);
+
         return Inertia::render('public/campaign', [
             'tenant' => [
                 'name' => tenant()->name,
                 'branding' => tenant()->branding(),
             ],
+            'seo' => $this->seoPayload($campaign),
             'campaign' => [
                 'title' => $campaign->title,
                 'slug' => $campaign->slug,
@@ -150,6 +207,8 @@ class PublicCampaignController extends Controller
         $offline = $gateway->usesOffline();
         $recurring = $data['frequency'] !== Donation::FREQUENCY_ONE_TIME;
 
+        $attribution = $this->attributionFor($request, $campaign);
+
         $donation = Donation::create([
             'campaign_id' => $campaign->id,
             'donor_id' => $donor?->id,
@@ -168,6 +227,11 @@ class PublicCampaignController extends Controller
             },
             'message' => $data['message'] ?? null,
             'donated_at' => now(),
+            // First-touch traffic source that drove this gift.
+            'utm_source' => $attribution['utm_source'],
+            'utm_medium' => $attribution['utm_medium'],
+            'utm_campaign' => $attribution['utm_campaign'],
+            'referrer_host' => $attribution['referrer_host'],
         ]);
 
         // Offline pledge: no gateway charge. Record it as pending and hand the donor
@@ -209,6 +273,107 @@ class PublicCampaignController extends Controller
         // Leave for Stripe's hosted checkout; Inertia turns this into a full-page
         // client-side redirect (X-Inertia-Location).
         return Inertia::location($checkout->start($donation, $campaign));
+    }
+
+    /**
+     * SEO metadata for the public campaign page.
+     *
+     * @return array{title: string, description: string|null, canonical: string, url: string, image: string|null}
+     */
+    private function seoPayload(Campaign $campaign): array
+    {
+        $url = url('/c/'.$campaign->slug);
+
+        return [
+            'title' => $campaign->seoTitle().' · '.tenant()->name,
+            'description' => $campaign->seoDescription(),
+            'canonical' => $url,
+            'url' => $url,
+            'image' => $campaign->imageUrl() !== null ? url($campaign->imageUrl()) : null,
+        ];
+    }
+
+    /**
+     * Best-effort: log the page view with its traffic source. Never blocks the
+     * page render.
+     */
+    private function recordVisit(Request $request, Campaign $campaign): void
+    {
+        try {
+            $referer = $request->headers->get('referer');
+            $host = is_string($referer) ? parse_url($referer, PHP_URL_HOST) : null;
+
+            $campaign->visits()->create([
+                'referrer_host' => is_string($host) ? Str::limit($host, 250, '') : null,
+                'utm_source' => $this->utm($request, 'utm_source'),
+                'utm_medium' => $this->utm($request, 'utm_medium'),
+                'utm_campaign' => $this->utm($request, 'utm_campaign'),
+                'visited_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function utm(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && $value !== ''
+            ? Str::limit($value, 120, '')
+            : null;
+    }
+
+    /**
+     * Remember the FIRST source that brought this visitor to the campaign, in the
+     * session, so a donation made later in the flow (even after a gateway
+     * round-trip) is attributed to it. Only a real signal (a UTM tag or an
+     * external referrer) is stored; plain direct visits leave it empty.
+     */
+    private function captureAttribution(Request $request, Campaign $campaign): void
+    {
+        $key = 'donation_attribution.'.$campaign->id;
+
+        if ($request->session()->has($key)) {
+            return; // first-touch wins
+        }
+
+        $referer = $request->headers->get('referer');
+        $host = is_string($referer) ? parse_url($referer, PHP_URL_HOST) : null;
+        $external = is_string($host) && $host !== $request->getHost()
+            ? Str::limit($host, 250, '')
+            : null;
+
+        $attribution = [
+            'utm_source' => $this->utm($request, 'utm_source'),
+            'utm_medium' => $this->utm($request, 'utm_medium'),
+            'utm_campaign' => $this->utm($request, 'utm_campaign'),
+            'referrer_host' => $external,
+        ];
+
+        if (count(array_filter($attribution)) === 0) {
+            return; // nothing worth attributing (direct visit)
+        }
+
+        $request->session()->put($key, $attribution);
+    }
+
+    /**
+     * The stored first-touch attribution for a campaign (empty if direct).
+     *
+     * @return array{utm_source: ?string, utm_medium: ?string, utm_campaign: ?string, referrer_host: ?string}
+     */
+    private function attributionFor(Request $request, Campaign $campaign): array
+    {
+        /** @var array<string, string|null> $stored */
+        $stored = $request->session()->get('donation_attribution.'.$campaign->id, []);
+
+        return [
+            'utm_source' => $stored['utm_source'] ?? null,
+            'utm_medium' => $stored['utm_medium'] ?? null,
+            'utm_campaign' => $stored['utm_campaign'] ?? null,
+            'referrer_host' => $stored['referrer_host'] ?? null,
+        ];
     }
 
     /**

@@ -51,8 +51,10 @@ Route::middleware([
         return UserImpersonation::makeResponse($token);
     })->name('tenant.impersonate');
 
-    // Public (unauthenticated) hosted fundraising page + donation submission.
-    // No auth/subscription gate — supporters must be able to give freely.
+    // Public (unauthenticated) hosted fundraising pages + donation submission.
+    // No auth/subscription gate — supporters must be able to browse and give freely.
+    Route::get('/c', [PublicCampaignController::class, 'index'])
+        ->name('public.campaigns.index');
     Route::get('/c/{campaign:slug}', [PublicCampaignController::class, 'show'])
         ->name('public.campaign.show');
     Route::post('/c/{campaign:slug}/donate', [PublicCampaignController::class, 'donate'])
@@ -182,6 +184,9 @@ Route::middleware([
             Route::get('/campaigns/{campaign}/edit', [CampaignController::class, 'edit'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.campaigns.edit');
+            Route::get('/campaigns/{campaign}/analytics', [CampaignController::class, 'analytics'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.campaigns.analytics');
             Route::put('/campaigns/{campaign}', [CampaignController::class, 'update'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.campaigns.update');

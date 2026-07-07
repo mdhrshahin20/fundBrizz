@@ -46,6 +46,8 @@ type ExistingCampaign = {
     currency: string;
     status: string;
     template: string;
+    meta_title: string | null;
+    meta_description: string | null;
     image_url: string | null;
     scheduled_for: string | null;
     faq: FaqItem[];
@@ -181,6 +183,8 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         currency: string;
         status: string;
         template: string;
+        meta_title: string;
+        meta_description: string;
         image: File | null;
         scheduled_for: string;
         faq: FaqItem[];
@@ -193,6 +197,8 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         currency: campaign?.currency ?? 'USD',
         status: campaign?.status ?? 'draft',
         template: campaign?.template ?? 'classic',
+        meta_title: campaign?.meta_title ?? '',
+        meta_description: campaign?.meta_description ?? '',
         image: null,
         scheduled_for: campaign?.scheduled_for ?? '',
         faq: campaign?.faq ?? [],
@@ -264,6 +270,8 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
         data.currency,
         data.status,
         data.template,
+        data.meta_title,
+        data.meta_description,
         data.scheduled_for,
         data.deadline,
         JSON.stringify(data.faq),
@@ -644,6 +652,87 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                     ))}
                                 </div>
                             )}
+                        </section>
+
+                        {/* SEO */}
+                        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                            <div>
+                                <h2 className="font-medium">
+                                    Search engine optimization
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Control how this campaign appears in search
+                                    and social shares.
+                                </p>
+                            </div>
+
+                            <div className="rounded-xl border border-border bg-muted/30 p-4">
+                                <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
+                                    {campaign
+                                        ? `${window.location.host}/c/${campaign.slug}`
+                                        : `${window.location.host}/c/your-campaign`}
+                                </p>
+                                <p className="truncate text-lg text-[#1a0dab] dark:text-[#8ab4f8]">
+                                    {data.meta_title || data.title || 'Campaign title'}
+                                </p>
+                                <p className="line-clamp-2 text-sm text-muted-foreground">
+                                    {data.meta_description ||
+                                        data.summary ||
+                                        'Add a meta description to control the search snippet.'}
+                                </p>
+                            </div>
+
+                            <div className="flex flex-col gap-2">
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="meta_title">Meta title</Label>
+                                    <span
+                                        className={cn(
+                                            'text-xs',
+                                            data.meta_title.length > 60
+                                                ? 'text-destructive'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {data.meta_title.length}/60
+                                    </span>
+                                </div>
+                                <Input
+                                    id="meta_title"
+                                    className={controlClass}
+                                    placeholder={data.title || 'Defaults to the title'}
+                                    value={data.meta_title}
+                                    onChange={(e) =>
+                                        setData('meta_title', e.target.value)
+                                    }
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-2">
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="meta_description">
+                                        Meta description
+                                    </Label>
+                                    <span
+                                        className={cn(
+                                            'text-xs',
+                                            data.meta_description.length > 160
+                                                ? 'text-destructive'
+                                                : 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {data.meta_description.length}/160
+                                    </span>
+                                </div>
+                                <textarea
+                                    id="meta_description"
+                                    className={`${controlClass} h-16 py-2`}
+                                    placeholder="Defaults to the summary"
+                                    value={data.meta_description}
+                                    onChange={(e) =>
+                                        setData('meta_description', e.target.value)
+                                    }
+                                />
+                            </div>
                         </section>
 
                         <div className="flex items-center gap-3">
