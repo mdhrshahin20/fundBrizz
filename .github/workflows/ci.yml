@@ -75,7 +75,7 @@ jobs:
         run: npm ci
 
       - name: Generate Wayfinder routes
-        run: php artisan wayfinder:generate
+        run: php artisan wayfinder:generate --with-form
 
       # The production build is the hard gate — it must compile.
       - name: Build assets
