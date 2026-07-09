@@ -36,10 +36,11 @@ class BlogSeeder extends Seeder
         ];
 
         foreach ($seed as [$title, $categoryName, $featured]) {
+            $takeaways = array_map(fn (): string => fake()->sentence(), range(1, 3));
             $body = '<h2>Why this matters</h2><p>'
                 .fake()->paragraph(6).'</p><p>'.fake()->paragraph(5)
                 .'</p><h3>Key takeaways</h3><ul><li>'
-                .implode('</li><li>', fake()->sentences(3))
+                .implode('</li><li>', $takeaways)
                 .'</li></ul><p>'.fake()->paragraph(4).'</p>';
 
             $post = BlogPost::create([

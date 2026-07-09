@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\SendDonationNotifications;
 use App\Actions\SendDonationReceipt;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PublicDonationRequest;
@@ -9,11 +10,13 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
 use App\Models\PaymentGateway;
+use App\Models\Receipt;
 use App\Models\RecurringDonation;
 use App\Support\Payments\DonationCheckout;
 use App\Support\Payments\PayPalCheckout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -95,9 +98,11 @@ class PublicCampaignController extends Controller
         }
 
         if (is_string($checkoutParam) && $checkoutParam !== '') {
-            $this->finalizeReturnedCheckout($request, $campaign, $checkout, $checkoutParam);
+            $donation = $this->finalizeReturnedCheckout($campaign, $checkout, $checkoutParam);
 
-            return redirect()->to('/c/'.$campaign->slug);
+            return $donation !== null
+                ? redirect()->to($this->thankYouUrl($donation))
+                : redirect()->to('/c/'.$campaign->slug);
         }
 
         // Handle the return trip from PayPal (approve → return_url?token=ORDER_ID).
@@ -110,9 +115,11 @@ class PublicCampaignController extends Controller
         $paypalOrder = $request->query('token');
 
         if (is_string($paypalOrder) && $paypalOrder !== '') {
-            $this->finalizeReturnedPayPal($request, $campaign, $paypal, $paypalOrder);
+            $donation = $this->finalizeReturnedPayPal($campaign, $paypal, $paypalOrder);
 
-            return redirect()->to('/c/'.$campaign->slug);
+            return $donation !== null
+                ? redirect()->to($this->thankYouUrl($donation))
+                : redirect()->to('/c/'.$campaign->slug);
         }
 
         // Record the page view + its traffic source for per-campaign analytics,
@@ -261,9 +268,7 @@ class PublicCampaignController extends Controller
             // Demo mode: no real charge — complete instantly and receipt it.
             $this->emailReceipt($donation);
 
-            return redirect()
-                ->route('public.campaign.show', $campaign)
-                ->with('just_donated', ['amount' => $amount, 'currency' => $campaign->currency]);
+            return redirect()->to($this->thankYouUrl($donation));
         }
 
         if ($recurring) {
@@ -273,6 +278,44 @@ class PublicCampaignController extends Controller
         // Leave for Stripe's hosted checkout; Inertia turns this into a full-page
         // client-side redirect (X-Inertia-Location).
         return Inertia::location($checkout->start($donation, $campaign));
+    }
+
+    /**
+     * The post-donation thank-you page: gift summary + a downloadable receipt.
+     * Reached via a short-lived signed URL after a gift completes.
+     */
+    public function thankYou(Donation $donation): Response
+    {
+        abort_unless($donation->status === Donation::STATUS_COMPLETED, 404);
+
+        $donation->loadMissing('campaign', 'donor');
+        $receipt = Receipt::forDonation($donation);
+
+        $donorName = ($donation->is_anonymous || $donation->donor_id === null)
+            ? null
+            : $donation->donor->name;
+
+        return Inertia::render('public/thank-you', [
+            'tenant' => [
+                'name' => tenant()->name,
+                'branding' => tenant()->branding(),
+            ],
+            'donation' => [
+                'amount' => $donation->amount,
+                'currency' => $donation->currency,
+                'frequency' => $donation->frequency,
+                'donor_name' => $donorName,
+                'campaign_title' => $donation->campaign->title,
+                'campaign_slug' => $donation->campaign->slug,
+                'date' => ($donation->donated_at ?? now())->format('F j, Y'),
+                'reference' => $receipt->reference(),
+            ],
+            'receipt' => [
+                'view_url' => '/r/'.$receipt->token,
+                'pdf_url' => '/r/'.$receipt->token.'/pdf',
+            ],
+            'campaignsUrl' => url('/c'),
+        ]);
     }
 
     /**
@@ -377,11 +420,13 @@ class PublicCampaignController extends Controller
     }
 
     /**
-     * Issue and email a tax receipt for a completed gift.
+     * Post-completion side effects for a gift: the tax receipt plus the donor
+     * thank-you and owner "new donation" notifications.
      */
     private function emailReceipt(Donation $donation): void
     {
         app(SendDonationReceipt::class)->handle($donation);
+        app(SendDonationNotifications::class)->handle($donation);
     }
 
     /**
@@ -408,11 +453,10 @@ class PublicCampaignController extends Controller
      * donation, flashing a thank-you for the redirected page to render.
      */
     private function finalizeReturnedCheckout(
-        Request $request,
         Campaign $campaign,
         DonationCheckout $checkout,
         string $sessionId,
-    ): void {
+    ): ?Donation {
         $donation = Donation::query()
             ->where('campaign_id', $campaign->id)
             ->where('transaction_reference', $sessionId)
@@ -420,27 +464,23 @@ class PublicCampaignController extends Controller
             ->first();
 
         if ($donation === null || ! $checkout->sessionIsPaid($sessionId)) {
-            return;
+            return null;
         }
 
         $donation->update(['status' => Donation::STATUS_COMPLETED]);
         $this->emailReceipt($donation);
 
-        $request->session()->flash('just_donated', [
-            'amount' => $donation->amount,
-            'currency' => $donation->currency,
-        ]);
+        return $donation;
     }
 
     /**
      * Capture a returned PayPal order and complete the matching pending donation.
      */
     private function finalizeReturnedPayPal(
-        Request $request,
         Campaign $campaign,
         PayPalCheckout $paypal,
         string $orderId,
-    ): void {
+    ): ?Donation {
         $donation = Donation::query()
             ->where('campaign_id', $campaign->id)
             ->where('transaction_reference', $orderId)
@@ -448,15 +488,24 @@ class PublicCampaignController extends Controller
             ->first();
 
         if ($donation === null || ! $paypal->capture($orderId)) {
-            return;
+            return null;
         }
 
         $donation->update(['status' => Donation::STATUS_COMPLETED]);
         $this->emailReceipt($donation);
 
-        $request->session()->flash('just_donated', [
-            'amount' => $donation->amount,
-            'currency' => $donation->currency,
-        ]);
+        return $donation;
+    }
+
+    /**
+     * A short-lived signed URL to the post-donation thank-you page.
+     */
+    private function thankYouUrl(Donation $donation): string
+    {
+        return URL::temporarySignedRoute(
+            'public.donation.thankyou',
+            now()->addDay(),
+            ['donation' => $donation->getKey()],
+        );
     }
 }

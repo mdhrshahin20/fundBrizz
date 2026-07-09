@@ -1,0 +1,34 @@
+# Dependencies (reinstalled inside the image)
+/vendor
+/node_modules
+
+# Built assets (rebuilt in the image) + Vite dev marker
+/public/build
+/public/hot
+
+# Local environment + secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases (created + migrated at container start)
+/database/*.sqlite
+
+# Storage runtime (recreated / volume-mounted)
+/storage/app/public/*
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/public/storage
+
+# VCS + tooling
+/.git
+/.github
+/.idea
+/.vscode
+/tests
+/.phpunit.cache
+Dockerfile
+docker-compose*.yml
+.dockerignore

@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Tenant\PublicHomeController;
 use App\Support\PublicPlans;
-use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The application root ("/"). On a tenant subdomain it sends the user into the
- * app; on the central domain it shows the marketing landing page.
+ * The application root ("/"). On a tenant subdomain it always shows the
+ * organization's public home page — for anonymous visitors AND signed-in staff
+ * (who get a "Dashboard" shortcut on the page). On the central domain it shows
+ * the marketing landing page.
  *
  * Routes are intentionally NOT domain-constrained (which would bake an absolute,
  * port-less host into Wayfinder's generated URLs and break same-origin requests
@@ -17,10 +19,10 @@ use Inertia\Response;
  */
 class HomeController extends Controller
 {
-    public function __invoke(): Response|RedirectResponse
+    public function __invoke(): Response
     {
         if (tenancy()->initialized) {
-            return redirect('/dashboard');
+            return app(PublicHomeController::class)->index();
         }
 
         return Inertia::render('marketing/home', [

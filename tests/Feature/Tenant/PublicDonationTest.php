@@ -77,18 +77,56 @@ class PublicDonationTest extends TestCase
         $this->get($this->url("/c/{$slug}"))->assertNotFound();
     }
 
+    public function test_the_thank_you_page_shows_the_gift_and_receipt(): void
+    {
+        $slug = $this->makeCampaign();
+
+        $location = $this->post($this->url("/c/{$slug}/donate"), [
+            'amount' => '75',
+            'frequency' => Donation::FREQUENCY_ONE_TIME,
+            'is_anonymous' => false,
+            'name' => 'Grace Hopper',
+            'email' => 'grace@example.com',
+        ])->headers->get('Location');
+
+        $this->assertIsString($location);
+
+        $this->get($location)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('public/thank-you')
+                ->where('donation.amount', 7500)
+                ->where('donation.donor_name', 'Grace Hopper')
+                ->where('donation.campaign_title', 'Clean Water')
+                ->has('receipt.pdf_url')
+                ->has('receipt.view_url'));
+    }
+
+    public function test_the_thank_you_page_rejects_an_unsigned_url(): void
+    {
+        $slug = $this->makeCampaign();
+        $donationId = $this->tenant->run(fn () => Donation::factory()->create([
+            'status' => Donation::STATUS_COMPLETED,
+        ])->id);
+
+        // No valid signature → forbidden.
+        $this->get($this->url("/thank-you/{$donationId}"))->assertForbidden();
+    }
+
     public function test_a_guest_can_donate_and_a_donor_is_created(): void
     {
         $slug = $this->makeCampaign();
 
-        $this->post($this->url("/c/{$slug}/donate"), [
+        $response = $this->post($this->url("/c/{$slug}/donate"), [
             'amount' => '75',
             'frequency' => Donation::FREQUENCY_ONE_TIME,
             'is_anonymous' => false,
             'name' => 'Grace Hopper',
             'email' => 'grace@example.com',
             'message' => 'Keep it up!',
-        ])->assertRedirect($this->url("/c/{$slug}"));
+        ]);
+        // A completed gift lands on the signed thank-you page.
+        $response->assertRedirectContains('/thank-you/');
 
         $this->tenant->run(function () {
             $donor = Donor::where('email', 'grace@example.com')->first();

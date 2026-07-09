@@ -65,11 +65,19 @@ class OrganizationController extends Controller
     public function updateBranding(UpdateOrganizationBrandingRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $tenant = tenant();
 
-        tenant()->forceFill([
-            'primary_color' => strtolower($data['primary_color']),
-            'logo_url' => $data['logo_url'] ?? null,
-        ])->save();
+        if ($request->hasFile('logo')) {
+            $this->deleteAsset($tenant->getAttribute('logo_path'));
+            $stored = $request->file('logo')?->store((string) $tenant->getTenantKey(), 'branding');
+            $tenant->setAttribute('logo_path', is_string($stored) ? $stored : null);
+        } elseif ($data['remove_logo'] ?? false) {
+            $this->deleteAsset($tenant->getAttribute('logo_path'));
+            $tenant->setAttribute('logo_path', null);
+            $tenant->setAttribute('logo_url', null);
+        }
+
+        $tenant->forceFill(['primary_color' => strtolower($data['primary_color'])])->save();
 
         return back()->with('status', 'Branding updated.');
     }

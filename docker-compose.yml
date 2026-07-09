@@ -1,0 +1,91 @@
+# Multitenant fundraising boilerplate — Docker setup.
+#
+#   docker compose up --build      # build + start (http://localhost:8000)
+#   docker compose exec app php artisan tinker
+#   docker compose down            # stop  (add -v to also wipe the data volumes)
+#
+# The app serves the central domain AND every tenant subdomain from the same
+# container. Browsers resolve *.localhost to 127.0.0.1 automatically, so the
+# seeded demo tenants are reachable out of the box:
+#   http://localhost:8000        (marketing / central)
+#   http://acme.localhost:8000   (a tenant workspace)
+
+services:
+  app:
+    build:
+      context: .
+    image: multitent-boilerplate
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      APP_NAME: "Bloom"
+      APP_ENV: local
+      # Change this for any real deployment. Kept fixed so sessions + encrypted
+      # data survive container restarts.
+      APP_KEY: "base64:jK0/Dz8Il51HyZb18gHavs5Ru/ju/qPXi61u3H4U4TU="
+      APP_DEBUG: "true"
+      APP_URL: "http://localhost:8000"
+      CENTRAL_DOMAIN: localhost
+
+      # Seed the demo tenants + super admin on first boot.
+      DB_SEED: "true"
+      DB_CONNECTION: sqlite
+
+      # The app is designed around a file cache (per-tenant isolation), a
+      # database session pinned to the central connection, and the sync queue.
+      CACHE_STORE: file
+      SESSION_DRIVER: database
+      SESSION_DOMAIN: "null"
+      QUEUE_CONNECTION: sync
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: log
+
+      # Custom-domain verification can't hit real DNS locally — simulate it.
+      CUSTOM_DOMAIN_SIMULATE: "true"
+    volumes:
+      # Persist the SQLite databases (central + per-tenant) and uploaded media.
+      # NB a named volume is seeded from the image on first creation, so the
+      # migrations/ directory is preserved; `docker compose down -v` resets it.
+      - app-database:/var/www/html/database
+      - app-storage:/var/www/html/storage
+
+  # --- Optional: run scheduled jobs (recurring donations, scheduled publishing,
+  # --- dunning). Uncomment to enable. Config comes from `environment` above,
+  # --- so set the SAME APP_KEY / DB_* here if you turn it on.
+  # scheduler:
+  #   image: multitent-boilerplate
+  #   restart: unless-stopped
+  #   depends_on: [app]
+  #   entrypoint: ["php", "artisan", "schedule:work"]
+  #   environment:
+  #     APP_KEY: "base64:jK0/Dz8Il51HyZb18gHavs5Ru/ju/qPXi61u3H4U4TU="
+  #     DB_CONNECTION: sqlite
+  #   volumes:
+  #     - app-database:/var/www/html/database
+  #     - app-storage:/var/www/html/storage
+
+  # --- Optional: MySQL instead of SQLite (recommended for production tenancy).
+  # --- Set on the app service: DB_CONNECTION=mysql, DB_HOST=mysql, DB_PORT=3306,
+  # --- DB_DATABASE=bloom, DB_USERNAME=bloom, DB_PASSWORD=secret, and set
+  # --- tenancy.database.suffix to '' (a real DB per tenant, not a .sqlite file).
+  # mysql:
+  #   image: mysql:8
+  #   restart: unless-stopped
+  #   environment:
+  #     MYSQL_DATABASE: bloom
+  #     MYSQL_USER: bloom
+  #     MYSQL_PASSWORD: secret
+  #     MYSQL_ROOT_PASSWORD: secret
+  #   ports: ["3306:3306"]
+  #   volumes: [app-mysql:/var/lib/mysql]
+
+  # --- Optional: Redis (for session/queue if you move off file/sync).
+  # redis:
+  #   image: redis:7-alpine
+  #   restart: unless-stopped
+
+volumes:
+  app-database:
+  app-storage:
+  # app-mysql:

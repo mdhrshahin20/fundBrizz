@@ -19,7 +19,8 @@ class UpdateOrganizationBrandingRequest extends FormRequest
     {
         return [
             'primary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'logo_url' => ['nullable', 'url', 'max:2048'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'remove_logo' => ['boolean'],
         ];
     }
 

@@ -56,6 +56,25 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string|null $tax_id virtual (data JSON) — org tax / charity number
  * @property string|null $receipt_statement virtual (data JSON) — receipt footer statement
  * @property bool|null $receipts_enabled virtual (data JSON) — issue tax receipts
+ * @property bool|null $email_notifications_enabled virtual (data JSON) — master switch for tenant emails
+ * @property string|null $email_from_name virtual (data JSON) — outbound email "from" name
+ * @property string|null $email_from_address virtual (data JSON) — outbound email "from" address
+ * @property string|null $email_reply_to virtual (data JSON) — outbound email reply-to address
+ * @property string|null $home_headline virtual (data JSON) — public home hero headline
+ * @property string|null $home_subheadline virtual (data JSON) — public home hero subheadline
+ * @property string|null $home_cta_label virtual (data JSON) — public home CTA button label
+ * @property string|null $home_about_title virtual (data JSON) — public home about-section title
+ * @property string|null $home_about_body virtual (data JSON) — public home about-section body
+ * @property bool|null $home_show_stats virtual (data JSON) — show the stats strip
+ * @property bool|null $home_show_featured virtual (data JSON) — show the featured campaign
+ * @property bool|null $home_show_faq virtual (data JSON) — show the FAQ section
+ * @property string|null $home_featured_slug virtual (data JSON) — chosen featured campaign slug
+ * @property string|null $seo_title virtual (data JSON) — public site meta title override
+ * @property string|null $seo_description virtual (data JSON) — public site meta description override
+ * @property string|null $seo_keywords virtual (data JSON) — public site meta keywords
+ * @property bool|null $seo_indexable virtual (data JSON) — allow search engines to index
+ * @property array<int, array{question: string, answer: string}>|null $faqs virtual (data JSON) — public FAQ entries
+ * @property array<int, array{platform: string, url: string}>|null $social_links virtual (data JSON) — social profile links
  */
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
@@ -333,6 +352,26 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'tax_id' => is_string($this->tax_id) ? $this->tax_id : null,
             'statement' => is_string($this->receipt_statement) ? $this->receipt_statement : null,
             'enabled' => (bool) ($this->receipts_enabled ?? true),
+        ];
+    }
+
+    /**
+     * The tenant's outbound email configuration (stored in the tenant `data`
+     * JSON). `from_address` null → the platform default (config mail.from) is used.
+     *
+     * @return array{enabled: bool, from_name: string, from_address: string|null, reply_to: string|null}
+     */
+    public function emailSettings(): array
+    {
+        $fromName = $this->getAttribute('email_from_name');
+        $fromAddress = $this->getAttribute('email_from_address');
+        $replyTo = $this->getAttribute('email_reply_to');
+
+        return [
+            'enabled' => (bool) ($this->getAttribute('email_notifications_enabled') ?? true),
+            'from_name' => is_string($fromName) && $fromName !== '' ? $fromName : (string) $this->name,
+            'from_address' => is_string($fromAddress) && $fromAddress !== '' ? $fromAddress : null,
+            'reply_to' => is_string($replyTo) && $replyTo !== '' ? $replyTo : null,
         ];
     }
 

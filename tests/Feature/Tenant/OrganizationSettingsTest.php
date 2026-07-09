@@ -97,20 +97,24 @@ class OrganizationSettingsTest extends TestCase
         $this->assertSame('We build wells.', $this->tenant->description);
     }
 
-    public function test_an_admin_can_update_branding(): void
+    public function test_an_admin_can_update_branding_and_upload_a_logo(): void
     {
+        Storage::fake('branding');
         $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
 
         $this->actingAs($admin)
             ->patch($this->url('/organization/branding'), [
                 'primary_color' => '#1D4ED8',
-                'logo_url' => 'https://example.com/logo.png',
+                'logo' => UploadedFile::fake()->image('logo.png', 120, 120),
             ])
             ->assertRedirect();
 
         $this->tenant->refresh();
         $this->assertSame('#1d4ed8', $this->tenant->primaryColor());
-        $this->assertSame('https://example.com/logo.png', $this->tenant->branding()['logo_url']);
+        $path = $this->tenant->getAttribute('logo_path');
+        $this->assertIsString($path);
+        Storage::disk('branding')->assertExists($path);
+        $this->assertNotNull($this->tenant->logoUrl());
     }
 
     public function test_branding_rejects_an_invalid_hex_color(): void

@@ -1,6 +1,14 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Building2, Globe, HeartHandshake, Palette, Receipt } from 'lucide-react';
-import { useState } from 'react';
+import {
+    Building2,
+    Globe,
+    HeartHandshake,
+    Palette,
+    Receipt,
+    Trash2,
+    Upload,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -212,17 +220,49 @@ function BrandingTab({
     organization: Organization;
     canManage: boolean;
 }) {
-    const form = useForm({
+    const form = useForm<{
+        primary_color: string;
+        logo: File | null;
+        remove_logo: boolean;
+    }>({
         primary_color: organization.primary_color,
-        logo_url: organization.logo_url ?? '',
+        logo: null,
+        remove_logo: false,
     });
+    const [preview, setPreview] = useState<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const pickLogo = (file: File | null) => {
+        setPreview((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return file ? URL.createObjectURL(file) : null;
+        });
+        form.setData((d) => ({ ...d, logo: file, remove_logo: false }));
+    };
+
+    const removeLogo = () => {
+        setPreview((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return null;
+        });
+        form.setData((d) => ({ ...d, logo: null, remove_logo: true }));
+        if (inputRef.current) inputRef.current.value = '';
+    };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.patch(brandingRoute().url, { preserveScroll: true });
+        form.patch(brandingRoute().url, {
+            preserveScroll: true,
+            forceFormData: true,
+            onSuccess: () => {
+                setPreview(null);
+                form.setData((d) => ({ ...d, logo: null, remove_logo: false }));
+            },
+        });
     };
 
     const color = form.data.primary_color;
+    const logoSrc = preview ?? (form.data.remove_logo ? null : organization.logo_url);
 
     return (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -254,17 +294,58 @@ function BrandingTab({
                         <InputError message={form.errors.primary_color} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="logo_url">Logo URL</Label>
-                        <Input
-                            id="logo_url"
-                            value={form.data.logo_url}
+                        <Label>Logo</Label>
+                        <div className="flex items-center gap-3">
+                            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
+                                {logoSrc ? (
+                                    <img
+                                        src={logoSrc}
+                                        alt="Logo"
+                                        className="size-full object-contain p-1"
+                                    />
+                                ) : (
+                                    <span className="text-xs text-muted-foreground">
+                                        None
+                                    </span>
+                                )}
+                            </div>
+                            {canManage && (
+                                <div className="flex flex-col gap-1.5">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => inputRef.current?.click()}
+                                    >
+                                        <Upload className="size-4" />
+                                        Upload logo
+                                    </Button>
+                                    {logoSrc && (
+                                        <button
+                                            type="button"
+                                            onClick={removeLogo}
+                                            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                            Remove
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            PNG, SVG, JPG or WebP. Max 2MB.
+                        </p>
+                        <InputError message={form.errors.logo} />
+                        <input
+                            ref={inputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
                             onChange={(e) =>
-                                form.setData('logo_url', e.target.value)
+                                pickLogo(e.target.files?.[0] ?? null)
                             }
-                            placeholder="https://…/logo.png"
-                            disabled={!canManage}
                         />
-                        <InputError message={form.errors.logo_url} />
                     </div>
                     {canManage && (
                         <Button
@@ -287,9 +368,9 @@ function BrandingTab({
                     <div className="h-2 w-full" style={{ background: color }} />
                     <div className="flex flex-col gap-4 p-5">
                         <div className="flex items-center gap-3">
-                            {form.data.logo_url ? (
+                            {logoSrc ? (
                                 <img
-                                    src={form.data.logo_url}
+                                    src={logoSrc}
                                     alt=""
                                     className="size-9 rounded-md object-cover"
                                 />

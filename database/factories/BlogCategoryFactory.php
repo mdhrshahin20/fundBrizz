@@ -16,7 +16,8 @@ class BlogCategoryFactory extends Factory
      */
     public function definition(): array
     {
-        $name = Str::title($this->faker->unique()->words(2, true));
+        $words = array_map(fn (): string => $this->faker->unique()->word(), range(1, 2));
+        $name = Str::title(implode(' ', $words));
 
         return [
             'name' => $name,

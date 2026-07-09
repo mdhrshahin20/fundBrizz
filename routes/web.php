@@ -27,6 +27,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\Tenant\PublicSiteController as TenantPublicSiteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -76,8 +77,19 @@ Route::controller(BlogController::class)->name('blog.')->group(function () {
         ->middleware('throttle:10,1')->name('comment');
 });
 
-// SEO sitemap.
-Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+// SEO sitemap + AEO llms.txt. Host-aware: on a tenant subdomain/custom domain
+// these describe that organization's public site; on the central domain the
+// sitemap covers the marketing pages + blog (there is no central llms.txt).
+Route::get('/sitemap.xml', function () {
+    return tenancy()->initialized
+        ? app(TenantPublicSiteController::class)->sitemap()
+        : app(SitemapController::class)();
+})->name('sitemap');
+Route::get('/llms.txt', function () {
+    abort_unless(tenancy()->initialized, 404);
+
+    return app(TenantPublicSiteController::class)->llms();
+})->name('llms');
 
 // Workspace sign-up (central). Guests only.
 Route::middleware('guest')->group(function () {

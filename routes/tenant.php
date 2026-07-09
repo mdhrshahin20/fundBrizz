@@ -12,6 +12,7 @@ use App\Http\Controllers\Tenant\DonorController;
 use App\Http\Controllers\Tenant\DonorExportController;
 use App\Http\Controllers\Tenant\DonorImportController;
 use App\Http\Controllers\Tenant\DonorSegmentController;
+use App\Http\Controllers\Tenant\EmailNotificationController;
 use App\Http\Controllers\Tenant\EmbedController;
 use App\Http\Controllers\Tenant\GettingStartedController;
 use App\Http\Controllers\Tenant\MemberController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\TourController;
+use App\Http\Controllers\Tenant\WebsiteController;
 use App\Http\Controllers\Tenant\WidgetController;
 use App\Support\RolesAndPermissions;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +65,11 @@ Route::middleware([
     Route::post('/c/{campaign:slug}/donate', [PublicCampaignController::class, 'donate'])
         ->name('public.campaign.donate');
 
+    // Post-donation thank-you page (reached via a signed URL after a gift).
+    Route::get('/thank-you/{donation}', [PublicCampaignController::class, 'thankYou'])
+        ->middleware('signed')
+        ->name('public.donation.thankyou');
+
     // Donor self-service portal for a recurring gift (password-less magic link).
     Route::get('/give/{token}', [PublicRecurringController::class, 'show'])
         ->name('public.recurring.show');
@@ -80,6 +87,8 @@ Route::middleware([
         ->name('public.embed.script');
     Route::get('/embed/c/{campaign:slug}', [EmbedController::class, 'card'])
         ->name('public.embed.card');
+    // NB llms.txt + sitemap.xml are host-aware routes in web.php (they must
+    // coexist with the central marketing sitemap at the same path).
 
     Route::middleware(['auth', 'verified'])->group(function () {
         // First-run onboarding wizard (name → branding → regional). Reachable
@@ -181,6 +190,28 @@ Route::middleware([
         Route::post('/branding', [OrganizationController::class, 'updateBrandingStudio'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
             ->name('tenant.branding.update');
+        // Email notification centre — outbound settings + editable templates.
+        Route::get('/emails', [EmailNotificationController::class, 'index'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.emails.index');
+        Route::patch('/emails/settings', [EmailNotificationController::class, 'updateSettings'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.emails.settings');
+        Route::patch('/emails/templates/{key}', [EmailNotificationController::class, 'updateTemplate'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.emails.template');
+        Route::post('/emails/templates/{key}/test', [EmailNotificationController::class, 'sendTest'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.emails.test');
+
+        // Public-website customization (home content, SEO, AEO/FAQ).
+        Route::get('/website', [WebsiteController::class, 'edit'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.website.edit');
+        Route::patch('/website', [WebsiteController::class, 'update'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.website.update');
+
         Route::get('/domain', [DomainController::class, 'edit'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
             ->name('tenant.domain.edit');

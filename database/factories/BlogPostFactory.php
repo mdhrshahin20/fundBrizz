@@ -17,7 +17,8 @@ class BlogPostFactory extends Factory
     public function definition(): array
     {
         $title = Str::title($this->faker->unique()->sentence(5));
-        $body = '<p>'.implode('</p><p>', $this->faker->paragraphs(4)).'</p>';
+        $paragraphs = array_map(fn (): string => $this->faker->paragraph(), range(1, 4));
+        $body = '<p>'.implode('</p><p>', $paragraphs).'</p>';
 
         return [
             'title' => $title,

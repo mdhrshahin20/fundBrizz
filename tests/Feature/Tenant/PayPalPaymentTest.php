@@ -160,7 +160,7 @@ class PayPalPaymentTest extends TestCase
         });
 
         $this->get($this->url("/c/{$slug}?token=ORDER-XYZ&PayerID=PAYER1"))
-            ->assertRedirect($this->url("/c/{$slug}"));
+            ->assertRedirectContains('/thank-you/');
 
         $this->tenant->run(function () {
             $donation = Donation::query()->where('transaction_reference', 'ORDER-XYZ')->first();

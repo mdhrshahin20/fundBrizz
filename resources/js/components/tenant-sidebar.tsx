@@ -6,8 +6,10 @@ import {
     CreditCard,
     FileText,
     Globe,
+    Globe2,
     HeartHandshake,
     LayoutGrid,
+    Mail,
     Megaphone,
     Palette,
     Repeat,
@@ -31,19 +33,21 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
 import { gettingStarted } from '@/routes/tenant';
+import { index as analyticsIndex } from '@/routes/tenant/analytics';
 import { show as billingShow } from '@/routes/tenant/billing';
+import { edit as brandingEdit } from '@/routes/tenant/branding';
 import { index as campaignsIndex } from '@/routes/tenant/campaigns';
+import { edit as domainEdit } from '@/routes/tenant/domain';
 import { index as donationsIndex } from '@/routes/tenant/donations';
 import { index as donorsIndex } from '@/routes/tenant/donors';
-import { index as analyticsIndex } from '@/routes/tenant/analytics';
-import { index as recurringIndex } from '@/routes/tenant/recurring';
-import { index as widgetsIndex } from '@/routes/tenant/widgets';
-import { index as reportsIndex } from '@/routes/tenant/reports';
+import { index as emailsIndex } from '@/routes/tenant/emails';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
-import { edit as brandingEdit } from '@/routes/tenant/branding';
-import { edit as domainEdit } from '@/routes/tenant/domain';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
+import { index as recurringIndex } from '@/routes/tenant/recurring';
+import { index as reportsIndex } from '@/routes/tenant/reports';
+import { edit as websiteEdit } from '@/routes/tenant/website';
+import { index as widgetsIndex } from '@/routes/tenant/widgets';
 import type { NavItem } from '@/types';
 
 type TenantSidebarProps = {
@@ -155,9 +159,19 @@ export function TenantSidebar() {
             icon: Palette,
         },
         can('settings.view') && {
+            title: 'Website',
+            href: websiteEdit(),
+            icon: Globe2,
+        },
+        can('settings.view') && {
             title: 'Domain',
             href: domainEdit(),
             icon: Globe,
+        },
+        can('settings.view') && {
+            title: 'Emails',
+            href: emailsIndex(),
+            icon: Mail,
         },
         can('settings.view') && {
             title: 'Settings',

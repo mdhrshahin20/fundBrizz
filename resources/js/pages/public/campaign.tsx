@@ -14,12 +14,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
+import { PublicNav } from '@/components/public-ui';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { donate } from '@/routes/public/campaign';
 import { cn } from '@/lib/utils';
+import { donate } from '@/routes/public/campaign';
 
 type Branding = {
     primary_color: string;
@@ -134,11 +135,7 @@ function Cover({
             }
         >
             {image && (
-                <img
-                    src={image}
-                    alt=""
-                    className="size-full object-cover"
-                />
+                <img src={image} alt="" className="size-full object-cover" />
             )}
         </div>
     );
@@ -185,21 +182,30 @@ export default function PublicCampaign({
     });
     const { data, setData, errors, processing } = form;
 
-    const baseCents = Math.max(0, Math.round(parseFloat(amountInput || '0') * 100));
-    const feeCents = coverFee ? Math.round(baseCents * FEE_PERCENT) + FEE_FIXED : 0;
+    const baseCents = Math.max(
+        0,
+        Math.round(parseFloat(amountInput || '0') * 100),
+    );
+    const feeCents = coverFee
+        ? Math.round(baseCents * FEE_PERCENT) + FEE_FIXED
+        : 0;
     const totalCents = baseCents + feeCents;
 
     // Animate the progress bar to its value on mount.
     const pct = useMemo(
         () =>
             campaign.goal_amount > 0
-                ? Math.min(100, Math.round((raised / campaign.goal_amount) * 100))
+                ? Math.min(
+                      100,
+                      Math.round((raised / campaign.goal_amount) * 100),
+                  )
                 : 0,
         [raised, campaign.goal_amount],
     );
     const [barWidth, setBarWidth] = useState(0);
     useEffect(() => {
         const t = setTimeout(() => setBarWidth(pct), 150);
+
         return () => clearTimeout(t);
     }, [pct]);
 
@@ -210,12 +216,15 @@ export default function PublicCampaign({
 
     const composedMessage = () => {
         const parts: string[] = [];
+
         if (dedicate && tributeName.trim()) {
             parts.push(`Dedicated to ${tributeName.trim()}.`);
         }
+
         if (data.message.trim()) {
             parts.push(data.message.trim());
         }
+
         return parts.join(' ');
     };
 
@@ -280,7 +289,9 @@ export default function PublicCampaign({
                     <meta
                         property="og:image"
                         content={
-                            seo.image ?? tenant.branding.social_preview_url ?? ''
+                            seo.image ??
+                            tenant.branding.social_preview_url ??
+                            ''
                         }
                     />
                 )}
@@ -290,36 +301,19 @@ export default function PublicCampaign({
                 />
                 <meta name="twitter:title" content={seo.title} />
                 {seo.description && (
-                    <meta name="twitter:description" content={seo.description} />
+                    <meta
+                        name="twitter:description"
+                        content={seo.description}
+                    />
                 )}
-                {seo.image && (
-                    <meta name="twitter:image" content={seo.image} />
-                )}
+                {seo.image && <meta name="twitter:image" content={seo.image} />}
                 <script
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
                 />
             </Head>
 
-            <header className="border-b border-border bg-background">
-                <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
-                    {tenant.branding.logo_url ? (
-                        <img
-                            src={tenant.branding.logo_url}
-                            alt=""
-                            className="size-7 rounded-md object-cover"
-                        />
-                    ) : (
-                        <span
-                            className="flex size-7 items-center justify-center rounded-md text-sm font-semibold text-white"
-                            style={{ background: brand }}
-                        >
-                            {tenant.name.charAt(0).toUpperCase()}
-                        </span>
-                    )}
-                    <span className="font-semibold">{tenant.name}</span>
-                </div>
-            </header>
+            <PublicNav tenant={tenant} campaignsUrl="/c" active="campaigns" />
 
             <main className="mx-auto max-w-5xl px-4 py-8 pb-24 lg:pb-8">
                 {justDonated && (
@@ -328,7 +322,10 @@ export default function PublicCampaign({
                         <p className="text-sm">
                             Thank you! Your gift of{' '}
                             <strong>
-                                {money(justDonated.amount, justDonated.currency)}
+                                {money(
+                                    justDonated.amount,
+                                    justDonated.currency,
+                                )}
                             </strong>{' '}
                             was received.
                         </p>
@@ -344,11 +341,11 @@ export default function PublicCampaign({
                                 <strong>
                                     {money(pledged.amount, pledged.currency)}
                                 </strong>
-                                . To complete your gift, please follow the payment
-                                instructions below.
+                                . To complete your gift, please follow the
+                                payment instructions below.
                             </p>
                             {pledged.instructions && (
-                                <p className="mt-2 whitespace-pre-line rounded-lg bg-background/60 px-3 py-2 font-medium">
+                                <p className="mt-2 rounded-lg bg-background/60 px-3 py-2 font-medium whitespace-pre-line">
                                     {pledged.instructions}
                                 </p>
                             )}
@@ -386,7 +383,7 @@ export default function PublicCampaign({
                             )}
                         </div>
                         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/20 to-transparent p-6 sm:p-10">
-                            <h1 className="max-w-3xl text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                            <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-balance text-white sm:text-4xl">
                                 {campaign.title}
                             </h1>
                             {campaign.summary && (
@@ -447,7 +444,7 @@ export default function PublicCampaign({
                         )}
 
                         {campaign.story && (
-                            <div className="prose prose-sm max-w-none whitespace-pre-line leading-relaxed text-foreground/90">
+                            <div className="prose prose-sm max-w-none leading-relaxed whitespace-pre-line text-foreground/90">
                                 {campaign.story}
                             </div>
                         )}
@@ -466,7 +463,7 @@ export default function PublicCampaign({
                                             style={{ borderColor: brand }}
                                         >
                                             <span
-                                                className="absolute -left-[5px] top-1.5 size-2 rounded-full"
+                                                className="absolute top-1.5 -left-[5px] size-2 rounded-full"
                                                 style={{ background: brand }}
                                             />
                                             <div className="text-xs text-muted-foreground">
@@ -477,7 +474,7 @@ export default function PublicCampaign({
                                             <div className="font-medium">
                                                 {u.title}
                                             </div>
-                                            <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                                            <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
                                                 {u.body}
                                             </p>
                                         </li>
@@ -504,7 +501,7 @@ export default function PublicCampaign({
                                                     +
                                                 </span>
                                             </summary>
-                                            <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
+                                            <p className="mt-2 text-sm whitespace-pre-line text-muted-foreground">
                                                 {item.answer}
                                             </p>
                                         </details>
@@ -545,7 +542,10 @@ export default function PublicCampaign({
                                                 <span className="text-muted-foreground">
                                                     {' '}
                                                     donated{' '}
-                                                    {money(d.amount, d.currency)}
+                                                    {money(
+                                                        d.amount,
+                                                        d.currency,
+                                                    )}
                                                 </span>
                                             </div>
                                         </li>
@@ -632,8 +632,8 @@ export default function PublicCampaign({
 
                             {!acceptsDonations ? (
                                 <div className="rounded-lg border border-border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
-                                    This campaign isn’t accepting donations right
-                                    now.
+                                    This campaign isn’t accepting donations
+                                    right now.
                                 </div>
                             ) : (
                                 <form
@@ -642,51 +642,49 @@ export default function PublicCampaign({
                                 >
                                     {/* Step indicator */}
                                     <div className="flex items-center gap-2">
-                                        {[
-                                            'Amount',
-                                            'Details',
-                                            'Review',
-                                        ].map((label, i) => (
-                                            <div
-                                                key={label}
-                                                className="flex flex-1 items-center gap-2"
-                                            >
+                                        {['Amount', 'Details', 'Review'].map(
+                                            (label, i) => (
                                                 <div
-                                                    className="flex size-6 items-center justify-center rounded-full text-xs font-semibold"
-                                                    style={
-                                                        i <= step
-                                                            ? {
-                                                                  background:
-                                                                      brand,
-                                                                  color: '#fff',
-                                                              }
-                                                            : {
-                                                                  background:
-                                                                      'var(--muted)',
-                                                              }
-                                                    }
+                                                    key={label}
+                                                    className="flex flex-1 items-center gap-2"
                                                 >
-                                                    {i < step ? (
-                                                        <Check className="size-3.5" />
-                                                    ) : (
-                                                        i + 1
-                                                    )}
-                                                </div>
-                                                {i < 2 && (
                                                     <div
-                                                        className="h-0.5 flex-1 rounded-full bg-muted"
+                                                        className="flex size-6 items-center justify-center rounded-full text-xs font-semibold"
                                                         style={
-                                                            i < step
+                                                            i <= step
                                                                 ? {
                                                                       background:
                                                                           brand,
+                                                                      color: '#fff',
                                                                   }
-                                                                : undefined
+                                                                : {
+                                                                      background:
+                                                                          'var(--muted)',
+                                                                  }
                                                         }
-                                                    />
-                                                )}
-                                            </div>
-                                        ))}
+                                                    >
+                                                        {i < step ? (
+                                                            <Check className="size-3.5" />
+                                                        ) : (
+                                                            i + 1
+                                                        )}
+                                                    </div>
+                                                    {i < 2 && (
+                                                        <div
+                                                            className="h-0.5 flex-1 rounded-full bg-muted"
+                                                            style={
+                                                                i < step
+                                                                    ? {
+                                                                          background:
+                                                                              brand,
+                                                                      }
+                                                                    : undefined
+                                                            }
+                                                        />
+                                                    )}
+                                                </div>
+                                            ),
+                                        )}
                                     </div>
 
                                     {/* Step 1: amount + frequency */}
@@ -705,6 +703,7 @@ export default function PublicCampaign({
                                                 ].map((f) => {
                                                     const on =
                                                         data.frequency === f.v;
+
                                                     return (
                                                         <button
                                                             key={f.v}
@@ -735,6 +734,7 @@ export default function PublicCampaign({
                                             <div className="grid grid-cols-2 gap-2">
                                                 {PRESETS.map((cents) => {
                                                     const on = preset === cents;
+
                                                     return (
                                                         <button
                                                             key={cents}
@@ -771,7 +771,7 @@ export default function PublicCampaign({
                                                     Or enter an amount
                                                 </Label>
                                                 <div className="relative">
-                                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                                                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
                                                         $
                                                     </span>
                                                     <Input
@@ -801,8 +801,15 @@ export default function PublicCampaign({
                                                         setCoverFee(c === true)
                                                     }
                                                 />
-                                                Cover the {money(feeCents ||
-                                                    Math.round(baseCents*FEE_PERCENT)+FEE_FIXED, cur)}{' '}
+                                                Cover the{' '}
+                                                {money(
+                                                    feeCents ||
+                                                        Math.round(
+                                                            baseCents *
+                                                                FEE_PERCENT,
+                                                        ) + FEE_FIXED,
+                                                    cur,
+                                                )}{' '}
                                                 processing fee
                                             </label>
 
@@ -824,7 +831,9 @@ export default function PublicCampaign({
                                     {step === 1 && (
                                         <div className="flex flex-col gap-4">
                                             <div className="grid gap-1.5">
-                                                <Label htmlFor="name">Name</Label>
+                                                <Label htmlFor="name">
+                                                    Name
+                                                </Label>
                                                 <Input
                                                     id="name"
                                                     className="h-10"
@@ -928,7 +937,9 @@ export default function PublicCampaign({
                                                 <Button
                                                     type="button"
                                                     className="flex-1 text-white"
-                                                    style={{ background: brand }}
+                                                    style={{
+                                                        background: brand,
+                                                    }}
                                                     onClick={() => setStep(2)}
                                                 >
                                                     Review
@@ -960,7 +971,10 @@ export default function PublicCampaign({
                                                             Processing fee
                                                         </dt>
                                                         <dd>
-                                                            {money(feeCents, cur)}
+                                                            {money(
+                                                                feeCents,
+                                                                cur,
+                                                            )}
                                                         </dd>
                                                     </div>
                                                 )}
@@ -986,16 +1000,20 @@ export default function PublicCampaign({
                                                     size="lg"
                                                     disabled={processing}
                                                     className="flex-1 text-white hover:opacity-90"
-                                                    style={{ background: brand }}
+                                                    style={{
+                                                        background: brand,
+                                                    }}
                                                 >
-                                                    {(paymentMode === 'stripe' ||
+                                                    {(paymentMode ===
+                                                        'stripe' ||
                                                         paymentMode ===
                                                             'paypal') && (
                                                         <Lock className="size-4" />
                                                     )}
                                                     {paymentMode === 'stripe'
                                                         ? 'Continue to payment'
-                                                        : paymentMode === 'paypal'
+                                                        : paymentMode ===
+                                                            'paypal'
                                                           ? 'Continue to PayPal'
                                                           : paymentMode ===
                                                               'offline'
@@ -1008,7 +1026,8 @@ export default function PublicCampaign({
                                                     ? 'Secure payment powered by Stripe.'
                                                     : paymentMode === 'paypal'
                                                       ? "You'll be redirected to PayPal to complete your gift."
-                                                      : paymentMode === 'offline'
+                                                      : paymentMode ===
+                                                          'offline'
                                                         ? "You'll receive payment instructions after pledging."
                                                         : 'Demo only — no real payment is processed.'}
                                             </p>

@@ -105,7 +105,7 @@ class PublicDonationGatewayTest extends TestCase
         });
 
         $this->get($this->url("/c/{$slug}?checkout=cs_test_123"))
-            ->assertRedirect($this->url("/c/{$slug}"));
+            ->assertRedirectContains('/thank-you/');
 
         $this->tenant->run(function () use ($donationId) {
             $this->assertSame(
