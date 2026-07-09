@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Pint · PHPStan · Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, xml, bcmath, pdo_sqlite, sqlite3, gd, intl, zip, exif, pcntl, fileinfo, curl
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Lint (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Static analysis (PHPStan)
+        run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
+
+      - name: Tests (PHPUnit)
+        run: php artisan test
+
+  frontend:
+    name: Frontend (ESLint · Types · Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # PHP is needed because Wayfinder generates typed routes from Artisan,
+      # which the type-check and Vite build consume.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, xml, bcmath, pdo_sqlite, sqlite3, intl, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Generate Wayfinder routes
+        run: php artisan wayfinder:generate
+
+      # The production build is the hard gate — it must compile.
+      - name: Build assets
+        run: npm run build
+
+      # Lint / type / format are advisory for now: the codebase carries
+      # pre-existing debt across many files. They run so regressions are
+      # visible in the logs, but don't fail the pipeline. Flip these to
+      # blocking (remove continue-on-error) once the backlog is cleared.
+      - name: Lint (ESLint)
+        run: npm run lint:check
+        continue-on-error: true
+
+      - name: Type check
+        run: npm run types:check
+        continue-on-error: true
+
+      - name: Format check (Prettier)
+        run: npm run format:check
+        continue-on-error: true
