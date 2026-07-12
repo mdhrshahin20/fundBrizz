@@ -31,6 +31,7 @@ class WidgetController extends Controller
         return Inertia::render('tenant/widgets', [
             'campaigns' => $campaigns,
             'baseUrl' => rtrim((string) tenant()->url('/'), '/'),
+            'brandColor' => tenant()->primaryColor(),
         ]);
     }
 }

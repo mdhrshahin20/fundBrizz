@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    CalendarDays,
     ChartColumn,
     Code2,
     Contact,
@@ -8,6 +9,7 @@ import {
     Globe,
     Globe2,
     HandHeart,
+    KeyRound,
     HeartHandshake,
     LayoutGrid,
     Mail,
@@ -15,9 +17,12 @@ import {
     Palette,
     Repeat,
     Rocket,
+    Send,
     Settings,
     Users,
     Wallet,
+    Webhook,
+    Workflow,
 } from 'lucide-react';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -35,19 +40,24 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
 import { gettingStarted } from '@/routes/tenant';
 import { index as analyticsIndex } from '@/routes/tenant/analytics';
+import { index as apiKeysIndex } from '@/routes/tenant/api-keys';
+import { index as automationsIndex } from '@/routes/tenant/automations';
 import { show as billingShow } from '@/routes/tenant/billing';
 import { edit as brandingEdit } from '@/routes/tenant/branding';
+import { index as broadcastsIndex } from '@/routes/tenant/broadcasts';
 import { index as campaignsIndex } from '@/routes/tenant/campaigns';
 import { edit as domainEdit } from '@/routes/tenant/domain';
 import { index as donationsIndex } from '@/routes/tenant/donations';
 import { index as donorsIndex } from '@/routes/tenant/donors';
 import { index as emailsIndex } from '@/routes/tenant/emails';
+import { index as eventsIndex } from '@/routes/tenant/events';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
 import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
 import { index as reportsIndex } from '@/routes/tenant/reports';
+import { index as webhooksIndex } from '@/routes/tenant/webhooks';
 import { edit as websiteEdit } from '@/routes/tenant/website';
 import { index as widgetsIndex } from '@/routes/tenant/widgets';
 import type { NavItem } from '@/types';
@@ -112,6 +122,11 @@ export function TenantSidebar() {
             icon: HandHeart,
         },
         can('campaigns.view') && {
+            title: 'Events',
+            href: eventsIndex(),
+            icon: CalendarDays,
+        },
+        can('campaigns.view') && {
             title: 'Widgets',
             href: widgetsIndex(),
             icon: Code2,
@@ -131,6 +146,16 @@ export function TenantSidebar() {
             href: donorsIndex(),
             icon: Contact,
             tourId: 'crm',
+        },
+        can('donors.view') && {
+            title: 'Broadcasts',
+            href: broadcastsIndex(),
+            icon: Send,
+        },
+        can('donors.view') && {
+            title: 'Automations',
+            href: automationsIndex(),
+            icon: Workflow,
         },
         can('donations.view') && {
             title: 'Analytics',
@@ -181,6 +206,16 @@ export function TenantSidebar() {
             title: 'Emails',
             href: emailsIndex(),
             icon: Mail,
+        },
+        can('settings.view') && {
+            title: 'API keys',
+            href: apiKeysIndex(),
+            icon: KeyRound,
+        },
+        can('settings.view') && {
+            title: 'Webhooks',
+            href: webhooksIndex(),
+            icon: Webhook,
         },
         can('settings.view') && {
             title: 'Settings',

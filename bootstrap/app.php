@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiKey;
+use App\Http\Middleware\EnsureApiScope;
 use App\Http\Middleware\EnsureFeatureIsEnabled;
 use App\Http\Middleware\EnsureIsPlatformStaff;
 use App\Http\Middleware\EnsurePlanAllowsFeature;
@@ -21,6 +23,7 @@ use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -45,6 +48,13 @@ return Application::configure(basePath: dirname(__DIR__))
             InitializeTenancyByDomainOrSubdomain::class,
         ]);
 
+        // The tenant REST API (routes/api.php) also runs on tenant hosts, so it
+        // must identify the tenant before the API-key middleware looks the key
+        // up in the tenant DB. No session/CSRF (token auth, stateless).
+        $middleware->api(prepend: [
+            InitializeTenancyByDomainOrSubdomain::class,
+        ]);
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
@@ -60,6 +70,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'super-admin' => EnsureUserIsSuperAdmin::class,
             'plan.feature' => EnsurePlanAllowsFeature::class,
             'feature' => EnsureFeatureIsEnabled::class,
+            'api.key' => AuthenticateApiKey::class,
+            'api.scope' => EnsureApiScope::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

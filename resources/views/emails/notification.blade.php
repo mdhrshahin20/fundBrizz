@@ -32,6 +32,9 @@
                     <tr>
                         <td style="padding:20px 32px; border-top:1px solid #e5e7eb; color:#9ca3af; font-size:12px;">
                             Sent by {{ $organization }}
+                            @if (! empty($unsubscribeUrl))
+                                <br><a href="{{ $unsubscribeUrl }}" style="color:#9ca3af; text-decoration:underline;">Unsubscribe from these emails</a>
+                            @endif
                         </td>
                     </tr>
                 </table>

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Tenant\AnalyticsController;
+use App\Http\Controllers\Tenant\ApiKeyController;
+use App\Http\Controllers\Tenant\AutomationController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\CampaignController;
 use App\Http\Controllers\Tenant\CampaignUpdateController;
@@ -12,8 +14,10 @@ use App\Http\Controllers\Tenant\DonorController;
 use App\Http\Controllers\Tenant\DonorExportController;
 use App\Http\Controllers\Tenant\DonorImportController;
 use App\Http\Controllers\Tenant\DonorSegmentController;
+use App\Http\Controllers\Tenant\EmailCampaignController;
 use App\Http\Controllers\Tenant\EmailNotificationController;
 use App\Http\Controllers\Tenant\EmbedController;
+use App\Http\Controllers\Tenant\EventController;
 use App\Http\Controllers\Tenant\GettingStartedController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\OnboardingController;
@@ -21,12 +25,15 @@ use App\Http\Controllers\Tenant\OrganizationController;
 use App\Http\Controllers\Tenant\P2PController;
 use App\Http\Controllers\Tenant\PaymentGatewayController;
 use App\Http\Controllers\Tenant\PublicCampaignController;
+use App\Http\Controllers\Tenant\PublicEventController;
 use App\Http\Controllers\Tenant\PublicP2PController;
 use App\Http\Controllers\Tenant\PublicRecurringController;
+use App\Http\Controllers\Tenant\PublicUnsubscribeController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\TourController;
+use App\Http\Controllers\Tenant\WebhookController;
 use App\Http\Controllers\Tenant\WebsiteController;
 use App\Http\Controllers\Tenant\WidgetController;
 use App\Support\RolesAndPermissions;
@@ -67,6 +74,12 @@ Route::middleware([
     Route::post('/c/{campaign:slug}/donate', [PublicCampaignController::class, 'donate'])
         ->name('public.campaign.donate');
 
+    // Public hosted event pages (listing + detail).
+    Route::get('/e', [PublicEventController::class, 'index'])
+        ->name('public.events.index');
+    Route::get('/e/{event:slug}', [PublicEventController::class, 'show'])
+        ->name('public.event.show');
+
     // Post-donation thank-you page (reached via a signed URL after a gift).
     Route::get('/thank-you/{donation}', [PublicCampaignController::class, 'thankYou'])
         ->middleware('signed')
@@ -91,6 +104,10 @@ Route::middleware([
     Route::patch('/give/{token}', [PublicRecurringController::class, 'update'])
         ->name('public.recurring.update');
 
+    // One-click marketing unsubscribe (donor-shareable token from email footer).
+    Route::get('/unsubscribe/{token}', [PublicUnsubscribeController::class, 'show'])
+        ->name('public.unsubscribe');
+
     // Public printable tax receipt (donor-shareable by token).
     Route::get('/r/{token}', [ReceiptController::class, 'show'])
         ->name('public.receipt.show');
@@ -102,6 +119,14 @@ Route::middleware([
         ->name('public.embed.script');
     Route::get('/embed/c/{campaign:slug}', [EmbedController::class, 'card'])
         ->name('public.embed.card');
+    Route::get('/embed/c/{campaign:slug}/stats', [EmbedController::class, 'stats'])
+        ->name('public.embed.stats');
+    Route::get('/embed/c/{campaign:slug}/thermometer', [EmbedController::class, 'thermometer'])
+        ->name('public.embed.thermometer');
+    Route::get('/embed/c/{campaign:slug}/ticker', [EmbedController::class, 'ticker'])
+        ->name('public.embed.ticker');
+    Route::get('/embed/c/{campaign:slug}/qr', [EmbedController::class, 'qr'])
+        ->name('public.embed.qr');
     // NB llms.txt + sitemap.xml are host-aware routes in web.php (they must
     // coexist with the central marketing sitemap at the same path).
 
@@ -219,6 +244,34 @@ Route::middleware([
             ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
             ->name('tenant.emails.test');
 
+        // Developer API keys for the tenant REST API. Tokens are revealed once.
+        Route::get('/api-keys', [ApiKeyController::class, 'index'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.api-keys.index');
+        Route::post('/api-keys', [ApiKeyController::class, 'store'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.api-keys.store');
+        Route::delete('/api-keys/{apiKey}', [ApiKeyController::class, 'destroy'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.api-keys.destroy');
+
+        // Outbound webhooks: endpoints + delivery log + replay.
+        Route::get('/webhooks', [WebhookController::class, 'index'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.webhooks.index');
+        Route::post('/webhooks', [WebhookController::class, 'store'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.webhooks.store');
+        Route::patch('/webhooks/{webhook}', [WebhookController::class, 'update'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.webhooks.update');
+        Route::delete('/webhooks/{webhook}', [WebhookController::class, 'destroy'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.webhooks.destroy');
+        Route::post('/webhooks/deliveries/{delivery}/replay', [WebhookController::class, 'replay'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.webhooks.replay');
+
         // Public-website customization (home content, SEO, AEO/FAQ).
         Route::get('/website', [WebsiteController::class, 'edit'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
@@ -282,6 +335,26 @@ Route::middleware([
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_DELETE)
                 ->name('tenant.campaigns.destroy');
 
+            // Events & ticketing (admin management; checkout is public).
+            Route::get('/events', [EventController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.events.index');
+            Route::get('/events/create', [EventController::class, 'create'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_CREATE)
+                ->name('tenant.events.create');
+            Route::post('/events', [EventController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_CREATE)
+                ->name('tenant.events.store');
+            Route::get('/events/{event}/edit', [EventController::class, 'edit'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.events.edit');
+            Route::post('/events/{event}', [EventController::class, 'update'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.events.update');
+            Route::delete('/events/{event}', [EventController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_DELETE)
+                ->name('tenant.events.destroy');
+
             // Campaign progress updates (timeline on the hosted page).
             Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
@@ -344,6 +417,43 @@ Route::middleware([
             Route::delete('/donations/{donation}', [DonationController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::DONATIONS_DELETE)
                 ->name('tenant.donations.destroy');
+
+            // Marketing broadcasts (email campaigns to donor segments).
+            Route::get('/broadcasts', [EmailCampaignController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.broadcasts.index');
+            Route::get('/broadcasts/create', [EmailCampaignController::class, 'create'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.broadcasts.create');
+            Route::post('/broadcasts', [EmailCampaignController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.broadcasts.store');
+            Route::get('/broadcasts/{emailCampaign}', [EmailCampaignController::class, 'show'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.broadcasts.show');
+            Route::post('/broadcasts/{emailCampaign}/send', [EmailCampaignController::class, 'send'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.broadcasts.send');
+            Route::delete('/broadcasts/{emailCampaign}', [EmailCampaignController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.broadcasts.destroy');
+
+            // Marketing automations (trigger → drip email steps).
+            Route::get('/automations', [AutomationController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.automations.index');
+            Route::post('/automations', [AutomationController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.automations.store');
+            Route::get('/automations/{automation}', [AutomationController::class, 'show'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.automations.show');
+            Route::patch('/automations/{automation}', [AutomationController::class, 'update'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.automations.update');
+            Route::delete('/automations/{automation}', [AutomationController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_CREATE)
+                ->name('tenant.automations.destroy');
 
             // Analytics dashboard (metrics, trends, top campaigns, activity).
             Route::get('/analytics', [AnalyticsController::class, 'index'])

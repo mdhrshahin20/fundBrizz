@@ -28,6 +28,7 @@ class TenantNotificationMail extends Mailable
         public string $organization,
         public array $branding,
         public array $settings,
+        public ?string $unsubscribeUrl = null,
     ) {}
 
     public function envelope(): Envelope
@@ -51,6 +52,7 @@ class TenantNotificationMail extends Mailable
                 'bodyText' => $this->bodyText,
                 'organization' => $this->organization,
                 'branding' => $this->branding,
+                'unsubscribeUrl' => $this->unsubscribeUrl,
             ],
         );
     }

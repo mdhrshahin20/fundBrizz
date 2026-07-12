@@ -6,6 +6,8 @@ use App\Listeners\CompleteDonationFromWebhook;
 use App\Listeners\RecordPlatformInvoiceFromWebhook;
 use App\Listeners\SyncConnectedAccountFromWebhook;
 use App\Listeners\SyncSubscriptionPlanFromWebhook;
+use App\Models\Donation;
+use App\Models\Donor;
 use App\Models\Paddle\Customer as PaddleCustomer;
 use App\Models\Paddle\Subscription as PaddleSubscription;
 use App\Models\Paddle\SubscriptionItem as PaddleSubscriptionItem;
@@ -17,6 +19,7 @@ use App\Models\User;
 use App\Observers\UserDirectoryObserver;
 use App\Support\Billing\BillingCredentials;
 use App\Support\MailSettings;
+use App\Support\Webhooks\WebhookDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureTenancy();
         $this->configureBilling();
+        $this->configureWebhooks();
 
         // Index tenant users centrally so they can sign in from the central login.
         User::observe(UserDirectoryObserver::class);
@@ -87,6 +91,33 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(WebhookReceived::class, SyncConnectedAccountFromWebhook::class);
         Event::listen(WebhookReceived::class, RecordPlatformInvoiceFromWebhook::class);
         Event::listen(WebhookReceived::class, SyncSubscriptionPlanFromWebhook::class);
+    }
+
+    /**
+     * Fire tenant outbound webhooks on the domain events they subscribe to.
+     * Model events cover every creation path (public, admin, API, import). The
+     * dispatcher is a no-op outside tenancy or when no endpoints are configured.
+     */
+    protected function configureWebhooks(): void
+    {
+        Donation::created(function (Donation $donation): void {
+            $dispatcher = app(WebhookDispatcher::class);
+            $dispatcher->donationCreated($donation);
+
+            if ($donation->status === Donation::STATUS_COMPLETED) {
+                $dispatcher->donationCompleted($donation);
+            }
+        });
+
+        Donation::updated(function (Donation $donation): void {
+            if ($donation->wasChanged('status') && $donation->status === Donation::STATUS_COMPLETED) {
+                app(WebhookDispatcher::class)->donationCompleted($donation);
+            }
+        });
+
+        Donor::created(function (Donor $donor): void {
+            app(WebhookDispatcher::class)->donorCreated($donor);
+        });
     }
 
     /**

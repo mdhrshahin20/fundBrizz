@@ -6,6 +6,7 @@ use Database\Factories\DonorFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * A donor (tenant database): the CRM record for a person or organization that
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $phone
  * @property string|null $notes
  * @property array<int, string>|null $tags
+ * @property bool $email_opt_out
+ * @property string|null $unsubscribe_token
  */
 class Donor extends Model
 {
@@ -35,7 +38,20 @@ class Donor extends Model
     {
         return [
             'tags' => 'array',
+            'email_opt_out' => 'boolean',
         ];
+    }
+
+    /**
+     * The donor's stable one-click unsubscribe token, minted on first use.
+     */
+    public function unsubscribeToken(): string
+    {
+        if (empty($this->unsubscribe_token)) {
+            $this->forceFill(['unsubscribe_token' => Str::random(48)])->save();
+        }
+
+        return (string) $this->unsubscribe_token;
     }
 
     /**
