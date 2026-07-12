@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $transaction_reference
  * @property string|null $message
  * @property Carbon|null $donated_at
+ * @property int|null $p2p_page_id peer-to-peer page the gift came through
  */
 class Donation extends Model
 {
@@ -86,6 +87,16 @@ class Donation extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    /**
+     * The peer-to-peer page this gift was made through, if any.
+     *
+     * @return BelongsTo<P2PPage, $this>
+     */
+    public function p2pPage(): BelongsTo
+    {
+        return $this->belongsTo(P2PPage::class, 'p2p_page_id');
     }
 
     /**

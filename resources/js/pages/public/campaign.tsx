@@ -9,6 +9,7 @@ import {
     HeartHandshake,
     Link2,
     Lock,
+    Trophy,
     Users,
     XCircle,
 } from 'lucide-react';
@@ -86,6 +87,13 @@ type Props = {
         instructions: string | null;
     } | null;
     cancelled: boolean;
+    p2p: { start_url: string; fundraiser: string | null };
+    leaderboard: {
+        name: string;
+        title: string;
+        slug: string;
+        raised: number;
+    }[];
 };
 
 const PRESETS = [2500, 5000, 10000, 25000];
@@ -155,6 +163,8 @@ export default function PublicCampaign({
     justDonated,
     pledged,
     cancelled,
+    p2p,
+    leaderboard,
 }: Props) {
     const brand = tenant.branding.primary_color;
     const cur = campaign.currency;
@@ -316,6 +326,24 @@ export default function PublicCampaign({
             <PublicNav tenant={tenant} campaignsUrl="/c" active="campaigns" />
 
             <main className="mx-auto max-w-5xl px-4 py-8 pb-24 lg:pb-8">
+                {p2p.fundraiser && (
+                    <div
+                        className="mb-6 flex items-center gap-3 rounded-2xl border px-5 py-4 text-sm"
+                        style={{
+                            borderColor: `${brand}55`,
+                            background: `${brand}12`,
+                        }}
+                    >
+                        <Users
+                            className="size-5 shrink-0"
+                            style={{ color: brand }}
+                        />
+                        <p>
+                            You're supporting <strong>{p2p.fundraiser}</strong>
+                            's fundraising page — your gift is credited to them.
+                        </p>
+                    </div>
+                )}
                 {justDonated && (
                     <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-emerald-700 dark:text-emerald-400">
                         <CheckCircle2 className="size-5 shrink-0" />
@@ -553,6 +581,78 @@ export default function PublicCampaign({
                                 </ul>
                             )}
                         </div>
+
+                        {/* Top peer-to-peer fundraisers */}
+                        {leaderboard.length > 0 && (
+                            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                                <h3 className="mb-3 flex items-center gap-2 font-semibold">
+                                    <Trophy
+                                        className="size-4"
+                                        style={{ color: brand }}
+                                    />
+                                    Top fundraisers
+                                </h3>
+                                <ol className="flex flex-col gap-1">
+                                    {leaderboard.map((f, i) => (
+                                        <li key={f.slug}>
+                                            <a
+                                                href={`/p/${f.slug}`}
+                                                className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted"
+                                            >
+                                                <span
+                                                    className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                                                    style={{
+                                                        background: brand,
+                                                    }}
+                                                >
+                                                    {i + 1}
+                                                </span>
+                                                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                                    {f.name}
+                                                </span>
+                                                <span className="text-sm font-semibold tabular-nums">
+                                                    {money(f.raised, cur)}
+                                                </span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        )}
+
+                        {/* Peer-to-peer: start your own page */}
+                        {acceptsDonations && (
+                            <div
+                                className="flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between"
+                                style={{
+                                    borderColor: `${brand}55`,
+                                    background: `${brand}0d`,
+                                }}
+                            >
+                                <div>
+                                    <p className="flex items-center gap-2 font-semibold">
+                                        <Users
+                                            className="size-4"
+                                            style={{ color: brand }}
+                                        />
+                                        Fundraise for this campaign
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Start your own page and rally your
+                                        friends — every gift counts toward the
+                                        goal.
+                                    </p>
+                                </div>
+                                <a
+                                    href={p2p.start_url}
+                                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold text-white"
+                                    style={{ background: brand }}
+                                >
+                                    <HeartHandshake className="size-4" />
+                                    Start your page
+                                </a>
+                            </div>
+                        )}
 
                         {/* Share */}
                         <div className="flex flex-wrap items-center gap-2">

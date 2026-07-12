@@ -4,6 +4,15 @@
 
 This is a **multi-tenant SaaS**, not a WordPress plugin. WordPress is one integration among many; the core product must run standalone and embed into *any* website.
 
+> **⚙️ Implementation reality (read first).** The stack in §1 was the *original
+> proposal*. The product is actually **built on Laravel 13 · PHP 8.4 · Inertia v3 +
+> React 19 · stancl/tenancy (database-per-tenant) · Cashier (Stripe + Paddle)** —
+> see the table note in §1. **Phase 1 (MVP, 1.1–1.10) is COMPLETE** in this stack,
+> plus extras (branding studio, custom domains, onboarding, email notifications,
+> SEO/AEO, public tenant site, super-admin platform). **Phase 2 is next** — its
+> analysis, tasks, build order, and the implementation prompt live in
+> [`docs/phase-2-plan.md`](docs/phase-2-plan.md).
+
 ---
 
 ## 1. Recommended Tech Stack
@@ -22,6 +31,13 @@ This is a **multi-tenant SaaS**, not a WordPress plugin. WordPress is one integr
 | PDF | Server-side renderer (e.g. Puppeteer or `@react-pdf`) | Tax receipts |
 | AI | Anthropic Claude API | Powers the entire AI Assistant module |
 | Hosting | Vercel + managed Postgres (Neon/Supabase) + Upstash Redis | Low ops overhead |
+
+> **As actually built:** Laravel 13 / PHP 8.4 backend · Inertia v3 + React 19 +
+> TypeScript + Vite + Tailwind v4 (one codebase, admin + public) · **stancl/tenancy
+> database-per-tenant** (stronger isolation than Postgres RLS — see §2) · Cashier
+> (Stripe + Paddle) · Laravel queue + scheduler (BullMQ/Redis role) · dompdf for
+> receipts · SQLite in dev, MySQL/Postgres in prod. Docker + GitHub Actions CI/CD
+> included. Substitute these for the Node/Prisma stack throughout.
 
 ---
 
@@ -58,9 +74,16 @@ Fundraising UIs must feel **trustworthy, warm, and effortless**. Donors abandon 
 
 ---
 
-# PHASE 1 — MVP (Launchable Product)
+# PHASE 1 — MVP (Launchable Product) — ✅ COMPLETE
 
 Goal: an organization can sign up, create a campaign, publish a hosted page, take one-time and recurring donations, see donors in a CRM, and issue receipts.
+
+> **Status: all of 1.1–1.10 are built** on the Laravel stack (see the reality
+> callout at the top). The sections below are the original spec, kept for
+> reference; the shipped implementation additionally includes a full branding
+> studio, custom-domain connect, onboarding wizard + tour, editable email
+> notifications, advanced SEO/AEO, a public tenant home/campaign site, and a
+> super-admin platform panel.
 
 ### 1.1 Organization Management
 **Does:** account creation, org profile, team, roles, branding, regional settings.
@@ -152,7 +175,18 @@ Goal: an organization can sign up, create a campaign, publish a hosted page, tak
 
 ---
 
-# PHASE 2 — Growth (Reach, Automation, Ecosystem)
+# PHASE 2 — Growth (Reach, Automation, Ecosystem) — ▶ NEXT
+
+> **Plan:** full feature analysis (mapped to the Laravel stack), detailed task
+> breakdown, and the reusable implementation prompt are in
+> [`docs/phase-2-plan.md`](docs/phase-2-plan.md).
+> **Recommended build order:** 2.1 Peer-to-Peer → 2.4 Marketing Automation
+> (email-first) → 2.7 Advanced Widgets → 2.6 Tenant API + Webhooks → 2.2 Events →
+> 2.3 Volunteers → 2.5 Advanced Analytics. Build **one module (slice) at a time**.
+> Foundations already in place to reuse: UTM attribution (→ P2P), `EmailTemplate` +
+> queue (→ automation), the platform `ApiKey`/`Webhook` pattern (→ tenant API),
+> `EmbedController` (→ widgets), `AnalyticsController` + `campaign_visits`
+> (→ advanced analytics).
 
 ### 2.1 Peer-to-Peer Fundraising
 **Does:** supporters raise money on a campaign's behalf.

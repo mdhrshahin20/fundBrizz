@@ -18,8 +18,10 @@ use App\Http\Controllers\Tenant\GettingStartedController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\OrganizationController;
+use App\Http\Controllers\Tenant\P2PController;
 use App\Http\Controllers\Tenant\PaymentGatewayController;
 use App\Http\Controllers\Tenant\PublicCampaignController;
+use App\Http\Controllers\Tenant\PublicP2PController;
 use App\Http\Controllers\Tenant\PublicRecurringController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
@@ -69,6 +71,19 @@ Route::middleware([
     Route::get('/thank-you/{donation}', [PublicCampaignController::class, 'thankYou'])
         ->middleware('signed')
         ->name('public.donation.thankyou');
+
+    // Peer-to-peer fundraising — supporters start their own page for a campaign.
+    Route::get('/c/{campaign:slug}/start', [PublicP2PController::class, 'create'])
+        ->name('public.p2p.create');
+    Route::post('/c/{campaign:slug}/start', [PublicP2PController::class, 'store'])
+        ->name('public.p2p.store');
+    Route::get('/p/{p2pPage:slug}', [PublicP2PController::class, 'show'])
+        ->name('public.p2p.show');
+    // Fundraiser's passwordless dashboard (magic link).
+    Route::get('/fundraiser/{token}', [PublicP2PController::class, 'manage'])
+        ->name('public.p2p.manage');
+    Route::patch('/fundraiser/{token}', [PublicP2PController::class, 'update'])
+        ->name('public.p2p.manage.update');
 
     // Donor self-service portal for a recurring gift (password-less magic link).
     Route::get('/give/{token}', [PublicRecurringController::class, 'show'])
@@ -232,6 +247,10 @@ Route::middleware([
             Route::get('/campaigns', [CampaignController::class, 'index'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
                 ->name('tenant.campaigns.index');
+            // Peer-to-peer fundraiser overview.
+            Route::get('/p2p', [P2PController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.p2p.index');
             Route::get('/campaigns/create', [CampaignController::class, 'create'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_CREATE)
                 ->name('tenant.campaigns.create');

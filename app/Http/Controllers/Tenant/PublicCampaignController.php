@@ -9,6 +9,7 @@ use App\Http\Requests\PublicDonationRequest;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
+use App\Models\P2PPage;
 use App\Models\PaymentGateway;
 use App\Models\Receipt;
 use App\Models\RecurringDonation;
@@ -126,6 +127,7 @@ class PublicCampaignController extends Controller
         // and remember the first-touch source so a later gift is attributed to it.
         $this->recordVisit($request, $campaign);
         $this->captureAttribution($request, $campaign);
+        $this->captureP2p($request, $campaign);
 
         return Inertia::render('public/campaign', [
             'tenant' => [
@@ -188,7 +190,51 @@ class PublicCampaignController extends Controller
             // Populated after an offline pledge (awaiting manual confirmation).
             'pledged' => $request->session()->get('pledged'),
             'cancelled' => (bool) $request->session()->get('donation_cancelled'),
+            // Peer-to-peer: the "start your own page" link + the fundraiser the
+            // visitor is currently supporting (first-touch), for a banner.
+            'p2p' => [
+                'start_url' => '/c/'.$campaign->slug.'/start',
+                'fundraiser' => $this->currentP2pFundraiser($request, $campaign),
+            ],
+            // Top individual fundraisers for this campaign.
+            'leaderboard' => $this->p2pLeaderboard($campaign),
         ]);
+    }
+
+    /**
+     * The top peer-to-peer fundraisers for a campaign, by amount raised.
+     *
+     * @return list<array{name: string, title: string, slug: string, raised: int}>
+     */
+    private function p2pLeaderboard(Campaign $campaign): array
+    {
+        $rows = [];
+
+        $pages = P2PPage::query()
+            ->where('campaign_id', $campaign->id)
+            ->where('status', P2PPage::STATUS_ACTIVE)
+            ->withSum(
+                ['donations as raised' => fn ($query) => $query->where('status', Donation::STATUS_COMPLETED)],
+                'amount',
+            )
+            ->orderByDesc('raised')
+            ->take(5)
+            ->get();
+
+        foreach ($pages as $page) {
+            $raised = (int) ($page->getAttribute('raised') ?? 0);
+
+            if ($raised > 0) {
+                $rows[] = [
+                    'name' => $page->fundraiser_name,
+                    'title' => $page->title,
+                    'slug' => $page->slug,
+                    'raised' => $raised,
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     public function donate(PublicDonationRequest $request, Campaign $campaign, DonationCheckout $checkout, PayPalCheckout $paypal): HttpResponse
@@ -218,6 +264,7 @@ class PublicCampaignController extends Controller
 
         $donation = Donation::create([
             'campaign_id' => $campaign->id,
+            'p2p_page_id' => $this->p2pPageIdFor($request, $campaign),
             'donor_id' => $donor?->id,
             'amount' => $amount,
             'currency' => $campaign->currency,
@@ -417,6 +464,53 @@ class PublicCampaignController extends Controller
             'utm_campaign' => $stored['utm_campaign'] ?? null,
             'referrer_host' => $stored['referrer_host'] ?? null,
         ];
+    }
+
+    /**
+     * Remember (first-touch) the peer-to-peer page a visitor arrived through
+     * (`?p2p={slug}`), so a later gift is attributed to that fundraiser.
+     */
+    private function captureP2p(Request $request, Campaign $campaign): void
+    {
+        $slug = $request->query('p2p');
+        $key = 'p2p_attribution.'.$campaign->id;
+
+        if (! is_string($slug) || $slug === '' || $request->session()->has($key)) {
+            return;
+        }
+
+        $pageId = P2PPage::query()
+            ->where('campaign_id', $campaign->id)
+            ->where('slug', $slug)
+            ->value('id');
+
+        if ($pageId !== null) {
+            $request->session()->put($key, (int) $pageId);
+        }
+    }
+
+    private function p2pPageIdFor(Request $request, Campaign $campaign): ?int
+    {
+        $id = $request->session()->get('p2p_attribution.'.$campaign->id);
+
+        return is_int($id) ? $id : null;
+    }
+
+    /**
+     * The name of the peer-to-peer fundraiser the visitor is currently supporting,
+     * or null.
+     */
+    private function currentP2pFundraiser(Request $request, Campaign $campaign): ?string
+    {
+        $id = $this->p2pPageIdFor($request, $campaign);
+
+        if ($id === null) {
+            return null;
+        }
+
+        $name = P2PPage::whereKey($id)->value('fundraiser_name');
+
+        return is_string($name) ? $name : null;
     }
 
     /**

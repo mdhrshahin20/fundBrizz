@@ -7,6 +7,7 @@ import {
     FileText,
     Globe,
     Globe2,
+    HandHeart,
     HeartHandshake,
     LayoutGrid,
     Mail,
@@ -43,6 +44,7 @@ import { index as donorsIndex } from '@/routes/tenant/donors';
 import { index as emailsIndex } from '@/routes/tenant/emails';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
+import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
 import { index as reportsIndex } from '@/routes/tenant/reports';
@@ -68,10 +70,7 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
             <SidebarGroupLabel>{label}</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
-                    <SidebarMenuItem
-                        key={item.title}
-                        data-tour={item.tourId}
-                    >
+                    <SidebarMenuItem key={item.title} data-tour={item.tourId}>
                         <SidebarMenuButton
                             asChild
                             isActive={isCurrentOrParentUrl(item.href)}
@@ -94,13 +93,23 @@ export function TenantSidebar() {
     const can = (permission: string) => auth.permissions.includes(permission);
 
     const fundraising: NavItem[] = [
-        { title: 'Dashboard', href: dashboard(), icon: LayoutGrid, tourId: 'dashboard' },
+        {
+            title: 'Dashboard',
+            href: dashboard(),
+            icon: LayoutGrid,
+            tourId: 'dashboard',
+        },
         { title: 'Getting started', href: gettingStarted(), icon: Rocket },
         can('campaigns.view') && {
             title: 'Campaigns',
             href: campaignsIndex(),
             icon: Megaphone,
             tourId: 'campaigns',
+        },
+        can('campaigns.view') && {
+            title: 'Fundraisers',
+            href: p2pIndex(),
+            icon: HandHeart,
         },
         can('campaigns.view') && {
             title: 'Widgets',
@@ -190,8 +199,9 @@ export function TenantSidebar() {
                             <Link href={dashboard()} prefetch>
                                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                                     <span className="text-sm font-semibold">
-                                        {tenant?.name?.charAt(0).toUpperCase() ??
-                                            'W'}
+                                        {tenant?.name
+                                            ?.charAt(0)
+                                            .toUpperCase() ?? 'W'}
                                     </span>
                                 </div>
                                 <div className="grid flex-1 text-left text-sm leading-tight">
