@@ -8,6 +8,7 @@ use App\Http\Controllers\Tenant\AutomationController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\CampaignController;
 use App\Http\Controllers\Tenant\CampaignUpdateController;
+use App\Http\Controllers\Tenant\CheckinController;
 use App\Http\Controllers\Tenant\DomainController;
 use App\Http\Controllers\Tenant\DonationController;
 use App\Http\Controllers\Tenant\DonorController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Tenant\EmailNotificationController;
 use App\Http\Controllers\Tenant\EmbedController;
 use App\Http\Controllers\Tenant\EventController;
 use App\Http\Controllers\Tenant\GettingStartedController;
+use App\Http\Controllers\Tenant\InsightsController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\OrganizationController;
@@ -26,14 +28,17 @@ use App\Http\Controllers\Tenant\P2PController;
 use App\Http\Controllers\Tenant\PaymentGatewayController;
 use App\Http\Controllers\Tenant\PublicCampaignController;
 use App\Http\Controllers\Tenant\PublicEventController;
+use App\Http\Controllers\Tenant\PublicInsightsController;
 use App\Http\Controllers\Tenant\PublicP2PController;
 use App\Http\Controllers\Tenant\PublicRecurringController;
 use App\Http\Controllers\Tenant\PublicTicketController;
 use App\Http\Controllers\Tenant\PublicUnsubscribeController;
+use App\Http\Controllers\Tenant\PublicVolunteerController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\TourController;
+use App\Http\Controllers\Tenant\VolunteerController;
 use App\Http\Controllers\Tenant\WebhookController;
 use App\Http\Controllers\Tenant\WebsiteController;
 use App\Http\Controllers\Tenant\WidgetController;
@@ -74,6 +79,16 @@ Route::middleware([
         ->name('public.campaign.show');
     Route::post('/c/{campaign:slug}/donate', [PublicCampaignController::class, 'donate'])
         ->name('public.campaign.donate');
+
+    // Public read-only shared analytics dashboard (per-tenant share token).
+    Route::get('/insights/{token}', [PublicInsightsController::class, 'show'])
+        ->name('public.insights.show');
+
+    // Public volunteer signup.
+    Route::get('/volunteer', [PublicVolunteerController::class, 'create'])
+        ->name('public.volunteer.create');
+    Route::post('/volunteer', [PublicVolunteerController::class, 'store'])
+        ->name('public.volunteer.store');
 
     // Public hosted event pages (listing + detail).
     Route::get('/e', [PublicEventController::class, 'index'])
@@ -359,6 +374,36 @@ Route::middleware([
             Route::delete('/events/{event}', [EventController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_DELETE)
                 ->name('tenant.events.destroy');
+            // Volunteers (roster, hours logging, certificates). Reuse donor perms.
+            Route::get('/volunteers', [VolunteerController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.volunteers.index');
+            Route::get('/volunteers/{volunteer}', [VolunteerController::class, 'show'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.volunteers.show');
+            Route::get('/volunteers/{volunteer}/certificate', [VolunteerController::class, 'certificate'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.volunteers.certificate');
+            Route::patch('/volunteers/{volunteer}', [VolunteerController::class, 'update'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_UPDATE)
+                ->name('tenant.volunteers.update');
+            Route::post('/volunteers/{volunteer}/hours', [VolunteerController::class, 'logHours'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_UPDATE)
+                ->name('tenant.volunteers.hours.store');
+            Route::delete('/volunteers/{volunteer}/hours/{hour}', [VolunteerController::class, 'destroyHours'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_UPDATE)
+                ->name('tenant.volunteers.hours.destroy');
+            Route::delete('/volunteers/{volunteer}', [VolunteerController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_DELETE)
+                ->name('tenant.volunteers.destroy');
+
+            // Staff QR check-in (mobile-web scanner + per-scan JSON endpoint).
+            Route::get('/events/{event}/check-in', [CheckinController::class, 'scanner'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.events.checkin');
+            Route::post('/events/{event}/check-in', [CheckinController::class, 'checkin'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.events.checkin.store');
 
             // Campaign progress updates (timeline on the hosted page).
             Route::post('/campaigns/{campaign}/updates', [CampaignUpdateController::class, 'store'])
@@ -464,6 +509,14 @@ Route::middleware([
             Route::get('/analytics', [AnalyticsController::class, 'index'])
                 ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
                 ->name('tenant.analytics.index');
+
+            // Advanced insights (funnel, cohorts, forecast, sources) + share link.
+            Route::get('/insights', [InsightsController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONATIONS_VIEW)
+                ->name('tenant.insights.index');
+            Route::post('/insights/share', [InsightsController::class, 'share'])
+                ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+                ->name('tenant.insights.share');
 
             // Embed-code builder for the public donation widgets.
             Route::get('/widgets', [WidgetController::class, 'index'])

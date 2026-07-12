@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarDays, Plus, Ticket, Users } from 'lucide-react';
-import { create, edit } from '@/routes/tenant/events';
+import { CalendarDays, Plus, QrCode, Ticket, Users } from 'lucide-react';
+import { checkin, create, edit } from '@/routes/tenant/events';
 
 type EventRow = {
     id: number;
@@ -99,6 +99,7 @@ export default function EventsIndex({ events, stats }: Props) {
                                         <th className="px-4 py-3 font-medium">
                                             Status
                                         </th>
+                                        <th className="px-4 py-3" />
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
@@ -140,6 +141,15 @@ export default function EventsIndex({ events, stats }: Props) {
                                                 >
                                                     {event.status}
                                                 </span>
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <Link
+                                                    href={checkin(event.slug)}
+                                                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                                                >
+                                                    <QrCode className="size-3.5" />
+                                                    Check in
+                                                </Link>
                                             </td>
                                         </tr>
                                     ))}

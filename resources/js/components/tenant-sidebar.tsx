@@ -6,9 +6,11 @@ import {
     Contact,
     CreditCard,
     FileText,
+    Gauge,
     Globe,
     Globe2,
     HandHeart,
+    HandHelping,
     KeyRound,
     HeartHandshake,
     LayoutGrid,
@@ -51,12 +53,14 @@ import { index as donationsIndex } from '@/routes/tenant/donations';
 import { index as donorsIndex } from '@/routes/tenant/donors';
 import { index as emailsIndex } from '@/routes/tenant/emails';
 import { index as eventsIndex } from '@/routes/tenant/events';
+import { index as insightsIndex } from '@/routes/tenant/insights';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
 import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
 import { index as reportsIndex } from '@/routes/tenant/reports';
+import { index as volunteersIndex } from '@/routes/tenant/volunteers';
 import { index as webhooksIndex } from '@/routes/tenant/webhooks';
 import { edit as websiteEdit } from '@/routes/tenant/website';
 import { index as widgetsIndex } from '@/routes/tenant/widgets';
@@ -148,6 +152,11 @@ export function TenantSidebar() {
             tourId: 'crm',
         },
         can('donors.view') && {
+            title: 'Volunteers',
+            href: volunteersIndex(),
+            icon: HandHelping,
+        },
+        can('donors.view') && {
             title: 'Broadcasts',
             href: broadcastsIndex(),
             icon: Send,
@@ -162,6 +171,11 @@ export function TenantSidebar() {
             href: analyticsIndex(),
             icon: ChartColumn,
             tourId: 'analytics',
+        },
+        can('donations.view') && {
+            title: 'Insights',
+            href: insightsIndex(),
+            icon: Gauge,
         },
         can('donations.view') && {
             title: 'Reports',

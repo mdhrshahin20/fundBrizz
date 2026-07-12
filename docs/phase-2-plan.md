@@ -4,6 +4,27 @@
 > the brief's **Phase 2 (Growth)** onto the **actual stack** of this project and
 > breaks it into buildable slices.
 
+## ✅ STATUS: PHASE 2 SHIPPED (2026-07-12)
+
+**All 7 modules are built, tested, and merged.** The suite grew to **445 tests
+(443 passing, 2 pre-existing skips)**, PHPStan level 7 is clean (0 errors), and
+the frontend builds. Only two dependencies were added, both approved: **`jsqr`**
+(QR check-in scanner); `bacon-qr-code` (QR generation) was already installed.
+
+| Module | Status | What shipped | Tests |
+|---|---|---|---|
+| **2.1 Peer-to-Peer** | ✅ Shipped | Start-a-page, first-touch attribution reusing the donate pipeline, magic-link fundraiser dashboard, campaign leaderboard, admin overview | 13 |
+| **2.4 Marketing automation** | ✅ Shipped | Email broadcasts to segments + consent/unsubscribe; automation engine (trigger→condition→drip steps) with recipes; channel-adapter interface (email live, SMS/WhatsApp/push reserved) | 16 |
+| **2.7 Advanced widgets** | ✅ Shipped | CORS stats endpoint; thermometer, recent-donors ticker, QR, popup widgets; live polling; theming; rebuilt builder | 12 |
+| **2.6 Tenant API + webhooks** | ✅ Shipped | REST `/api/v1` (campaigns/donors/donations) with scoped API keys + rate limiting; outbound HMAC-signed webhooks with retry + delivery log + replay + Slack preset | 20 |
+| **2.2 Events & ticketing** | ✅ Shipped | Event mgmt + ticket types; public checkout (free/demo confirmed, gateway→reserved); QR tickets + printable confirmation; mobile-web QR **check-in scanner** (jsqr) | 22 |
+| **2.3 Volunteer management** | ✅ Shipped | Public signup, admin roster + skill/status filters, hours logging, certificate-of-appreciation PDF | 8 |
+| **2.5 Advanced analytics** | ✅ Shipped | Conversion funnel, retention cohorts, linear revenue forecast, traffic-source breakdown, shareable read-only public dashboard | 6 |
+
+Non-blocking follow-ups intentionally deferred (per module): live card charging
+for event tickets, PDF tickets, scheduled report-emails, volunteer shifts,
+country/geo analytics, and a WordPress plugin. Each is noted in its section below.
+
 ## 0. Context & reality check
 
 The brief's §1 stack (Next.js / Node / Prisma / Postgres) was the *original*
@@ -54,7 +75,7 @@ public tenant site, super-admin platform).
 
 Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 
-### 2.1 Peer-to-Peer Fundraising — **L** — *highest growth lever*
+### 2.1 Peer-to-Peer Fundraising — **L** — *highest growth lever* — ✅ SHIPPED
 **Current:** none. Campaigns/donations/donors + UTM attribution exist.
 **Data (tenant DB):**
 - `p2p_pages` (campaign_id, owner_donor_id nullable, fundraiser_name, email, slug unique, title, story, goal_amount cents, image_path, team_id nullable, status).
@@ -65,7 +86,7 @@ Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 **Deps:** Campaign, Donation, Donor, magic-link tokens.
 **Risks:** slug collisions across pages/campaigns; a P2P page owner may be a non-account donor (magic-link, no login).
 
-### 2.4 Marketing Automation — **XL** — *retention/revenue*
+### 2.4 Marketing Automation — **XL** — *retention/revenue* — ✅ SHIPPED
 **Current:** transactional email only (`EmailTemplate`, `TenantNotificationMail`).
 **Data (tenant DB):**
 - `email_campaigns` (name, subject, body, segment_id nullable, status draft/scheduled/sending/sent, scheduled_at, stats json).
@@ -78,13 +99,13 @@ Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 **Deps:** DonorSegment (exists), EmailTemplate, queue/scheduler.
 **Risks / infra:** SMS/WhatsApp/push need real providers (Twilio/Meta) + credentials — **email-only for the first slice**, others behind adapters + feature flags. Sending caps/throttling. Consent compliance is mandatory.
 
-### 2.7 Advanced Widgets — **M**
+### 2.7 Advanced Widgets — **M** — ✅ SHIPPED
 **Current:** button / inline form / floating button + `/embed.js` + builder.
 **Add:** campaign card, **goal thermometer**, **recent-donors** ticker, QR code, popup/modal. Live updates via lightweight polling of a tiny JSON endpoint (`/embed/c/{slug}/stats`). Extend the builder with all types + theming; keep async-loaded + brand-aware.
 **Deps:** EmbedController, WidgetController, Campaign stats.
 **Risks:** cross-origin polling (CORS headers already set on embed routes); websocket is out of scope — poll instead.
 
-### 2.6 Integrations & API + Webhooks (tenant-scoped) — **L**
+### 2.6 Integrations & API + Webhooks (tenant-scoped) — **L** — ✅ SHIPPED
 **Current:** platform-level ApiKey/Webhook exist (super-admin). Tenant scope: none.
 **Data (tenant DB):** `api_keys` (name, hashed key, scopes json, last_used_at), `webhook_endpoints` (url, secret, events json, active), `webhook_deliveries` (endpoint_id, event, payload, status, attempts, response) — mirror the platform models.
 **Backend:** a **public REST API** under `/api/v1/*` on the tenant host, authenticated by per-org API key (middleware), scoped, rate-limited, versioned — expose campaigns, donations, donors (read + create donation). **Outbound webhooks** (donation.created, subscription.*, donor.created) signed (HMAC) + retried (queue, backoff) + delivery log with replay. Zapier/Make = generic webhook + REST. WordPress plugin = a separate deliverable (see brief note: named callbacks, doc comments, PHPCS-clean).
@@ -92,7 +113,7 @@ Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 **Deps:** the platform ApiKey/Webhook code as a template.
 **Risks:** API auth on tenant subdomains (the global tenancy middleware must run before API auth); rate limiting per key; never expose secrets after creation.
 
-### 2.2 Events & Ticketing — **L**
+### 2.2 Events & Ticketing — **L** — ✅ SHIPPED
 **Current:** none.
 **Data (tenant DB):** `events` (title, slug, description, starts_at, ends_at, venue, capacity, image), `ticket_types` (event_id, name, price cents, quantity, sold), `tickets` (ticket_type_id, donor_id, code unique, qr, checked_in_at), event donations reuse `donations`.
 **Backend:** public event page + ticket checkout (reuse the donation/payment pipeline for paid tickets), QR code generation, a **check-in** endpoint (staff scans QR → mark checked_in). Capacity/sold-out logic.
@@ -100,7 +121,7 @@ Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 **Deps:** payment pipeline, PDF (for tickets), a QR library (new dep — approval needed).
 **Risks:** camera access (HTTPS + permissions), offline-tolerant check-in (local queue), a QR-scanning JS dependency.
 
-### 2.3 Volunteer Management — **M**
+### 2.3 Volunteer Management — **M** — ✅ SHIPPED
 **Current:** none.
 **Data (tenant DB):** `volunteers` (name, email, phone, skills json, availability json, status), `volunteer_shifts` + `volunteer_hours` (volunteer_id, hours, date, note).
 **Backend:** public signup form, admin roster with skill/availability filters, hours logging, certificate PDF (reuse dompdf), bulk communication (reuse automation/email).
@@ -108,25 +129,26 @@ Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 **Deps:** dompdf (exists), email.
 **Risks:** low — mostly CRUD + PDF.
 
-### 2.5 Advanced Analytics & Reports — **L**
+### 2.5 Advanced Analytics & Reports — **L** — ✅ SHIPPED
 **Current:** basic analytics (KPIs, trend, top campaigns, channels, UTM sources).
 **Add:** conversion **funnel** (visit → form-start → donation), **retention cohorts** (first-gift month × subsequent months), traffic-source & country breakdowns (we log referrer/UTM on visits), **revenue forecast** (simple trend/linear projection — no ClickHouse; roll-ups in the tenant DB), scheduled report emails, shareable read-only dashboard link.
 **Backend:** roll-up queries/materialized summary tables; a scheduled "email me this report" job; a signed public read-only dashboard route.
 **Frontend:** funnel view, cohort heatmap, forecast chart, breakdowns.
 **Deps:** campaign_visits, donations, AreaChart.
 **Risks:** ClickHouse (brief's suggestion) is **out of scope** — SQLite/MySQL roll-ups are fine at this scale; note it as a future optimization.
+**Shipped:** funnel + cohort heatmap + linear forecast + source breakdown (live roll-ups, no new tables), shareable read-only public dashboard via per-tenant token. **Deferred (non-blocking):** scheduled report-email job, country/geo breakdown (no geo-IP logged), materialized summaries.
 
 ---
 
-## 2. Recommended build order (value + dependency aware)
+## 2. Recommended build order (value + dependency aware) — ✅ all shipped in this order
 
-1. **2.1 Peer-to-Peer** — biggest growth lever, self-contained, reuses the core loop.
-2. **2.4 Marketing Automation (email-only first)** — retention/revenue; abandoned-donation recovery is the killer default.
-3. **2.7 Advanced Widgets** — cheap, high-visibility, extends existing embed.
-4. **2.6 Tenant API + Webhooks** — unlocks the ecosystem + powers live widgets; reuse the platform pattern.
-5. **2.2 Events & Ticketing** — new vertical (needs a QR dep).
-6. **2.3 Volunteer Management** — new vertical, mostly CRUD + PDF.
-7. **2.5 Advanced Analytics** — deepens insight once there's more data to analyze.
+1. ✅ **2.1 Peer-to-Peer** — biggest growth lever, self-contained, reuses the core loop.
+2. ✅ **2.4 Marketing Automation (email-only first)** — retention/revenue; abandoned-donation recovery is the killer default.
+3. ✅ **2.7 Advanced Widgets** — cheap, high-visibility, extends existing embed.
+4. ✅ **2.6 Tenant API + Webhooks** — unlocks the ecosystem + powers live widgets; reuse the platform pattern.
+5. ✅ **2.2 Events & Ticketing** — new vertical (needs a QR dep).
+6. ✅ **2.3 Volunteer Management** — new vertical, mostly CRUD + PDF.
+7. ✅ **2.5 Advanced Analytics** — deepens insight once there's more data to analyze.
 
 > Do them **one module at a time**, each as a complete slice (backend + frontend +
 > tests + browser verify + memory), the same cadence as Phase 1. Several modules
@@ -138,7 +160,7 @@ Effort key: **S** ≈ 1 slice, **M** ≈ 2–3, **L** ≈ 4–6, **XL** ≈ 7+.
 
 Each task = one reviewable unit with acceptance criteria (AC).
 
-### 2.1 Peer-to-Peer
+### 2.1 Peer-to-Peer — ✅ shipped
 1. **Data + models** — tenant migration `p2p_pages`, `p2p_teams`, `donations.p2p_page_id`; `P2PPage`/`P2PTeam` models + factories. **AC:** `tenants:migrate` runs; relations resolve.
 2. **Attribution** — `PublicCampaignController::donate()` sets `p2p_page_id` when the gift originates on a P2P page. **AC:** a gift on a P2P page is attributed; parent campaign total includes it.
 3. **Public P2P page** — `public/p2p.tsx` (hero, personal thermometer, story, donate). **AC:** renders branded, donate flow works, gift attributes to the page.
@@ -148,7 +170,7 @@ Each task = one reviewable unit with acceptance criteria (AC).
 7. **Admin P2P overview** — tenant-admin list of P2P pages/teams per campaign. **AC:** counts + totals match.
 8. **Tests + verify + memory.**
 
-### 2.4 Marketing Automation (email-first)
+### 2.4 Marketing Automation (email-first) — ✅ shipped
 1. **Data + models** — `email_campaigns`, `automations`, `automation_runs`, `messages`; `donors.email_opt_out` + token.
 2. **Sending core** — extend `SendTenantNotification`/queue for bulk sends with throttling + consent check + per-message log. **AC:** opt-out donors never receive; sends are logged.
 3. **Email campaign composer** — segment picker (reuse DonorSegment), branded body, preview, send/schedule. **AC:** a campaign sends to a segment; stats recorded.
@@ -159,14 +181,14 @@ Each task = one reviewable unit with acceptance criteria (AC).
 8. **Unsubscribe** — public one-click unsubscribe page (signed token). **AC:** sets opt-out.
 9. **Tests + verify + memory.**
 
-### 2.7 Advanced Widgets
+### 2.7 Advanced Widgets — ✅ shipped
 1. **Stats endpoint** — `/embed/c/{slug}/stats` JSON (raised, goal, donors, recent) CORS-safe. **AC:** returns live numbers.
 2. **New widget types** — thermometer, recent-donors ticker, campaign card, QR, popup — in the embed blade/JS. **AC:** each renders standalone + brand-aware.
 3. **Live updates** — lightweight polling for thermometer + recent-donors. **AC:** updates without reload.
 4. **Builder UI** — extend `WidgetController`/page with all types + theming + snippet + preview. **AC:** copyable snippet per type.
 5. **Tests + verify + memory.**
 
-### 2.6 Tenant API + Webhooks
+### 2.6 Tenant API + Webhooks — ✅ shipped
 1. **Data + models** — tenant `api_keys`, `webhook_endpoints`, `webhook_deliveries` (mirror platform).
 2. **API key auth middleware** — resolve org from key, scope check, rate limit. **AC:** valid key → access; invalid/over-limit → 401/429.
 3. **REST API v1** — `/api/v1` on the tenant host: campaigns (read), donors (read/create), donations (read/create). Versioned, Eloquent Resources. **AC:** documented endpoints return scoped data.
@@ -175,8 +197,9 @@ Each task = one reviewable unit with acceptance criteria (AC).
 6. **Connectors** — Zapier/Make work via generic REST + webhook (document); Slack/Discord = a webhook target preset. **AC:** a Slack incoming webhook receives donation events.
 7. **Tests + verify + memory.**
 
-*(2.2 Events, 2.3 Volunteers, 2.5 Advanced Analytics — task lists follow the same
-shape; expand when their turn comes to keep this doc current.)*
+*(2.2 Events, 2.3 Volunteers, 2.5 Advanced Analytics — ✅ all shipped. Their
+delivered scope is captured in the module sections above and in the shipped
+status table at the top of this document.)*
 
 ---
 
