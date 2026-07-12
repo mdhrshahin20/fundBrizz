@@ -249,15 +249,15 @@ export default function PublicCampaign({
     };
 
     const copyLink = () => {
-        navigator.clipboard?.writeText(window.location.href).then(() => {
+        navigator.clipboard?.writeText(seo.url).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         });
     };
 
-    const shareUrl = encodeURIComponent(
-        typeof window !== 'undefined' ? window.location.href : '',
-    );
+    // Use the server-provided canonical URL (not window.location) so the share
+    // links match between SSR and hydration.
+    const shareUrl = encodeURIComponent(seo.url);
     const shareText = encodeURIComponent(`Support ${campaign.title}`);
 
     const jsonLd = {

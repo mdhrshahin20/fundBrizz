@@ -25,12 +25,18 @@ export type InsightsReport = {
 };
 
 function money(cents: number, currency: string): string {
-    return new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency,
-        maximumFractionDigits: 0,
-        notation: cents >= 1_000_000 ? 'compact' : 'standard',
-    }).format(cents / 100);
+    const code = /^[A-Za-z]{3}$/.test(currency) ? currency : 'USD';
+
+    try {
+        return new Intl.NumberFormat(undefined, {
+            style: 'currency',
+            currency: code,
+            maximumFractionDigits: 0,
+            notation: cents >= 1_000_000 ? 'compact' : 'standard',
+        }).format(cents / 100);
+    } catch {
+        return `${code} ${Math.round(cents / 100).toLocaleString()}`;
+    }
 }
 
 /** #rrggbb + 0..1 alpha → #rrggbbaa. */

@@ -29,8 +29,10 @@ class InsightsReport
         $from = now()->subDays($days)->startOfDay();
         $to = now()->endOfDay();
 
+        $currency = (string) tenant()->currency;
+
         return [
-            'currency' => (string) tenant()->currency,
+            'currency' => $currency !== '' ? $currency : 'USD',
             'range_days' => $days,
             'funnel' => $this->funnel($from, $to),
             'cohorts' => $this->cohorts(),

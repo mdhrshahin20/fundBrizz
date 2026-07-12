@@ -77,7 +77,7 @@ class PublicEventController extends Controller
             'is_past' => $event->isPast(),
             'is_sold_out' => $event->isSoldOut(),
             'price_from' => $from !== null ? (int) $from : null,
-            'currency' => tenant()->currency,
+            'currency' => is_string(tenant()->currency) && tenant()->currency !== '' ? tenant()->currency : 'USD',
         ];
     }
 
