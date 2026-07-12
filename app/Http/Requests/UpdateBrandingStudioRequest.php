@@ -28,7 +28,7 @@ class UpdateBrandingStudioRequest extends FormRequest
             'font' => ['nullable', Rule::in(array_keys(BrandFonts::all()))],
             'dark_mode' => ['boolean'],
 
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'logo' => ['nullable', 'image:allow_svg', 'mimes:jpg,jpeg,png,webp,svg', 'max:4096'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'favicon' => ['nullable', 'file', 'mimes:png,ico,svg,jpg,webp', 'max:512'],
             'email_header' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],

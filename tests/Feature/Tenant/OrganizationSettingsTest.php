@@ -117,6 +117,48 @@ class OrganizationSettingsTest extends TestCase
         $this->assertNotNull($this->tenant->logoUrl());
     }
 
+    public function test_an_svg_logo_is_accepted(): void
+    {
+        Storage::fake('branding');
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $svg = UploadedFile::fake()->createWithContent(
+            'logo.svg',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
+        );
+
+        $this->actingAs($admin)
+            ->patch($this->url('/organization/branding'), [
+                'primary_color' => '#1d4ed8',
+                'logo' => $svg,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->tenant->refresh();
+        $this->assertIsString($this->tenant->getAttribute('logo_path'));
+    }
+
+    public function test_a_logo_upload_via_method_spoofed_multipart_saves(): void
+    {
+        // Exactly what Inertia's useForm.patch() sends for a file: a POST with a
+        // _method=PATCH field and a multipart body.
+        Storage::fake('branding');
+        $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');
+
+        $this->actingAs($admin)
+            ->post($this->url('/organization/branding'), [
+                '_method' => 'PATCH',
+                'primary_color' => '#1d4ed8',
+                'logo' => UploadedFile::fake()->image('logo.png', 200, 200),
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->tenant->refresh();
+        $this->assertIsString($this->tenant->getAttribute('logo_path'));
+    }
+
     public function test_branding_rejects_an_invalid_hex_color(): void
     {
         $admin = $this->tenantUser(RolesAndPermissions::ADMIN, 'admin@test.com');

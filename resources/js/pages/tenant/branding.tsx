@@ -41,7 +41,7 @@ const ASSETS: {
     {
         key: 'logo',
         label: 'Logo',
-        hint: 'PNG/SVG, transparent. Max 2MB.',
+        hint: 'PNG, SVG or WebP, transparent. Max 4MB.',
         urlKey: 'logo_url',
         aspect: 'aspect-square',
     },

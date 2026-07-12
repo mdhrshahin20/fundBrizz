@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
+    ChevronDown,
     HeartHandshake,
     ImagePlus,
     Megaphone,
@@ -13,6 +14,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import {
     autosave,
     image as uploadImage,
@@ -25,11 +27,70 @@ import {
     destroy as destroyUpdate,
     store as storeUpdate,
 } from '@/routes/tenant/campaigns/updates';
-import { cn } from '@/lib/utils';
+
+/** Red asterisk marking a required field. */
+function Req() {
+    return (
+        <span className="text-destructive" aria-hidden="true">
+            {' '}
+            *
+        </span>
+    );
+}
+
+/** A collapsible optional section, so the page stays short by default. */
+function Fold({
+    title,
+    description,
+    defaultOpen = false,
+    children,
+}: {
+    title: string;
+    description?: string;
+    defaultOpen?: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <details
+            open={defaultOpen}
+            className="group rounded-2xl border border-border bg-card shadow-sm [&_summary::-webkit-details-marker]:hidden"
+        >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-6">
+                <div>
+                    <h2 className="font-medium">{title}</h2>
+                    {description && (
+                        <p className="text-sm text-muted-foreground">
+                            {description}
+                        </p>
+                    )}
+                </div>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="flex flex-col gap-4 border-t border-border p-6">
+                {children}
+            </div>
+        </details>
+    );
+}
+
+const REQUIRED_LABELS: Record<string, string> = {
+    title: 'Title',
+    goal_amount: 'Goal amount',
+    currency: 'Currency',
+    status: 'Status',
+};
 
 const TEMPLATES = [
-    { id: 'classic', label: 'Classic', hint: 'Title, then a wide cover image.' },
-    { id: 'hero', label: 'Hero', hint: 'Full-bleed cover with overlaid title.' },
+    {
+        id: 'classic',
+        label: 'Classic',
+        hint: 'Title, then a wide cover image.',
+    },
+    {
+        id: 'hero',
+        label: 'Hero',
+        hint: 'Full-bleed cover with overlaid title.',
+    },
     { id: 'minimal', label: 'Minimal', hint: 'Clean, centered, text-forward.' },
     { id: 'story', label: 'Story', hint: 'Big image first, long-form story.' },
 ];
@@ -111,23 +172,27 @@ function TemplateThumb({ id, brand }: { id: string; brand: string }) {
         />
     );
     const img = (
-        <div
-            className="rounded"
-            style={{ background: `${brand}33` }}
-        />
+        <div className="rounded" style={{ background: `${brand}33` }} />
     );
+
     return (
         <div className="aspect-[16/9] w-full rounded-md border border-border bg-background p-1.5">
             {id === 'hero' && (
                 <div className="relative size-full overflow-hidden rounded">
-                    <div className="size-full" style={{ background: `${brand}55` }} />
+                    <div
+                        className="size-full"
+                        style={{ background: `${brand}55` }}
+                    />
                     <div className="absolute bottom-1 left-1 h-1 w-1/2 rounded-full bg-white/90" />
                 </div>
             )}
             {id === 'classic' && (
                 <div className="flex size-full flex-col gap-1">
                     {bar}
-                    <div className="flex-1" style={{ background: `${brand}33` }} />
+                    <div
+                        className="flex-1"
+                        style={{ background: `${brand}33` }}
+                    />
                 </div>
             )}
             {id === 'minimal' && (
@@ -162,14 +227,21 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
     const updateForm = useForm({ title: '', body: '' });
     const postUpdate = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!campaign) return;
+
+        if (!campaign) {
+            return;
+        }
+
         updateForm.post(storeUpdate(campaign.id).url, {
             preserveScroll: true,
             onSuccess: () => updateForm.reset(),
         });
     };
     const deleteUpdate = (id: number) => {
-        if (!campaign) return;
+        if (!campaign) {
+            return;
+        }
+
         router.delete(destroyUpdate([campaign.id, id]).url, {
             preserveScroll: true,
         });
@@ -214,8 +286,12 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
     // Handle a chosen cover image: upload immediately in edit mode; hold in the
     // form for the create submission otherwise.
     const onPickImage = (file: File | null) => {
-        if (!file) return;
+        if (!file) {
+            return;
+        }
+
         setCoverPreview(URL.createObjectURL(file));
+
         if (editing && campaign) {
             const data = new FormData();
             data.append('image', file);
@@ -230,6 +306,7 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
     const clearImage = () => {
         setCoverPreview(null);
         form.setData('image', null);
+
         if (editing && campaign) {
             router.delete(removeImage(campaign.id).url, {
                 preserveScroll: true,
@@ -240,26 +317,68 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
     const { data, setData, errors, processing } = form;
     const goal = Math.max(0, parseFloat(data.goal_amount || '0'));
 
+    // Real-time client validation for the required fields.
+    const [touched, setTouched] = useState<Record<string, boolean>>({});
+    const [submitAttempted, setSubmitAttempted] = useState(false);
+    const touch = (field: string) =>
+        setTouched((t) => ({ ...t, [field]: true }));
+
+    const goalNum = parseFloat(data.goal_amount);
+    const clientErrors: Record<string, string | undefined> = {
+        title:
+            data.title.trim() === ''
+                ? 'A campaign title is required.'
+                : undefined,
+        goal_amount:
+            data.goal_amount.trim() === ''
+                ? 'Set a fundraising goal.'
+                : Number.isNaN(goalNum) || goalNum <= 0
+                  ? 'Enter an amount greater than 0.'
+                  : undefined,
+        currency:
+            data.currency.trim().length !== 3
+                ? 'Use a 3-letter code, e.g. USD.'
+                : undefined,
+        status: data.status.trim() === '' ? 'Choose a status.' : undefined,
+    };
+    const missing = Object.keys(clientErrors).filter((k) => clientErrors[k]);
+    const requiredValid = missing.length === 0;
+    // Show a client error only once the field is touched or a save was attempted;
+    // a server error always shows.
+    const errFor = (field: string): string | undefined =>
+        (touched[field] || submitAttempted ? clientErrors[field] : undefined) ??
+        (errors as Record<string, string>)[field];
+
     // Autosave (edit mode): debounced PATCH that keeps the editor in place.
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>(
         'idle',
     );
     const skipFirst = useRef(true);
     useEffect(() => {
-        if (!editing || !campaign) return;
-        if (skipFirst.current) {
-            skipFirst.current = false;
+        if (!editing || !campaign) {
             return;
         }
+
+        if (skipFirst.current) {
+            skipFirst.current = false;
+
+            return;
+        }
+
         setSaveState('saving');
         const t = setTimeout(() => {
-            router.patch(autosave(campaign.id).url, { ...data }, {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => setSaveState('saved'),
-                onError: () => setSaveState('idle'),
-            });
+            router.patch(
+                autosave(campaign.id).url,
+                { ...data },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => setSaveState('saved'),
+                    onError: () => setSaveState('idle'),
+                },
+            );
         }, 1200);
+
         return () => clearTimeout(t);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
@@ -285,10 +404,19 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
             data.faq.map((f, idx) => (idx === i ? { ...f, [key]: value } : f)),
         );
     const removeFaq = (i: number) =>
-        setData('faq', data.faq.filter((_, idx) => idx !== i));
+        setData(
+            'faq',
+            data.faq.filter((_, idx) => idx !== i),
+        );
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        setSubmitAttempted(true);
+
+        if (!requiredValid) {
+            return;
+        }
+
         if (editing && campaign) {
             form.put(update(campaign.id).url);
         } else {
@@ -299,7 +427,9 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
 
     return (
         <>
-            <Head title={editing ? `Edit ${campaign?.title}` : 'New campaign'} />
+            <Head
+                title={editing ? `Edit ${campaign?.title}` : 'New campaign'}
+            />
 
             <div className="mx-auto flex max-w-6xl flex-col gap-6">
                 <Link
@@ -318,7 +448,10 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                         <p className="mt-1 text-sm text-muted-foreground">
                             {editing
                                 ? 'Update your campaign — the preview shows how donors will see it.'
-                                : 'Set up a fundraising page. The preview updates as you type.'}
+                                : 'Set up a fundraising page. The preview updates as you type.'}{' '}
+                            Fields marked{' '}
+                            <span className="text-destructive">*</span> are
+                            required.
                         </p>
                     </div>
                     {editing && saveState !== 'idle' && (
@@ -343,16 +476,21 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                     <form onSubmit={submit} className="flex flex-col gap-8">
                         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
                             <div className="grid gap-2">
-                                <Label htmlFor="title">Title</Label>
+                                <Label htmlFor="title">
+                                    Title
+                                    <Req />
+                                </Label>
                                 <Input
                                     id="title"
                                     value={data.title}
                                     onChange={(e) =>
                                         setData('title', e.target.value)
                                     }
+                                    onBlur={() => touch('title')}
+                                    aria-invalid={!!errFor('title')}
                                     placeholder="Clean Water for Rural Schools"
                                 />
-                                <InputError message={errors.title} />
+                                <InputError message={errFor('title')} />
                             </div>
 
                             <div className="grid gap-2">
@@ -384,17 +522,10 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                         </section>
 
                         {/* Cover image + page template */}
-                        <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
-                            <div>
-                                <h2 className="font-medium">
-                                    Cover image &amp; template
-                                </h2>
-                                <p className="text-sm text-muted-foreground">
-                                    Upload a hero image and choose how the public
-                                    page looks.
-                                </p>
-                            </div>
-
+                        <Fold
+                            title="Cover image &amp; template"
+                            description="Upload a hero image and choose how the public page looks."
+                        >
                             {/* Image uploader */}
                             <div className="flex flex-wrap items-center gap-4">
                                 <div className="flex h-24 w-40 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
@@ -450,7 +581,9 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                     <button
                                         key={t.id}
                                         type="button"
-                                        onClick={() => setData('template', t.id)}
+                                        onClick={() =>
+                                            setData('template', t.id)
+                                        }
                                         className={cn(
                                             'flex flex-col gap-2 rounded-xl border p-3 text-left transition',
                                             data.template === t.id
@@ -458,7 +591,10 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                                 : 'border-border hover:border-foreground/30',
                                         )}
                                     >
-                                        <TemplateThumb id={t.id} brand={brand} />
+                                        <TemplateThumb
+                                            id={t.id}
+                                            brand={brand}
+                                        />
                                         <div>
                                             <div className="text-sm font-medium">
                                                 {t.label}
@@ -470,7 +606,7 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                     </button>
                                 ))}
                             </div>
-                        </section>
+                        </Fold>
 
                         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
                             <h2 className="font-medium">Goal &amp; schedule</h2>
@@ -479,9 +615,10 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                 <div className="grid gap-2">
                                     <Label htmlFor="goal_amount">
                                         Goal amount
+                                        <Req />
                                     </Label>
                                     <div className="relative">
-                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
                                             $
                                         </span>
                                         <Input
@@ -497,14 +634,23 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                                     e.target.value,
                                                 )
                                             }
+                                            onBlur={() => touch('goal_amount')}
+                                            aria-invalid={
+                                                !!errFor('goal_amount')
+                                            }
                                             placeholder="10000"
                                         />
                                     </div>
-                                    <InputError message={errors.goal_amount} />
+                                    <InputError
+                                        message={errFor('goal_amount')}
+                                    />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="currency">Currency</Label>
+                                    <Label htmlFor="currency">
+                                        Currency
+                                        <Req />
+                                    </Label>
                                     <Input
                                         id="currency"
                                         maxLength={3}
@@ -516,14 +662,19 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                                 e.target.value.toUpperCase(),
                                             )
                                         }
+                                        onBlur={() => touch('currency')}
+                                        aria-invalid={!!errFor('currency')}
                                     />
-                                    <InputError message={errors.currency} />
+                                    <InputError message={errFor('currency')} />
                                 </div>
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="status">Status</Label>
+                                    <Label htmlFor="status">
+                                        Status
+                                        <Req />
+                                    </Label>
                                     <select
                                         id="status"
                                         className={controlClass}
@@ -531,14 +682,18 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                         onChange={(e) =>
                                             setData('status', e.target.value)
                                         }
+                                        onBlur={() => touch('status')}
                                     >
                                         {STATUSES.map((s) => (
-                                            <option key={s.value} value={s.value}>
+                                            <option
+                                                key={s.value}
+                                                value={s.value}
+                                            >
                                                 {s.label}
                                             </option>
                                         ))}
                                     </select>
-                                    <InputError message={errors.status} />
+                                    <InputError message={errFor('status')} />
                                 </div>
 
                                 <div className="grid gap-2">
@@ -580,18 +735,22 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                         }
                                     />
                                     <p className="text-xs text-muted-foreground">
-                                        This draft goes live automatically at the
-                                        chosen time.
+                                        This draft goes live automatically at
+                                        the chosen time.
                                     </p>
-                                    <InputError message={errors.scheduled_for} />
+                                    <InputError
+                                        message={errors.scheduled_for}
+                                    />
                                 </div>
                             )}
                         </section>
 
                         {/* FAQ */}
-                        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
-                            <div className="flex items-center justify-between">
-                                <h2 className="font-medium">FAQ</h2>
+                        <Fold
+                            title="FAQ"
+                            description="Answer common questions donors ask — shown as an accordion on your page."
+                        >
+                            <div>
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -604,8 +763,7 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                             </div>
                             {data.faq.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
-                                    Answer common questions donors ask — shown as
-                                    an accordion on your page.
+                                    No questions yet — add one above.
                                 </p>
                             ) : (
                                 <div className="flex flex-col gap-3">
@@ -652,20 +810,13 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                     ))}
                                 </div>
                             )}
-                        </section>
+                        </Fold>
 
                         {/* SEO */}
-                        <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
-                            <div>
-                                <h2 className="font-medium">
-                                    Search engine optimization
-                                </h2>
-                                <p className="text-sm text-muted-foreground">
-                                    Control how this campaign appears in search
-                                    and social shares.
-                                </p>
-                            </div>
-
+                        <Fold
+                            title="Search engine optimization"
+                            description="Control how this campaign appears in search and social shares."
+                        >
                             <div className="rounded-xl border border-border bg-muted/30 p-4">
                                 <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
                                     {campaign
@@ -673,7 +824,9 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                         : `${window.location.host}/c/your-campaign`}
                                 </p>
                                 <p className="truncate text-lg text-[#1a0dab] dark:text-[#8ab4f8]">
-                                    {data.meta_title || data.title || 'Campaign title'}
+                                    {data.meta_title ||
+                                        data.title ||
+                                        'Campaign title'}
                                 </p>
                                 <p className="line-clamp-2 text-sm text-muted-foreground">
                                     {data.meta_description ||
@@ -684,7 +837,9 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
 
                             <div className="flex flex-col gap-2">
                                 <div className="flex items-center justify-between">
-                                    <Label htmlFor="meta_title">Meta title</Label>
+                                    <Label htmlFor="meta_title">
+                                        Meta title
+                                    </Label>
                                     <span
                                         className={cn(
                                             'text-xs',
@@ -699,7 +854,9 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                 <Input
                                     id="meta_title"
                                     className={controlClass}
-                                    placeholder={data.title || 'Defaults to the title'}
+                                    placeholder={
+                                        data.title || 'Defaults to the title'
+                                    }
                                     value={data.meta_title}
                                     onChange={(e) =>
                                         setData('meta_title', e.target.value)
@@ -729,21 +886,41 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                     placeholder="Defaults to the summary"
                                     value={data.meta_description}
                                     onChange={(e) =>
-                                        setData('meta_description', e.target.value)
+                                        setData(
+                                            'meta_description',
+                                            e.target.value,
+                                        )
                                     }
                                 />
                             </div>
-                        </section>
+                        </Fold>
 
-                        <div className="flex items-center gap-3">
-                            <Button type="submit" disabled={processing}>
-                                {editing ? 'Save changes' : 'Create campaign'}
-                            </Button>
-                            <Link href={index()}>
-                                <Button type="button" variant="ghost">
-                                    Cancel
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center gap-3">
+                                <Button
+                                    type="submit"
+                                    disabled={processing || !requiredValid}
+                                >
+                                    {editing
+                                        ? 'Save changes'
+                                        : 'Create campaign'}
                                 </Button>
-                            </Link>
+                                <Link href={index()}>
+                                    <Button type="button" variant="ghost">
+                                        Cancel
+                                    </Button>
+                                </Link>
+                            </div>
+                            {!requiredValid && (
+                                <p className="text-xs text-muted-foreground">
+                                    Still needed:{' '}
+                                    <span className="font-medium text-foreground">
+                                        {missing
+                                            .map((k) => REQUIRED_LABELS[k] ?? k)
+                                            .join(', ')}
+                                    </span>
+                                </p>
+                            )}
                         </div>
                     </form>
 
@@ -794,18 +971,19 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                 {data.template === 'hero' && (
                                     <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 to-transparent p-4">
                                         <span className="text-sm font-bold text-white">
-                                            {data.title || 'Your campaign title'}
+                                            {data.title ||
+                                                'Your campaign title'}
                                         </span>
                                     </div>
                                 )}
-                                <span className="absolute right-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium capitalize text-white">
+                                <span className="absolute top-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white capitalize">
                                     {data.template}
                                 </span>
                             </div>
 
                             <div className="flex flex-col gap-4 p-5">
                                 <div className="flex items-start justify-between gap-2">
-                                    <h3 className="text-lg font-bold leading-tight">
+                                    <h3 className="text-lg leading-tight font-bold">
                                         {data.title || 'Your campaign title'}
                                     </h3>
                                     <span
@@ -863,8 +1041,8 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                             <h2 className="font-medium">Campaign updates</h2>
                         </div>
                         <p className="-mt-2 text-sm text-muted-foreground">
-                            Post progress to keep supporters engaged — shown as a
-                            timeline on your donor page.
+                            Post progress to keep supporters engaged — shown as
+                            a timeline on your donor page.
                         </p>
 
                         <form
@@ -914,7 +1092,7 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                                             <div className="font-medium">
                                                 {u.title}
                                             </div>
-                                            <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                                            <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
                                                 {u.body}
                                             </p>
                                         </div>
