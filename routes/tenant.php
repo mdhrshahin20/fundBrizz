@@ -28,6 +28,7 @@ use App\Http\Controllers\Tenant\PublicCampaignController;
 use App\Http\Controllers\Tenant\PublicEventController;
 use App\Http\Controllers\Tenant\PublicP2PController;
 use App\Http\Controllers\Tenant\PublicRecurringController;
+use App\Http\Controllers\Tenant\PublicTicketController;
 use App\Http\Controllers\Tenant\PublicUnsubscribeController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
@@ -79,6 +80,10 @@ Route::middleware([
         ->name('public.events.index');
     Route::get('/e/{event:slug}', [PublicEventController::class, 'show'])
         ->name('public.event.show');
+    Route::post('/e/{event:slug}/tickets', [PublicTicketController::class, 'store'])
+        ->name('public.event.tickets.store');
+    Route::get('/tickets/{reference}', [PublicTicketController::class, 'show'])
+        ->name('public.tickets.show');
 
     // Post-donation thank-you page (reached via a signed URL after a gift).
     Route::get('/thank-you/{donation}', [PublicCampaignController::class, 'thankYou'])

@@ -59,6 +59,14 @@ class Event extends Model
         return $this->hasMany(TicketType::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /**
+     * @return HasMany<Ticket, $this>
+     */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     public function imageUrl(): ?string
     {
         return $this->image_path !== null ? '/storage/campaigns/'.$this->image_path : null;
