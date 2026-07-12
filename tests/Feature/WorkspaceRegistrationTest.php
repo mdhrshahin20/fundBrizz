@@ -87,6 +87,31 @@ class WorkspaceRegistrationTest extends TestCase
         $this->assertStringContainsString('/welcome/', $response->headers->get('X-Inertia-Location') ?? '');
     }
 
+    public function test_the_welcome_redirect_keeps_the_serving_port_when_app_url_omits_it(): void
+    {
+        // Fresh-setup regression: APP_URL without a port (as in .env.example on a
+        // clone) must not drop the :8000 the app is actually served on — otherwise
+        // the post-registration bounce lands on port 80 and errors.
+        config(['app.url' => 'http://localhost']);
+        $path = parse_url(route('register.store'), PHP_URL_PATH);
+
+        $response = $this->withHeaders(['X-Inertia' => 'true'])
+            ->post('http://localhost:8000'.$path, [
+                'name' => 'Port Co',
+                'subdomain' => 'portco',
+                'owner_name' => 'Pat',
+                'owner_email' => 'pat@example.com',
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ]);
+
+        $response->assertStatus(409);
+        $this->assertStringContainsString(
+            'portco.'.Tenant::centralDomain().':8000/welcome/',
+            $response->headers->get('X-Inertia-Location') ?? '',
+        );
+    }
+
     public function test_reserved_subdomains_are_rejected(): void
     {
         $this->post(route('register.store'), [

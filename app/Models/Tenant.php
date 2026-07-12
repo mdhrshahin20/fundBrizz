@@ -488,9 +488,25 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
         $base = parse_url((string) config('app.url'));
         $scheme = $base['scheme'] ?? 'http';
-        $port = isset($base['port']) ? ':'.$base['port'] : '';
+        $port = $base['port'] ?? null;
 
-        return $scheme.'://'.$hostname.$port.'/'.ltrim($path, '/');
+        // If APP_URL omits the port (e.g. `http://localhost`) but we're serving on
+        // a non-standard port (e.g. `php artisan serve` on :8000), inherit the
+        // current request's port so cross-domain redirects (central → tenant
+        // subdomain) point at a host that's actually listening. Standard ports
+        // (and request-less console contexts, which report 80) fall through to
+        // whatever APP_URL specifies.
+        if ($port === null) {
+            $requestPort = (int) request()->getPort();
+
+            if (! in_array($requestPort, [0, 80, 443], true)) {
+                $port = $requestPort;
+            }
+        }
+
+        $portPart = $port !== null ? ':'.$port : '';
+
+        return $scheme.'://'.$hostname.$portPart.'/'.ltrim($path, '/');
     }
 
     /**
