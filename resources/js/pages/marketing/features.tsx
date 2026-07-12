@@ -1,16 +1,22 @@
 import { Head } from '@inertiajs/react';
 import {
     BarChart3,
+    CalendarDays,
     Check,
     Code2,
     Contact,
     CreditCard,
     FileText,
+    Gauge,
+    HandHelping,
     HeartHandshake,
     Megaphone,
     Repeat,
     Sparkles,
     Globe,
+    Users,
+    Webhook,
+    Workflow,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import {
@@ -18,7 +24,6 @@ import {
     FeatureIcon,
     PageHero,
     Section,
-    SectionHeading,
 } from '@/components/marketing';
 import { register } from '@/routes';
 
@@ -121,12 +126,78 @@ const FEATURES: Feature[] = [
     {
         icon: Code2,
         title: 'Widgets & embeds',
-        tagline: 'Donations on any site, in one line.',
+        tagline: 'Donations and live progress on any site, in one line.',
         points: [
-            'Button, inline form, or floating CTA',
-            'Visual builder with a live preview and one-line snippet',
-            'Brand-aware — inherits your colors automatically',
-            'Loads async — never blocks the host page',
+            'Donation card, goal thermometer, recent-donors ticker, QR, popup',
+            'Live auto-updates from a CORS-safe stats endpoint',
+            'Visual builder with per-type preview, theming, and a one-line snippet',
+            'Brand-aware and async — never blocks the host page',
+        ],
+    },
+    {
+        icon: Users,
+        title: 'Peer-to-peer fundraising',
+        tagline: 'Turn supporters into fundraisers.',
+        points: [
+            'Supporters launch their own page for your campaign in seconds',
+            'First-touch attribution rolls every gift up to the campaign',
+            'Passwordless fundraiser dashboard via a magic link',
+            'Personal thermometers and a live campaign leaderboard',
+        ],
+    },
+    {
+        icon: Workflow,
+        title: 'Marketing automation',
+        tagline: 'The right email at the right moment.',
+        points: [
+            'Broadcasts to saved donor segments with a live preview',
+            'One-click recipes: thank-you, abandoned-gift recovery, win-back',
+            'A visual step builder for hands-off drip journeys',
+            'Consent, unsubscribe, and a per-message delivery log',
+        ],
+    },
+    {
+        icon: CalendarDays,
+        title: 'Events & ticketing',
+        tagline: 'From ticket sales to the door.',
+        points: [
+            'Paid and free ticket tiers with capacity and sold-out logic',
+            'Branded checkout on your existing payment rails',
+            'QR e-tickets, printable and emailed automatically',
+            'Mobile check-in scanner with a live attendee roster',
+        ],
+    },
+    {
+        icon: HandHelping,
+        title: 'Volunteer management',
+        tagline: 'Recruit, organize, and thank your helpers.',
+        points: [
+            'Public signup with skills and availability',
+            'Admin roster with skill and status filters',
+            'Log and total volunteer hours',
+            'Generate a branded certificate of appreciation (PDF)',
+        ],
+    },
+    {
+        icon: Webhook,
+        title: 'API & webhooks',
+        tagline: 'Connect your workspace to anything.',
+        points: [
+            'Scoped, rate-limited REST API for campaigns, donors, donations',
+            'HMAC-signed outbound webhooks with retry and a delivery log',
+            'One-click replay and a Slack channel preset',
+            'Works with Zapier, Make, and any no-code tool',
+        ],
+    },
+    {
+        icon: Gauge,
+        title: 'Advanced insights',
+        tagline: 'See what drives your growth.',
+        points: [
+            'Conversion funnel from visit to completed gift',
+            'Donor retention cohorts as a heatmap',
+            'Trend-based revenue forecast',
+            'Traffic-source breakdown and a shareable read-only dashboard',
         ],
     },
     {
@@ -150,7 +221,7 @@ export default function Features() {
             <PageHero
                 eyebrow="Features"
                 title="One platform. Everything you need to raise."
-                subtitle="Campaigns, checkout, a donor CRM, payments, recurring gifts, analytics, receipts, embeds, and an AI coach — each built to work together."
+                subtitle="Campaigns, checkout, a donor CRM, payments, recurring gifts, peer-to-peer, events, volunteers, automation, an API, deep analytics, and an AI coach — each built to work together."
             />
 
             <Section>
