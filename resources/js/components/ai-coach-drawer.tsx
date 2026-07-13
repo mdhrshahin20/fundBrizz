@@ -26,9 +26,11 @@ function scoreColor(score: number): string {
     if (score >= 70) {
         return '#10b981';
     }
+
     if (score >= 40) {
         return '#f59e0b';
     }
+
     return '#ef4444';
 }
 
@@ -87,11 +89,14 @@ export function AiCoachDrawer({
         if (!open) {
             return;
         }
+
         let cancelled = false;
-        setLoading(true);
-        setError(null);
-        setCoach(null);
-        (async () => {
+
+        const load = async () => {
+            setLoading(true);
+            setError(null);
+            setCoach(null);
+
             try {
                 const res = await fetch(campaignCoach(campaignId).url, {
                     method: 'POST',
@@ -103,9 +108,11 @@ export function AiCoachDrawer({
                     credentials: 'same-origin',
                 });
                 const data = await res.json();
+
                 if (cancelled) {
                     return;
                 }
+
                 if (!data.available) {
                     setError('AI is not enabled for this workspace yet.');
                 } else if (!data.ok) {
@@ -122,7 +129,9 @@ export function AiCoachDrawer({
                     setLoading(false);
                 }
             }
-        })();
+        };
+
+        void load();
 
         return () => {
             cancelled = true;
@@ -161,9 +170,7 @@ export function AiCoachDrawer({
                     {loading && (
                         <div className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
                             <Loader2 className="size-6 animate-spin" />
-                            <p className="text-sm">
-                                Reviewing your campaign…
-                            </p>
+                            <p className="text-sm">Reviewing your campaign…</p>
                         </div>
                     )}
 

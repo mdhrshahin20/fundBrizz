@@ -15,12 +15,14 @@ use App\Http\Controllers\Tenant\DonationController;
 use App\Http\Controllers\Tenant\DonorController;
 use App\Http\Controllers\Tenant\DonorExportController;
 use App\Http\Controllers\Tenant\DonorImportController;
+use App\Http\Controllers\Tenant\DonorInsightsController;
 use App\Http\Controllers\Tenant\DonorSegmentController;
 use App\Http\Controllers\Tenant\EmailCampaignController;
 use App\Http\Controllers\Tenant\EmailNotificationController;
 use App\Http\Controllers\Tenant\EmbedController;
 use App\Http\Controllers\Tenant\EventController;
 use App\Http\Controllers\Tenant\GettingStartedController;
+use App\Http\Controllers\Tenant\GrantController;
 use App\Http\Controllers\Tenant\InsightsController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\OnboardingController;
@@ -363,6 +365,25 @@ Route::middleware([
             Route::post('/ai/campaign-coach/{campaign}', [AiController::class, 'campaignCoach'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
                 ->name('tenant.ai.campaign-coach');
+            Route::post('/ai/copy', [AiController::class, 'copy'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.ai.copy');
+            Route::post('/ai/grant', [AiController::class, 'grantProposal'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.ai.grant');
+            Route::post('/ai/donor-strategy', [AiController::class, 'donorStrategy'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.ai.donor-strategy');
+
+            // AI grant-proposal drafter workspace.
+            Route::get('/grants', [GrantController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.grants.index');
+
+            // Donor lapse-risk & upgrade insights.
+            Route::get('/donors/insights', [DonorInsightsController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.donors.insights');
 
             // Events & ticketing (admin management; checkout is public).
             Route::get('/events', [EventController::class, 'index'])

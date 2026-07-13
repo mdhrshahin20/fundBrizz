@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Tenant;
 use App\Actions\SendEmailCampaign;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEmailCampaignRequest;
+use App\Models\Campaign;
 use App\Models\DonorSegment;
 use App\Models\EmailCampaign;
 use App\Models\Message;
+use App\Support\Ai\AiClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -61,6 +63,12 @@ class EmailCampaignController extends Controller
         return Inertia::render('tenant/broadcasts/create', [
             'segments' => $this->segmentOptions(),
             'mergeTags' => ['donor_name', 'first_name', 'organization'],
+            'aiAvailable' => app(AiClient::class)->available(),
+            'campaigns' => Campaign::query()
+                ->orderByDesc('created_at')
+                ->get(['id', 'title'])
+                ->map(fn (Campaign $c): array => ['id' => $c->id, 'title' => $c->title])
+                ->all(),
         ]);
     }
 

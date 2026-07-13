@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Clock, Save, Send } from 'lucide-react';
-import { useMemo } from 'react';
+import { ArrowLeft, Clock, Save, Send, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AiCopyDrawer } from '@/components/ai-copy-drawer';
 import InputError from '@/components/input-error';
 import { index, store } from '@/routes/tenant/broadcasts';
 
@@ -8,9 +9,13 @@ type BroadcastAction = 'send' | 'schedule' | 'draft';
 
 type Segment = { id: number | null; name: string; count: number };
 
+type CampaignOption = { id: number; title: string };
+
 type Props = {
     segments: Segment[];
     mergeTags: string[];
+    aiAvailable?: boolean;
+    campaigns?: CampaignOption[];
 };
 
 type SharedProps = {
@@ -31,9 +36,15 @@ function renderPreview(text: string, org: string): string {
         .replace(/\{\{\s*organization\s*\}\}/g, org);
 }
 
-export default function BroadcastsCreate({ segments, mergeTags }: Props) {
+export default function BroadcastsCreate({
+    segments,
+    mergeTags,
+    aiAvailable = false,
+    campaigns = [],
+}: Props) {
     const { tenant } = usePage<SharedProps>().props;
     const brand = tenant.branding.primary_color;
+    const [aiOpen, setAiOpen] = useState(false);
 
     const form = useForm({
         name: '',
@@ -72,9 +83,21 @@ export default function BroadcastsCreate({ segments, mergeTags }: Props) {
                         <ArrowLeft className="size-4" />
                         Back to broadcasts
                     </a>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        New broadcast
-                    </h1>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            New broadcast
+                        </h1>
+                        {aiAvailable && (
+                            <button
+                                type="button"
+                                onClick={() => setAiOpen(true)}
+                                className="inline-flex h-9 items-center gap-2 rounded-full border border-input px-4 text-sm font-medium hover:bg-muted"
+                            >
+                                <Sparkles className="size-4 text-primary" />
+                                Write with AI
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -254,6 +277,21 @@ export default function BroadcastsCreate({ segments, mergeTags }: Props) {
                     </div>
                 </div>
             </div>
+
+            <AiCopyDrawer
+                open={aiOpen}
+                onClose={() => setAiOpen(false)}
+                campaigns={campaigns}
+                onInsert={({ subject, body }) => {
+                    if (subject) {
+                        setData('subject', subject);
+                    }
+
+                    if (body) {
+                        setData('body', body);
+                    }
+                }}
+            />
         </>
     );
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tenant;
 
 use App\Models\AiJob;
+use App\Models\Campaign;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\PlatformSettings;
@@ -69,12 +70,13 @@ class AiAssistantTest extends TestCase
         });
     }
 
-    private function enableAi(): void
+    private function enableAi(string $provider = 'anthropic', string $model = 'claude-haiku-4-5-20251001'): void
     {
         PlatformSettings::put([
             'ai_enabled' => '1',
-            'ai_api_key' => Crypt::encryptString('sk-ant-test'),
-            'ai_model' => 'claude-haiku-4-5-20251001',
+            'ai_provider' => $provider,
+            'ai_api_key' => Crypt::encryptString('secret-key'),
+            'ai_model' => $model,
         ]);
     }
 
@@ -120,7 +122,7 @@ class AiAssistantTest extends TestCase
             ->assertJsonPath('draft.suggested_amounts.0', 25);
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'anthropic.com')
-            && $request->hasHeader('x-api-key', 'sk-ant-test'));
+            && $request->hasHeader('x-api-key', 'secret-key'));
 
         $this->tenant->run(function (): void {
             $job = AiJob::first();
@@ -156,6 +158,226 @@ class AiAssistantTest extends TestCase
         $this->actingAs($admin)
             ->postJson($this->url('/ai/campaign-draft'), ['brief' => ''])
             ->assertStatus(422);
+    }
+
+    public function test_it_can_use_the_openai_provider(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [[
+                    'message' => ['content' => json_encode([
+                        'title' => 'From OpenAI',
+                        'summary' => 'ok',
+                        'story' => 'story',
+                        'suggested_amounts' => [10, 20],
+                    ])],
+                ]],
+            ], 200),
+        ]);
+
+        $this->enableAi('openai', 'gpt-4o-mini');
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/campaign-draft'), ['brief' => 'Test'])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('draft.title', 'From OpenAI');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'openai.com')
+            && $request->hasHeader('Authorization', 'Bearer secret-key'));
+    }
+
+    public function test_it_can_use_the_gemini_provider(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [[
+                        'text' => json_encode([
+                            'title' => 'From Gemini',
+                            'summary' => 'ok',
+                            'story' => 'story',
+                            'suggested_amounts' => [10, 20],
+                        ]),
+                    ]]],
+                ]],
+            ], 200),
+        ]);
+
+        $this->enableAi('gemini', 'gemini-2.0-flash');
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/campaign-draft'), ['brief' => 'Test'])
+            ->assertOk()
+            ->assertJsonPath('draft.title', 'From Gemini');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'generativelanguage.googleapis.com')
+            && $request->hasHeader('x-goog-api-key', 'secret-key'));
+    }
+
+    public function test_the_coach_scores_a_campaign_and_records_a_job(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode([
+                        'score' => 72,
+                        'summary' => 'Strong start, keep the momentum.',
+                        'fixes' => [[
+                            'title' => 'Post an update',
+                            'detail' => 'Share progress to re-engage donors.',
+                            'impact' => 'high',
+                        ]],
+                    ]),
+                ]],
+            ], 200),
+        ]);
+
+        $this->enableAi();
+        $admin = $this->admin();
+        $campaignId = $this->tenant->run(fn () => Campaign::factory()->create()->id);
+
+        $this->actingAs($admin)
+            ->postJson($this->url("/ai/campaign-coach/{$campaignId}"))
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('coach.score', 72)
+            ->assertJsonPath('coach.fixes.0.impact', 'high');
+
+        $this->tenant->run(function (): void {
+            $this->assertSame(AiJob::TYPE_COACH, AiJob::first()->type);
+        });
+    }
+
+    public function test_it_generates_email_copy_and_records_a_job(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode([
+                        'subject' => 'Help us reach the finish line',
+                        'body' => 'Hi {{ first_name }}, your gift matters.',
+                    ]),
+                ]],
+            ], 200),
+        ]);
+
+        $this->enableAi();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/copy'), [
+                'kind' => 'email',
+                'tone' => 'urgent',
+                'instructions' => 'Mention the year-end match.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('kind', 'email')
+            ->assertJsonPath('copy.subject', 'Help us reach the finish line');
+
+        $this->tenant->run(function (): void {
+            $job = AiJob::first();
+            $this->assertNotNull($job);
+            $this->assertSame(AiJob::TYPE_COPY, $job->type);
+            $this->assertSame(AiJob::STATUS_COMPLETED, $job->status);
+        });
+    }
+
+    public function test_it_drafts_a_grant_proposal_and_records_a_job(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode([
+                        'title' => 'Literacy for Every Child',
+                        'sections' => [
+                            ['heading' => 'Executive Summary', 'body' => 'We request support for literacy.'],
+                            ['heading' => 'Statement of Need', 'body' => 'Many children lack access to books.'],
+                        ],
+                    ]),
+                ]],
+            ], 200),
+        ]);
+
+        $this->enableAi();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/grant'), [
+                'project' => 'After-school literacy program',
+                'funder' => 'Ford Foundation',
+                'amount' => 50000,
+                'focus' => 'Serving under-resourced schools.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('proposal.title', 'Literacy for Every Child')
+            ->assertJsonPath('proposal.sections.0.heading', 'Executive Summary');
+
+        $this->tenant->run(function (): void {
+            $job = AiJob::first();
+            $this->assertNotNull($job);
+            $this->assertSame(AiJob::TYPE_GRANT, $job->type);
+            $this->assertSame(AiJob::STATUS_COMPLETED, $job->status);
+        });
+    }
+
+    public function test_a_grant_requires_a_project(): void
+    {
+        $this->enableAi();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/grant'), ['funder' => 'Ford'])
+            ->assertStatus(422);
+    }
+
+    public function test_copy_requires_a_valid_kind(): void
+    {
+        $this->enableAi();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/copy'), ['kind' => 'blog_post'])
+            ->assertStatus(422);
+    }
+
+    public function test_it_builds_a_donor_strategy_and_records_a_job(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode([
+                        'summary' => 'A handful of loyal donors have gone quiet.',
+                        'lapsed_actions' => ['Send a personal win-back email.'],
+                        'upgrade_actions' => ['Invite top donors to a monthly circle.'],
+                    ]),
+                ]],
+            ], 200),
+        ]);
+
+        $this->enableAi();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->postJson($this->url('/ai/donor-strategy'))
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('strategy.lapsed_actions.0', 'Send a personal win-back email.');
+
+        $this->tenant->run(function (): void {
+            $job = AiJob::first();
+            $this->assertNotNull($job);
+            $this->assertSame(AiJob::TYPE_INSIGHTS, $job->type);
+            $this->assertSame(AiJob::STATUS_COMPLETED, $job->status);
+        });
     }
 
     public function test_a_user_without_permission_is_forbidden(): void

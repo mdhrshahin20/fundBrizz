@@ -21,6 +21,8 @@ import {
     Rocket,
     Send,
     Settings,
+    Sparkles,
+    UserSearch,
     Users,
     Wallet,
     Webhook,
@@ -50,9 +52,10 @@ import { index as broadcastsIndex } from '@/routes/tenant/broadcasts';
 import { index as campaignsIndex } from '@/routes/tenant/campaigns';
 import { edit as domainEdit } from '@/routes/tenant/domain';
 import { index as donationsIndex } from '@/routes/tenant/donations';
-import { index as donorsIndex } from '@/routes/tenant/donors';
+import { index as donorsIndex, insights as donorInsights } from '@/routes/tenant/donors';
 import { index as emailsIndex } from '@/routes/tenant/emails';
 import { index as eventsIndex } from '@/routes/tenant/events';
+import { index as grantsIndex } from '@/routes/tenant/grants';
 import { index as insightsIndex } from '@/routes/tenant/insights';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
@@ -152,6 +155,11 @@ export function TenantSidebar() {
             tourId: 'crm',
         },
         can('donors.view') && {
+            title: 'Donor insights',
+            href: donorInsights(),
+            icon: UserSearch,
+        },
+        can('donors.view') && {
             title: 'Volunteers',
             href: volunteersIndex(),
             icon: HandHelping,
@@ -181,6 +189,11 @@ export function TenantSidebar() {
             title: 'Reports',
             href: reportsIndex(),
             icon: FileText,
+        },
+        can('campaigns.view') && {
+            title: 'Grant writer',
+            href: grantsIndex(),
+            icon: Sparkles,
         },
     ].filter(Boolean) as NavItem[];
 
