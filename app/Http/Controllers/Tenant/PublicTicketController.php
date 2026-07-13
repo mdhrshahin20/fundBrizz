@@ -127,8 +127,19 @@ class PublicTicketController extends Controller
         $tenant = tenant();
         $url = $tenant->url('/tickets/'.$reference);
         $count = $qty === 1 ? '1 ticket' : $qty.' tickets';
-        $body = "Hi {$name},\n\nHere are your {$count} for {$event->title}.\n\n"
-            ."View and print your tickets (with QR codes for entry):\n{$url}\n\n"
+        $when = $event->starts_at->format('l, F j, Y · g:i A');
+        $venueLine = $event->venue !== null ? "\nWhere: {$event->venue}" : '';
+
+        $codes = Ticket::query()
+            ->where('order_reference', $reference)
+            ->pluck('code')
+            ->map(fn (string $code): string => '  • '.$code)
+            ->implode("\n");
+
+        $body = "Hi {$name},\n\nYour {$count} for {$event->title} are confirmed.\n\n"
+            ."When: {$when}{$venueLine}\n\n"
+            .'Ticket code'.($qty === 1 ? '' : 's').":\n{$codes}\n\n"
+            ."View and print your tickets (with the QR codes for entry):\n{$url}\n\n"
             ."See you there,\n{$tenant->name}";
 
         try {

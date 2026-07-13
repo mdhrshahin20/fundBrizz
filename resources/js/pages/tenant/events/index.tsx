@@ -1,6 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
-import { CalendarDays, Plus, QrCode, Ticket, Users } from 'lucide-react';
-import { checkin, create, edit } from '@/routes/tenant/events';
+import {
+    CalendarDays,
+    DollarSign,
+    Plus,
+    QrCode,
+    Ticket,
+    Users,
+} from 'lucide-react';
+import { attendees, checkin, create, edit } from '@/routes/tenant/events';
 
 type EventRow = {
     id: number;
@@ -11,13 +18,34 @@ type EventRow = {
     starts_at: string;
     capacity: number | null;
     tickets_sold: number;
+    revenue: number;
     is_past: boolean;
 };
 
 type Props = {
     events: EventRow[];
-    stats: { total: number; published: number; tickets_sold: number };
+    stats: {
+        total: number;
+        published: number;
+        tickets_sold: number;
+        revenue: number;
+        currency: string;
+    };
 };
+
+function money(cents: number, currency: string): string {
+    const code = /^[A-Za-z]{3}$/.test(currency) ? currency : 'USD';
+
+    try {
+        return new Intl.NumberFormat(undefined, {
+            style: 'currency',
+            currency: code,
+            maximumFractionDigits: 0,
+        }).format(cents / 100);
+    } catch {
+        return `${code} ${Math.round(cents / 100).toLocaleString()}`;
+    }
+}
 
 const statusStyles: Record<string, string> = {
     published: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
@@ -58,7 +86,7 @@ export default function EventsIndex({ events, stats }: Props) {
                     </Link>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
                         icon={<CalendarDays className="size-4.5" />}
                         value={String(stats.total)}
@@ -73,6 +101,11 @@ export default function EventsIndex({ events, stats }: Props) {
                         icon={<Ticket className="size-4.5" />}
                         value={stats.tickets_sold.toLocaleString()}
                         label="Tickets sold"
+                    />
+                    <StatCard
+                        icon={<DollarSign className="size-4.5" />}
+                        value={money(stats.revenue, stats.currency)}
+                        label="Ticket revenue"
                     />
                 </div>
 
@@ -95,6 +128,9 @@ export default function EventsIndex({ events, stats }: Props) {
                                         </th>
                                         <th className="px-4 py-3 text-right font-medium">
                                             Sold
+                                        </th>
+                                        <th className="px-4 py-3 text-right font-medium">
+                                            Revenue
                                         </th>
                                         <th className="px-4 py-3 font-medium">
                                             Status
@@ -135,6 +171,12 @@ export default function EventsIndex({ events, stats }: Props) {
                                                     ? ` / ${event.capacity}`
                                                     : ''}
                                             </td>
+                                            <td className="px-4 py-3 text-right font-medium tabular-nums">
+                                                {money(
+                                                    event.revenue,
+                                                    stats.currency,
+                                                )}
+                                            </td>
                                             <td className="px-4 py-3">
                                                 <span
                                                     className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusStyles[event.status] ?? 'bg-muted'}`}
@@ -142,14 +184,27 @@ export default function EventsIndex({ events, stats }: Props) {
                                                     {event.status}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 text-right">
-                                                <Link
-                                                    href={checkin(event.slug)}
-                                                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                                                >
-                                                    <QrCode className="size-3.5" />
-                                                    Check in
-                                                </Link>
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center justify-end gap-3">
+                                                    <Link
+                                                        href={attendees(
+                                                            event.slug,
+                                                        )}
+                                                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                                                    >
+                                                        <Users className="size-3.5" />
+                                                        Attendees
+                                                    </Link>
+                                                    <Link
+                                                        href={checkin(
+                                                            event.slug,
+                                                        )}
+                                                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                                                    >
+                                                        <QrCode className="size-3.5" />
+                                                        Check in
+                                                    </Link>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

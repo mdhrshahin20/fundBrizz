@@ -368,6 +368,15 @@ Route::middleware([
             Route::get('/events/{event}/edit', [EventController::class, 'edit'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.events.edit');
+            Route::get('/events/{event}/attendees', [EventController::class, 'attendees'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.events.attendees');
+            Route::get('/events/{event}/attendees.csv', [EventController::class, 'exportAttendees'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.events.attendees.export');
+            Route::patch('/events/{event}/tickets/{ticket}/paid', [EventController::class, 'markTicketPaid'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
+                ->name('tenant.events.tickets.paid');
             Route::post('/events/{event}', [EventController::class, 'update'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.events.update');

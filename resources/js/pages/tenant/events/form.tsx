@@ -1,7 +1,21 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    ExternalLink,
+    Plus,
+    QrCode,
+    Ticket,
+    Trash2,
+    Users,
+} from 'lucide-react';
 import InputError from '@/components/input-error';
-import { index, store, update } from '@/routes/tenant/events';
+import {
+    attendees,
+    checkin,
+    index,
+    store,
+    update,
+} from '@/routes/tenant/events';
 
 type TicketRow = {
     id?: number;
@@ -10,6 +24,28 @@ type TicketRow = {
     quantity: string;
     sold?: number;
 };
+
+type EventStats = {
+    registrations: number;
+    confirmed: number;
+    checked_in: number;
+    revenue: number;
+    currency: string;
+};
+
+function money(cents: number, currency: string): string {
+    const code = /^[A-Za-z]{3}$/.test(currency) ? currency : 'USD';
+
+    try {
+        return new Intl.NumberFormat(undefined, {
+            style: 'currency',
+            currency: code,
+            maximumFractionDigits: 0,
+        }).format(cents / 100);
+    } catch {
+        return `${code} ${Math.round(cents / 100).toLocaleString()}`;
+    }
+}
 
 type EventData = {
     id: number;
@@ -32,12 +68,15 @@ type EventData = {
     }[];
 };
 
-type Props = { event: EventData | null };
+type Props = {
+    event: EventData | null;
+    stats?: EventStats;
+};
 
 const controlClass =
     'h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring';
 
-export default function EventForm({ event }: Props) {
+export default function EventForm({ event, stats }: Props) {
     const isEdit = event !== null;
 
     const form = useForm<{
@@ -137,6 +176,57 @@ export default function EventForm({ event }: Props) {
                     </div>
                 </div>
 
+                {/* Registrations summary — full list lives on the Attendees page */}
+                {isEdit && stats && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+                        <div className="flex flex-wrap gap-6 text-sm">
+                            <span className="flex items-center gap-2">
+                                <Users className="size-4 text-muted-foreground" />
+                                <span className="font-semibold tabular-nums">
+                                    {stats.registrations}
+                                </span>
+                                <span className="text-muted-foreground">
+                                    registered
+                                </span>
+                            </span>
+                            <span className="flex items-center gap-2">
+                                <Ticket className="size-4 text-muted-foreground" />
+                                <span className="font-semibold tabular-nums">
+                                    {money(stats.revenue, stats.currency)}
+                                </span>
+                                <span className="text-muted-foreground">
+                                    revenue
+                                </span>
+                            </span>
+                            <span className="flex items-center gap-2">
+                                <QrCode className="size-4 text-muted-foreground" />
+                                <span className="font-semibold tabular-nums">
+                                    {stats.checked_in}/{stats.confirmed}
+                                </span>
+                                <span className="text-muted-foreground">
+                                    checked in
+                                </span>
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Link
+                                href={attendees(event.slug)}
+                                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-input px-4 text-sm font-medium hover:bg-muted"
+                            >
+                                <Users className="size-4" />
+                                View attendees
+                            </Link>
+                            <Link
+                                href={checkin(event.slug)}
+                                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                            >
+                                <QrCode className="size-3.5" />
+                                Check-in
+                            </Link>
+                        </div>
+                    </div>
+                )}
+
                 {/* Details */}
                 <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
                     <div className="grid gap-1.5">
@@ -229,7 +319,9 @@ export default function EventForm({ event }: Props) {
                             <InputError message={errors.capacity} />
                         </div>
                         <div className="grid gap-1.5">
-                            <label className="text-sm font-medium">Status</label>
+                            <label className="text-sm font-medium">
+                                Status
+                            </label>
                             <select
                                 className={controlClass}
                                 value={data.status}

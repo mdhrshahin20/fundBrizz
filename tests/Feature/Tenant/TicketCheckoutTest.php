@@ -8,8 +8,12 @@ use App\Models\Event;
 use App\Models\Tenant;
 use App\Models\Ticket;
 use App\Models\TicketType;
+use App\Models\User;
+use App\Support\RolesAndPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -182,6 +186,145 @@ class TicketCheckoutTest extends TestCase
                 ->where('event.title', fn (string $t): bool => $t !== '')
                 ->where('tickets.0.holder_name', 'Scan Me')
                 ->where('tickets.0.qr', fn (string $qr): bool => str_contains($qr, '<svg')));
+    }
+
+    public function test_the_admin_event_page_shows_registrations(): void
+    {
+        [$slug, $typeId] = $this->makeEvent(price: 5000, quantity: 50);
+
+        $this->post($this->url("/e/{$slug}/tickets"), [
+            'ticket_type_id' => $typeId,
+            'quantity' => 2,
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $admin = $this->tenant->run(function () {
+            $user = User::create([
+                'name' => 'Admin',
+                'email' => 'admin@tix.com',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]);
+            $user->assignRole(RolesAndPermissions::ADMIN);
+
+            return $user;
+        });
+
+        $this->actingAs($admin)
+            ->get($this->url("/events/{$slug}/edit"))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('tenant/events/form')
+                ->where('stats.registrations', 2)
+                ->where('stats.revenue', 10000));
+    }
+
+    public function test_the_attendees_page_lists_registrations(): void
+    {
+        [$slug, $typeId] = $this->makeEvent(price: 5000, quantity: 50);
+
+        $this->post($this->url("/e/{$slug}/tickets"), [
+            'ticket_type_id' => $typeId,
+            'quantity' => 2,
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $admin = $this->tenant->run(function () {
+            $user = User::create([
+                'name' => 'Admin',
+                'email' => 'attendees@tix.com',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]);
+            $user->assignRole(RolesAndPermissions::ADMIN);
+
+            return $user;
+        });
+
+        $this->actingAs($admin)
+            ->get($this->url("/events/{$slug}/attendees"))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('tenant/events/attendees')
+                ->where('event.slug', $slug)
+                ->has('registrations', 2)
+                ->where('registrations.0.name', 'Ada Lovelace')
+                ->where('stats.revenue', 10000));
+    }
+
+    public function test_an_admin_can_export_attendees_as_csv(): void
+    {
+        [$slug, $typeId] = $this->makeEvent(price: 5000, quantity: 50);
+
+        $this->post($this->url("/e/{$slug}/tickets"), [
+            'ticket_type_id' => $typeId,
+            'quantity' => 1,
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $admin = $this->tenant->run(function () {
+            $user = User::create([
+                'name' => 'Admin',
+                'email' => 'admin2@tix.com',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]);
+            $user->assignRole(RolesAndPermissions::ADMIN);
+
+            return $user;
+        });
+
+        $response = $this->actingAs($admin)->get($this->url("/events/{$slug}/attendees.csv"));
+
+        $response->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $response->headers->get('content-type'));
+
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('Name,Email', $csv);
+        $this->assertStringContainsString('Ada Lovelace', $csv);
+        $this->assertStringContainsString('ada@example.com,General,50.00,confirmed,no', $csv);
+    }
+
+    public function test_an_admin_can_mark_a_reserved_ticket_as_paid(): void
+    {
+        [$slug, $ticketId] = $this->tenant->run(function (): array {
+            $event = Event::factory()->create(['slug' => 'reserved-gala']);
+            $type = $event->ticketTypes()->create(['name' => 'General', 'price' => 5000]);
+            $ticket = $event->tickets()->create([
+                'ticket_type_id' => $type->id,
+                'order_reference' => 'RSVD1',
+                'code' => Ticket::newCode(),
+                'holder_name' => 'Reserved Rita',
+                'holder_email' => 'rita@example.com',
+                'amount' => 5000,
+                'status' => Ticket::STATUS_RESERVED,
+            ]);
+
+            return [$event->slug, $ticket->id];
+        });
+
+        $admin = $this->tenant->run(function () {
+            $user = User::create([
+                'name' => 'Admin',
+                'email' => 'paid@tix.com',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]);
+            $user->assignRole(RolesAndPermissions::ADMIN);
+
+            return $user;
+        });
+
+        $this->actingAs($admin)
+            ->patch($this->url("/events/{$slug}/tickets/{$ticketId}/paid"))
+            ->assertRedirect();
+
+        $this->tenant->run(function () use ($ticketId): void {
+            $this->assertSame(Ticket::STATUS_CONFIRMED, Ticket::find($ticketId)->status);
+        });
     }
 
     public function test_a_past_event_cannot_sell_tickets(): void
