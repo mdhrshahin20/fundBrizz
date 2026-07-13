@@ -13,6 +13,7 @@ use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
 use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
+use Stancl\Tenancy\Database\TenantCollection;
 
 /**
  * The central Tenant record. One tenant == one isolated database + one (or more)
@@ -383,13 +384,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     /**
      * The sibling workspaces sharing this tenant's enterprise account (including
      * this one), ordered by name. Empty when the workspace isn't in a group.
-     *
-     * @return \Illuminate\Support\Collection<int, self>
      */
-    public function groupWorkspaces(): \Illuminate\Support\Collection
+    public function groupWorkspaces(): TenantCollection
     {
         if ($this->enterprise_account_id === null) {
-            return collect();
+            return new TenantCollection;
         }
 
         return self::query()

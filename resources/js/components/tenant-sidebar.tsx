@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Building2,
     CalendarDays,
     ChartColumn,
     Code2,
@@ -47,8 +48,8 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
 import { gettingStarted } from '@/routes/tenant';
 import { index as analyticsIndex } from '@/routes/tenant/analytics';
-import { index as auditIndex } from '@/routes/tenant/audit';
 import { index as apiKeysIndex } from '@/routes/tenant/api-keys';
+import { index as auditIndex } from '@/routes/tenant/audit';
 import { index as automationsIndex } from '@/routes/tenant/automations';
 import { show as billingShow } from '@/routes/tenant/billing';
 import { edit as brandingEdit } from '@/routes/tenant/branding';
@@ -63,11 +64,12 @@ import { index as grantsIndex } from '@/routes/tenant/grants';
 import { index as insightsIndex } from '@/routes/tenant/insights';
 import { index as membersIndex } from '@/routes/tenant/members';
 import { edit as organizationEdit } from '@/routes/tenant/organization';
+import { index as organizationsIndex } from '@/routes/tenant/organizations';
 import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
-import { index as rolesIndex } from '@/routes/tenant/roles';
 import { index as reportsIndex } from '@/routes/tenant/reports';
+import { index as rolesIndex } from '@/routes/tenant/roles';
 import { index as volunteersIndex } from '@/routes/tenant/volunteers';
 import { index as webhooksIndex } from '@/routes/tenant/webhooks';
 import { edit as websiteEdit } from '@/routes/tenant/website';
@@ -213,6 +215,11 @@ export function TenantSidebar() {
             title: 'Roles',
             href: rolesIndex(),
             icon: ShieldCheck,
+        },
+        can('settings.view') && {
+            title: 'Organizations',
+            href: organizationsIndex(),
+            icon: Building2,
         },
         can('billing.view') && {
             title: 'Billing',

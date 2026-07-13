@@ -28,6 +28,7 @@ use App\Http\Controllers\Tenant\InsightsController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\OrganizationController;
+use App\Http\Controllers\Tenant\OrganizationGroupController;
 use App\Http\Controllers\Tenant\P2PController;
 use App\Http\Controllers\Tenant\PaymentGatewayController;
 use App\Http\Controllers\Tenant\PublicCampaignController;
@@ -326,6 +327,11 @@ Route::middleware([
         Route::put('/white-label', [WhiteLabelController::class, 'update'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
             ->name('tenant.white-label.update');
+
+        // Org-of-orgs console (combined overview across grouped workspaces).
+        Route::get('/organizations', [OrganizationGroupController::class, 'index'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.organizations.index');
 
         // Team member management, gated behind an active subscription or trial
         // and the matching permission (seeded per-tenant via spatie).

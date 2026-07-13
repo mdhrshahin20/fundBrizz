@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
+use App\Models\EnterpriseAccount;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\RolesAndPermissions;
@@ -61,6 +62,37 @@ class TenantSeeder extends Seeder
         foreach (self::TENANTS as $spec) {
             $this->seedTenant($spec);
         }
+
+        $this->linkDemoEnterpriseGroup();
+    }
+
+    /**
+     * Group the Acme + Globex demo workspaces under a shared enterprise account
+     * so the org-of-orgs console has something to show. Idempotent.
+     */
+    private function linkDemoEnterpriseGroup(): void
+    {
+        // Idempotent: the demo group is created at most once.
+        if (EnterpriseAccount::query()->where('name', 'Acme Group')->exists()) {
+            return;
+        }
+
+        $tenantIds = Domain::query()
+            ->whereIn('domain', ['acme', 'globex'])
+            ->pluck('tenant_id');
+
+        if ($tenantIds->count() < 2) {
+            return;
+        }
+
+        $account = EnterpriseAccount::create([
+            'name' => 'Acme Group',
+            'owner_email' => 'alice@acme.test',
+        ]);
+
+        Tenant::query()
+            ->whereIn('id', $tenantIds)
+            ->update(['enterprise_account_id' => $account->id]);
     }
 
     /**

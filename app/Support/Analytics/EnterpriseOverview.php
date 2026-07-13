@@ -6,7 +6,8 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Donor;
 use App\Models\Tenant;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Collection as SupportCollection;
+use Stancl\Tenancy\Database\TenantCollection;
 
 /**
  * Aggregates headline fundraising metrics across every workspace in an
@@ -17,15 +18,18 @@ use Illuminate\Support\Collection;
 class EnterpriseOverview
 {
     /**
-     * @param  Collection<int, Tenant>  $tenants
+     * @param  SupportCollection<int, Tenant>|TenantCollection  $tenants
      * @return array{
      *     workspaces: list<array{id: string, name: string, url: string|null, donors: int, raised: int, campaigns: int}>,
      *     totals: array{workspaces: int, donors: int, raised: int, campaigns: int}
      * }
      */
-    public function build(Collection $tenants): array
+    public function build(SupportCollection|TenantCollection $tenants): array
     {
-        $workspaces = $tenants->map(function (Tenant $tenant): array {
+        $workspaces = [];
+
+        foreach ($tenants as $tenant) {
+            /** @var Tenant $tenant */
             /** @var array{donors: int, raised: int, campaigns: int} $stats */
             $stats = $tenant->run(fn (): array => [
                 'donors' => Donor::query()->count(),
@@ -37,7 +41,7 @@ class EnterpriseOverview
                     ->count(),
             ]);
 
-            return [
+            $workspaces[] = [
                 'id' => (string) $tenant->getTenantKey(),
                 'name' => (string) $tenant->name,
                 'url' => $tenant->url('/dashboard'),
@@ -45,7 +49,7 @@ class EnterpriseOverview
                 'raised' => $stats['raised'],
                 'campaigns' => $stats['campaigns'],
             ];
-        })->values()->all();
+        }
 
         return [
             'workspaces' => $workspaces,
