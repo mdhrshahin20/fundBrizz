@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AiSettingsController;
 use App\Http\Controllers\Admin\ApiKeyController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BillingGatewayController;
@@ -219,6 +220,10 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         Route::put('/settings/email', [EmailSettingsController::class, 'update'])->name('settings.email.update');
         Route::put('/settings/email/template', [EmailSettingsController::class, 'updateTemplate'])->name('settings.email.template');
         Route::post('/settings/email/test', [EmailSettingsController::class, 'sendTest'])->name('settings.email.test');
+
+        // AI Assistant (Anthropic) configuration.
+        Route::get('/settings/ai', [AiSettingsController::class, 'edit'])->name('settings.ai');
+        Route::put('/settings/ai', [AiSettingsController::class, 'update'])->name('settings.ai.update');
     });
 
     // Audit log + system health — the "Logs" permission group.

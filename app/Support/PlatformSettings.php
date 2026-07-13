@@ -30,6 +30,12 @@ class PlatformSettings
         'mail_encryption' => 'tls',
         'billing_provider' => 'stripe',
         'paddle_environment' => 'sandbox',
+        // AI Assistant. The API key is stored separately (encrypted) and never
+        // echoed back to the UI. Provider = anthropic | openai | gemini.
+        'ai_enabled' => '0',
+        'ai_provider' => 'anthropic',
+        'ai_model' => 'claude-haiku-4-5-20251001',
+        'ai_max_tokens' => '1200',
     ];
 
     /**

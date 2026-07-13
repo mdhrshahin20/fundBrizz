@@ -58,7 +58,11 @@ import { index as invoicesIndex } from '@/routes/admin/invoices';
 import { index as notificationsIndex } from '@/routes/admin/notifications';
 import { index as plansIndex } from '@/routes/admin/plans';
 import { index as rolesIndex } from '@/routes/admin/roles';
-import { edit as settingsEdit, email as settingsEmail } from '@/routes/admin/settings';
+import {
+    ai as settingsAi,
+    edit as settingsEdit,
+    email as settingsEmail,
+} from '@/routes/admin/settings';
 import { index as staffIndex } from '@/routes/admin/staff';
 import { index as systemIndex } from '@/routes/admin/system';
 import { index as taxesIndex } from '@/routes/admin/taxes';
@@ -198,6 +202,7 @@ const groups: { label: string; items: AdminNavItem[] }[] = [
                 children: [
                     { title: 'Global settings', href: settingsEdit() },
                     { title: 'Email settings', href: settingsEmail() },
+                    { title: 'AI settings', href: settingsAi() },
                 ],
             },
         ],
@@ -207,8 +212,8 @@ const groups: { label: string; items: AdminNavItem[] }[] = [
 export function AdminSidebar() {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const accessible =
-        usePage<{ auth: { platform: { groups: string[] } | null } }>().props.auth
-            .platform?.groups ?? null;
+        usePage<{ auth: { platform: { groups: string[] } | null } }>().props
+            .auth.platform?.groups ?? null;
 
     const visibleGroups = groups
         .map((group) => ({
@@ -275,31 +280,35 @@ export function AdminSidebar() {
                                             </CollapsibleTrigger>
                                             <CollapsibleContent>
                                                 <SidebarMenuSub>
-                                                    {item.children.map((child) => (
-                                                        <SidebarMenuSubItem
-                                                            key={child.title}
-                                                        >
-                                                            <SidebarMenuSubButton
-                                                                asChild
-                                                                isActive={isCurrentUrl(
-                                                                    child.href,
-                                                                )}
+                                                    {item.children.map(
+                                                        (child) => (
+                                                            <SidebarMenuSubItem
+                                                                key={
+                                                                    child.title
+                                                                }
                                                             >
-                                                                <Link
-                                                                    href={
-                                                                        child.href
-                                                                    }
-                                                                    prefetch
+                                                                <SidebarMenuSubButton
+                                                                    asChild
+                                                                    isActive={isCurrentUrl(
+                                                                        child.href,
+                                                                    )}
                                                                 >
-                                                                    <span>
-                                                                        {
-                                                                            child.title
+                                                                    <Link
+                                                                        href={
+                                                                            child.href
                                                                         }
-                                                                    </span>
-                                                                </Link>
-                                                            </SidebarMenuSubButton>
-                                                        </SidebarMenuSubItem>
-                                                    ))}
+                                                                        prefetch
+                                                                    >
+                                                                        <span>
+                                                                            {
+                                                                                child.title
+                                                                            }
+                                                                        </span>
+                                                                    </Link>
+                                                                </SidebarMenuSubButton>
+                                                            </SidebarMenuSubItem>
+                                                        ),
+                                                    )}
                                                 </SidebarMenuSub>
                                             </CollapsibleContent>
                                         </SidebarMenuItem>

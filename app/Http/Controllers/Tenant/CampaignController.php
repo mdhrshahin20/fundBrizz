@@ -9,6 +9,7 @@ use App\Models\Campaign;
 use App\Models\CampaignUpdate;
 use App\Models\CampaignVisit;
 use App\Models\Donation;
+use App\Support\Ai\AiClient;
 use App\Support\PlanFeatures;
 use App\Support\RolesAndPermissions;
 use Illuminate\Database\Eloquent\Builder;
@@ -108,6 +109,7 @@ class CampaignController extends Controller
     {
         return Inertia::render('tenant/campaigns/form', [
             'campaign' => null,
+            'aiAvailable' => app(AiClient::class)->available(),
         ]);
     }
 
@@ -208,6 +210,7 @@ class CampaignController extends Controller
                     'body' => $update->body,
                     'posted_at' => $update->created_at->toDateString(),
                 ]),
+            'aiAvailable' => app(AiClient::class)->available(),
         ]);
     }
 

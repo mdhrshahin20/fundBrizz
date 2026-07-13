@@ -41,6 +41,8 @@ final class PlanFeatures
 
     public const DATA_IMPORT = 'data_import';
 
+    public const AI_ASSISTANT = 'ai_assistant';
+
     // Usage limit keys.
     public const LIMIT_MEMBERS = 'members';
 
@@ -80,6 +82,7 @@ final class PlanFeatures
             self::ADVANCED_ANALYTICS => 'Advanced analytics',
             self::INTEGRATIONS => 'Integrations',
             self::SSO => 'SSO',
+            self::AI_ASSISTANT => 'AI Assistant',
             self::AUDIT_LOG => 'Audit logs',
             self::ADVANCED_ROLES => 'Roles & permissions',
             self::CUSTOM_DOMAIN => 'Custom domain',

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Tenant\AiController;
 use App\Http\Controllers\Tenant\AnalyticsController;
 use App\Http\Controllers\Tenant\ApiKeyController;
 use App\Http\Controllers\Tenant\AutomationController;
@@ -354,6 +355,14 @@ Route::middleware([
             Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_DELETE)
                 ->name('tenant.campaigns.destroy');
+
+            // AI Assistant — grounded, editable drafts (gated by platform config).
+            Route::post('/ai/campaign-draft', [AiController::class, 'campaignDraft'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.ai.campaign-draft');
+            Route::post('/ai/campaign-coach/{campaign}', [AiController::class, 'campaignCoach'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.ai.campaign-coach');
 
             // Events & ticketing (admin management; checkout is public).
             Route::get('/events', [EventController::class, 'index'])

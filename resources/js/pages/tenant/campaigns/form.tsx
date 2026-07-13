@@ -7,9 +7,12 @@ import {
     ImagePlus,
     Megaphone,
     Plus,
+    Sparkles,
     Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { AiCampaignDrawer } from '@/components/ai-campaign-drawer';
+import { AiCoachDrawer } from '@/components/ai-coach-drawer';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -125,6 +128,7 @@ type CampaignUpdate = {
 type Props = {
     campaign: ExistingCampaign | null;
     updates?: CampaignUpdate[];
+    aiAvailable?: boolean;
 };
 
 type SharedProps = {
@@ -219,7 +223,13 @@ function TemplateThumb({ id, brand }: { id: string; brand: string }) {
     );
 }
 
-export default function CampaignForm({ campaign, updates = [] }: Props) {
+export default function CampaignForm({
+    campaign,
+    updates = [],
+    aiAvailable = false,
+}: Props) {
+    const [aiOpen, setAiOpen] = useState(false);
+    const [coachOpen, setCoachOpen] = useState(false);
     const editing = campaign !== null;
     const { tenant } = usePage<SharedProps>().props;
     const brand = tenant?.branding.primary_color ?? '#10b981';
@@ -475,6 +485,28 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                     {/* Editor */}
                     <form onSubmit={submit} className="flex flex-col gap-8">
                         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
+                            {aiAvailable && (
+                                <div className="flex flex-wrap justify-end gap-2">
+                                    {editing && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setCoachOpen(true)}
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-medium text-primary hover:bg-primary/10"
+                                        >
+                                            <Sparkles className="size-4" />
+                                            AI Coach
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setAiOpen(true)}
+                                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-4 text-sm font-medium text-primary hover:bg-primary/10"
+                                    >
+                                        <Sparkles className="size-4" />
+                                        Draft with AI
+                                    </button>
+                                </div>
+                            )}
                             <div className="grid gap-2">
                                 <Label htmlFor="title">
                                     Title
@@ -1112,6 +1144,33 @@ export default function CampaignForm({ campaign, updates = [] }: Props) {
                     </section>
                 )}
             </div>
+
+            <AiCampaignDrawer
+                open={aiOpen}
+                onClose={() => setAiOpen(false)}
+                currentTitle={data.title}
+                onInsert={(payload) => {
+                    if (payload.title !== undefined) {
+                        setData('title', payload.title);
+                    }
+
+                    if (payload.summary !== undefined) {
+                        setData('summary', payload.summary);
+                    }
+
+                    if (payload.story !== undefined) {
+                        setData('story', payload.story);
+                    }
+                }}
+            />
+
+            {campaign && (
+                <AiCoachDrawer
+                    open={coachOpen}
+                    onClose={() => setCoachOpen(false)}
+                    campaignId={campaign.id}
+                />
+            )}
         </>
     );
 }
