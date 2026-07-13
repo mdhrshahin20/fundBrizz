@@ -133,6 +133,7 @@ class PublicCampaignController extends Controller
             'tenant' => [
                 'name' => tenant()->name,
                 'branding' => tenant()->branding(),
+                'white_label' => tenant()->whiteLabel(),
             ],
             'seo' => $this->seoPayload($campaign),
             'campaign' => [

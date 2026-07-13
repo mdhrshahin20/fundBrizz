@@ -63,8 +63,16 @@ type Update = {
     posted_at: string;
 };
 
+type WhiteLabel = {
+    show_platform_credit: boolean;
+    platform_name: string;
+    platform_url: string;
+    support_email: string | null;
+    footer_note: string | null;
+};
+
 type Props = {
-    tenant: { name: string; branding: Branding };
+    tenant: { name: string; branding: Branding; white_label?: WhiteLabel };
     seo: {
         title: string;
         description: string | null;
@@ -1139,6 +1147,37 @@ export default function PublicCampaign({
                     </div>
                 </div>
             </main>
+
+            {/* White-label footer: org note, support contact, optional platform credit */}
+            <footer className="mx-auto max-w-6xl px-4 pb-24 pt-8 text-center text-xs text-muted-foreground lg:pb-8">
+                <p>
+                    © {new Date().getFullYear()} {tenant.name}
+                    {tenant.white_label?.footer_note && (
+                        <> · {tenant.white_label.footer_note}</>
+                    )}
+                </p>
+                {tenant.white_label?.support_email && (
+                    <p className="mt-1">
+                        <a
+                            href={`mailto:${tenant.white_label.support_email}`}
+                            className="hover:underline"
+                        >
+                            {tenant.white_label.support_email}
+                        </a>
+                    </p>
+                )}
+                {tenant.white_label?.show_platform_credit && (
+                    <p className="mt-2 opacity-70">
+                        Powered by{' '}
+                        <a
+                            href={tenant.white_label.platform_url}
+                            className="hover:underline"
+                        >
+                            {tenant.white_label.platform_name}
+                        </a>
+                    </p>
+                )}
+            </footer>
 
             {/* Sticky mobile donate bar */}
             {acceptsDonations && (

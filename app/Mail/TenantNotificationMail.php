@@ -53,6 +53,9 @@ class TenantNotificationMail extends Mailable
                 'organization' => $this->organization,
                 'branding' => $this->branding,
                 'unsubscribeUrl' => $this->unsubscribeUrl,
+                // Resolved from the active tenant at render time so every caller
+                // gets the plan-gated white-label footer without threading it in.
+                'whiteLabel' => tenant()->whiteLabel(),
             ],
         );
     }

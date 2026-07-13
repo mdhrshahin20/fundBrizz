@@ -32,8 +32,17 @@
                     <tr>
                         <td style="padding:20px 32px; border-top:1px solid #e5e7eb; color:#9ca3af; font-size:12px;">
                             Sent by {{ $organization }}
+                            @if (! empty($whiteLabel['support_email']))
+                                · <a href="mailto:{{ $whiteLabel['support_email'] }}" style="color:#9ca3af; text-decoration:underline;">{{ $whiteLabel['support_email'] }}</a>
+                            @endif
+                            @if (! empty($whiteLabel['footer_note']))
+                                <br>{{ $whiteLabel['footer_note'] }}
+                            @endif
                             @if (! empty($unsubscribeUrl))
                                 <br><a href="{{ $unsubscribeUrl }}" style="color:#9ca3af; text-decoration:underline;">Unsubscribe from these emails</a>
+                            @endif
+                            @if (! empty($whiteLabel['show_platform_credit']) && ! empty($whiteLabel['platform_name']))
+                                <br><span style="color:#c4c8cf;">Powered by <a href="{{ $whiteLabel['platform_url'] ?? '#' }}" style="color:#c4c8cf; text-decoration:underline;">{{ $whiteLabel['platform_name'] }}</a></span>
                             @endif
                         </td>
                     </tr>

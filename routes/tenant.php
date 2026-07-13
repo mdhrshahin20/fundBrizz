@@ -44,6 +44,7 @@ use App\Http\Controllers\Tenant\TourController;
 use App\Http\Controllers\Tenant\VolunteerController;
 use App\Http\Controllers\Tenant\WebhookController;
 use App\Http\Controllers\Tenant\WebsiteController;
+use App\Http\Controllers\Tenant\WhiteLabelController;
 use App\Http\Controllers\Tenant\WidgetController;
 use App\Support\RolesAndPermissions;
 use Illuminate\Support\Facades\Route;
@@ -315,6 +316,14 @@ Route::middleware([
         Route::delete('/domain', [DomainController::class, 'destroy'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
             ->name('tenant.domain.destroy');
+
+        // White-label controls (plan-gated in the resolver; page always renders).
+        Route::get('/white-label', [WhiteLabelController::class, 'edit'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.white-label.edit');
+        Route::put('/white-label', [WhiteLabelController::class, 'update'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.white-label.update');
 
         // Team member management, gated behind an active subscription or trial
         // and the matching permission (seeded per-tenant via spatie).

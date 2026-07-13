@@ -53,6 +53,7 @@ type Strategy = {
 /** Defensive currency formatter — tenant currency may be unset (per-campaign). */
 function money(cents: number, currency: string): string {
     const code = /^[A-Za-z]{3}$/.test(currency) ? currency : 'USD';
+
     try {
         return new Intl.NumberFormat(undefined, {
             style: 'currency',

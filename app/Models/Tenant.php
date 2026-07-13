@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\BrandFonts;
 use App\Support\PlanFeatures;
+use App\Support\PlatformSettings;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Laravel\Cashier\Billable as StripeBillable;
@@ -53,6 +54,9 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string|null $custom_domain_token virtual (data JSON) — DNS TXT ownership-verification token
  * @property string|null $custom_domain_verified_at virtual (data JSON) — custom-domain verification timestamp
  * @property string|null $onboarded_at virtual (data JSON) — onboarding completion timestamp
+ * @property bool|null $white_label_hide_credit virtual (data JSON) — hide the platform credit (white-label plans only)
+ * @property string|null $white_label_support_email virtual (data JSON) — donor-facing support address shown in footers
+ * @property string|null $white_label_footer_note virtual (data JSON) — custom footer line on hosted pages + emails
  * @property string|null $tax_id virtual (data JSON) — org tax / charity number
  * @property string|null $receipt_statement virtual (data JSON) — receipt footer statement
  * @property bool|null $receipts_enabled virtual (data JSON) — issue tax receipts
@@ -217,6 +221,43 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'font_google' => BrandFonts::FONTS[$fontKey]['google'],
             'dark_mode' => $this->darkMode(),
             'tagline' => is_string($this->tagline) ? $this->tagline : null,
+        ];
+    }
+
+    /**
+     * The resolved white-label configuration for donor-facing surfaces (hosted
+     * pages + emails). Every custom setting is gated on the plan entitlement:
+     * workspaces without {@see PlanFeatures::WHITE_LABEL} always show the
+     * platform credit and ignore the custom sender/footer overrides.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     show_platform_credit: bool,
+     *     platform_name: string,
+     *     platform_url: string,
+     *     support_email: string|null,
+     *     footer_note: string|null
+     * }
+     */
+    public function whiteLabel(): array
+    {
+        $allowed = $this->planAllows(PlanFeatures::WHITE_LABEL);
+
+        $hideCredit = $allowed && (bool) $this->white_label_hide_credit;
+        $supportEmail = $allowed && is_string($this->white_label_support_email) && $this->white_label_support_email !== ''
+            ? $this->white_label_support_email
+            : null;
+        $footerNote = $allowed && is_string($this->white_label_footer_note) && $this->white_label_footer_note !== ''
+            ? $this->white_label_footer_note
+            : null;
+
+        return [
+            'enabled' => $allowed,
+            'show_platform_credit' => ! $hideCredit,
+            'platform_name' => (string) PlatformSettings::get('platform_name'),
+            'platform_url' => url('/'),
+            'support_email' => $supportEmail,
+            'footer_note' => $footerNote,
         ];
     }
 

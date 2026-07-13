@@ -5,6 +5,7 @@ import {
     Code2,
     Contact,
     CreditCard,
+    Fingerprint,
     FileText,
     Gauge,
     Globe,
@@ -66,6 +67,7 @@ import { index as reportsIndex } from '@/routes/tenant/reports';
 import { index as volunteersIndex } from '@/routes/tenant/volunteers';
 import { index as webhooksIndex } from '@/routes/tenant/webhooks';
 import { edit as websiteEdit } from '@/routes/tenant/website';
+import { edit as whiteLabelEdit } from '@/routes/tenant/white-label';
 import { index as widgetsIndex } from '@/routes/tenant/widgets';
 import type { NavItem } from '@/types';
 
@@ -228,6 +230,11 @@ export function TenantSidebar() {
             title: 'Domain',
             href: domainEdit(),
             icon: Globe,
+        },
+        can('settings.view') && {
+            title: 'White-label',
+            href: whiteLabelEdit(),
+            icon: Fingerprint,
         },
         can('settings.view') && {
             title: 'Emails',
