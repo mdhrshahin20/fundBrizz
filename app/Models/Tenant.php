@@ -29,6 +29,7 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * @property string|null $stripe_connect_id
  * @property bool $stripe_connect_charges_enabled
  * @property bool $stripe_connect_details_submitted
+ * @property int|null $enterprise_account_id org-of-orgs grouping (central column)
  * @property string|null $primary_color virtual (data JSON) — org brand colour
  * @property string|null $logo_url virtual (data JSON) — org logo URL (legacy / external)
  * @property string|null $logo_path virtual (data JSON) — uploaded logo asset path
@@ -302,6 +303,8 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'stripe_connect_id',
             'stripe_connect_charges_enabled',
             'stripe_connect_details_submitted',
+            // Org-of-orgs: the enterprise account this workspace belongs to.
+            'enterprise_account_id',
         ];
     }
 
@@ -364,6 +367,35 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * The enterprise account (org-of-orgs group) this workspace belongs to, if
+     * any (central DB).
+     *
+     * @return BelongsTo<EnterpriseAccount, $this>
+     */
+    public function enterpriseAccount(): BelongsTo
+    {
+        return $this->belongsTo(EnterpriseAccount::class);
+    }
+
+    /**
+     * The sibling workspaces sharing this tenant's enterprise account (including
+     * this one), ordered by name. Empty when the workspace isn't in a group.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function groupWorkspaces(): \Illuminate\Support\Collection
+    {
+        if ($this->enterprise_account_id === null) {
+            return collect();
+        }
+
+        return self::query()
+            ->where('enterprise_account_id', $this->enterprise_account_id)
+            ->orderBy('name')
+            ->get();
     }
 
     /**

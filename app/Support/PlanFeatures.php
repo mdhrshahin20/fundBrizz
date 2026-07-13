@@ -43,6 +43,8 @@ final class PlanFeatures
 
     public const AI_ASSISTANT = 'ai_assistant';
 
+    public const MULTI_WORKSPACE = 'multi_workspace';
+
     // Usage limit keys.
     public const LIMIT_MEMBERS = 'members';
 
@@ -83,6 +85,7 @@ final class PlanFeatures
             self::INTEGRATIONS => 'Integrations',
             self::SSO => 'SSO',
             self::AI_ASSISTANT => 'AI Assistant',
+            self::MULTI_WORKSPACE => 'Multi-workspace (org-of-orgs)',
             self::AUDIT_LOG => 'Audit logs',
             self::ADVANCED_ROLES => 'Roles & permissions',
             self::CUSTOM_DOMAIN => 'Custom domain',
