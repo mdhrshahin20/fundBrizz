@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Tenant\AiController;
 use App\Http\Controllers\Tenant\AnalyticsController;
 use App\Http\Controllers\Tenant\ApiKeyController;
+use App\Http\Controllers\Tenant\AuditController;
 use App\Http\Controllers\Tenant\AutomationController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\CampaignController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Tenant\PublicVolunteerController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
+use App\Http\Controllers\Tenant\RoleController;
 use App\Http\Controllers\Tenant\TourController;
 use App\Http\Controllers\Tenant\VolunteerController;
 use App\Http\Controllers\Tenant\WebhookController;
@@ -602,6 +604,25 @@ Route::middleware([
             Route::delete('/members/{user}', [MemberController::class, 'destroy'])
                 ->middleware('can:'.RolesAndPermissions::MEMBERS_DELETE)
                 ->name('tenant.members.destroy');
+
+            // Roles & permissions matrix (editing plan-gated in the controller).
+            Route::get('/roles', [RoleController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::MEMBERS_VIEW)
+                ->name('tenant.roles.index');
+            Route::post('/roles', [RoleController::class, 'store'])
+                ->middleware('can:'.RolesAndPermissions::MEMBERS_UPDATE)
+                ->name('tenant.roles.store');
+            Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])
+                ->middleware('can:'.RolesAndPermissions::MEMBERS_UPDATE)
+                ->name('tenant.roles.permissions');
+            Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+                ->middleware('can:'.RolesAndPermissions::MEMBERS_DELETE)
+                ->name('tenant.roles.destroy');
+
+            // Workspace activity log (viewing plan-gated in the controller).
+            Route::get('/audit', [AuditController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+                ->name('tenant.audit.index');
         });
     });
 });

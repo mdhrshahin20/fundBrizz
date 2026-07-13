@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\PlanFeatures;
 use App\Support\RolesAndPermissions;
+use App\Support\TenantAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -82,6 +83,13 @@ class MemberController extends Controller
 
         Password::sendResetLink(['email' => $user->email]);
 
+        TenantAudit::record(
+            'member.invited',
+            TenantAudit::MODULE_MEMBERS,
+            $user->email,
+            ['name' => $user->name, 'role' => $data['role']],
+        );
+
         return back()->with('status', "Invitation sent to {$user->email}.");
     }
 
@@ -96,7 +104,16 @@ class MemberController extends Controller
             'role' => ['required', Rule::in([RolesAndPermissions::ADMIN, RolesAndPermissions::MEMBER])],
         ]);
 
+        $previousRole = $user->roles->pluck('name')->first();
         $user->syncRoles([$data['role']]);
+
+        TenantAudit::record(
+            'member.role_changed',
+            TenantAudit::MODULE_MEMBERS,
+            $user->email,
+            ['role' => $data['role']],
+            ['role' => $previousRole],
+        );
 
         return back()->with('status', "{$user->name}'s role updated.");
     }
@@ -108,7 +125,10 @@ class MemberController extends Controller
     {
         $this->guardAgainstOwnerChanges($request, $user);
 
+        $email = (string) $user->email;
         $user->delete();
+
+        TenantAudit::record('member.removed', TenantAudit::MODULE_MEMBERS, $email);
 
         return back()->with('status', 'Member removed.');
     }

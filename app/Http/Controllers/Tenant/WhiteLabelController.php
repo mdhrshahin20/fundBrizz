@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateWhiteLabelRequest;
 use App\Support\PlanFeatures;
 use App\Support\PlatformSettings;
 use App\Support\RolesAndPermissions;
+use App\Support\TenantAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,6 +46,16 @@ class WhiteLabelController extends Controller
             'white_label_support_email' => $data['support_email'] ?? null,
             'white_label_footer_note' => $data['footer_note'] ?? null,
         ])->save();
+
+        TenantAudit::record(
+            'settings.white_label_updated',
+            TenantAudit::MODULE_SETTINGS,
+            null,
+            [
+                'hide_platform_credit' => (bool) ($data['hide_platform_credit'] ?? false),
+                'support_email' => $data['support_email'] ?? null,
+            ],
+        );
 
         return back()->with('status', 'White-label settings saved.');
     }

@@ -20,8 +20,10 @@ import {
     Palette,
     Repeat,
     Rocket,
+    ScrollText,
     Send,
     Settings,
+    ShieldCheck,
     Sparkles,
     UserSearch,
     Users,
@@ -45,6 +47,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { dashboard } from '@/routes';
 import { gettingStarted } from '@/routes/tenant';
 import { index as analyticsIndex } from '@/routes/tenant/analytics';
+import { index as auditIndex } from '@/routes/tenant/audit';
 import { index as apiKeysIndex } from '@/routes/tenant/api-keys';
 import { index as automationsIndex } from '@/routes/tenant/automations';
 import { show as billingShow } from '@/routes/tenant/billing';
@@ -63,6 +66,7 @@ import { edit as organizationEdit } from '@/routes/tenant/organization';
 import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
+import { index as rolesIndex } from '@/routes/tenant/roles';
 import { index as reportsIndex } from '@/routes/tenant/reports';
 import { index as volunteersIndex } from '@/routes/tenant/volunteers';
 import { index as webhooksIndex } from '@/routes/tenant/webhooks';
@@ -205,6 +209,11 @@ export function TenantSidebar() {
             href: membersIndex(),
             icon: Users,
         },
+        can('members.view') && {
+            title: 'Roles',
+            href: rolesIndex(),
+            icon: ShieldCheck,
+        },
         can('billing.view') && {
             title: 'Billing',
             href: billingShow(),
@@ -250,6 +259,11 @@ export function TenantSidebar() {
             title: 'Webhooks',
             href: webhooksIndex(),
             icon: Webhook,
+        },
+        can('settings.view') && {
+            title: 'Audit log',
+            href: auditIndex(),
+            icon: ScrollText,
         },
         can('settings.view') && {
             title: 'Settings',
