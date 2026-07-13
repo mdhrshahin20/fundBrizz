@@ -70,6 +70,7 @@ import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
 import { index as reportsIndex } from '@/routes/tenant/reports';
 import { index as rolesIndex } from '@/routes/tenant/roles';
+import { edit as ssoEdit } from '@/routes/tenant/sso';
 import { index as volunteersIndex } from '@/routes/tenant/volunteers';
 import { index as webhooksIndex } from '@/routes/tenant/webhooks';
 import { edit as websiteEdit } from '@/routes/tenant/website';
@@ -251,6 +252,11 @@ export function TenantSidebar() {
             title: 'White-label',
             href: whiteLabelEdit(),
             icon: Fingerprint,
+        },
+        can('settings.view') && {
+            title: 'Single sign-on',
+            href: ssoEdit(),
+            icon: KeyRound,
         },
         can('settings.view') && {
             title: 'Emails',

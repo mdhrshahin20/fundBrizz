@@ -43,6 +43,7 @@ use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\RoleController;
+use App\Http\Controllers\Tenant\SsoController;
 use App\Http\Controllers\Tenant\TourController;
 use App\Http\Controllers\Tenant\VolunteerController;
 use App\Http\Controllers\Tenant\WebhookController;
@@ -77,6 +78,12 @@ Route::middleware([
     Route::get('/welcome/{token}', function (string $token) {
         return UserImpersonation::makeResponse($token);
     })->name('tenant.impersonate');
+
+    // OIDC single sign-on round-trip (guest: establishes the tenant session).
+    Route::get('/sso/redirect', [SsoController::class, 'redirect'])
+        ->name('tenant.sso.redirect');
+    Route::get('/sso/callback', [SsoController::class, 'callback'])
+        ->name('tenant.sso.callback');
 
     // Public (unauthenticated) hosted fundraising pages + donation submission.
     // No auth/subscription gate — supporters must be able to browse and give freely.
@@ -332,6 +339,14 @@ Route::middleware([
         Route::get('/organizations', [OrganizationGroupController::class, 'index'])
             ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
             ->name('tenant.organizations.index');
+
+        // Single sign-on (OIDC) admin configuration.
+        Route::get('/sso', [SsoController::class, 'edit'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_VIEW)
+            ->name('tenant.sso.edit');
+        Route::put('/sso', [SsoController::class, 'update'])
+            ->middleware('can:'.RolesAndPermissions::SETTINGS_MANAGE)
+            ->name('tenant.sso.update');
 
         // Team member management, gated behind an active subscription or trial
         // and the matching permission (seeded per-tenant via spatie).

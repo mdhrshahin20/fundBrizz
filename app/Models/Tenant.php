@@ -7,6 +7,7 @@ use App\Support\PlanFeatures;
 use App\Support\PlatformSettings;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Laravel\Cashier\Billable as StripeBillable;
 use Laravel\Paddle\Billable as PaddleBillable;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -59,6 +60,12 @@ use Stancl\Tenancy\Database\TenantCollection;
  * @property bool|null $white_label_hide_credit virtual (data JSON) — hide the platform credit (white-label plans only)
  * @property string|null $white_label_support_email virtual (data JSON) — donor-facing support address shown in footers
  * @property string|null $white_label_footer_note virtual (data JSON) — custom footer line on hosted pages + emails
+ * @property bool|null $sso_enabled virtual (data JSON) — OIDC single sign-on toggle
+ * @property string|null $sso_issuer virtual (data JSON) — OIDC issuer / discovery base URL
+ * @property string|null $sso_client_id virtual (data JSON) — OIDC client id
+ * @property string|null $sso_client_secret virtual (data JSON) — OIDC client secret (encrypted)
+ * @property string|null $sso_allowed_domain virtual (data JSON) — restrict sign-in to this email domain
+ * @property string|null $sso_default_role virtual (data JSON) — role granted to JIT-provisioned members
  * @property string|null $tax_id virtual (data JSON) — org tax / charity number
  * @property string|null $receipt_statement virtual (data JSON) — receipt footer statement
  * @property bool|null $receipts_enabled virtual (data JSON) — issue tax receipts
@@ -261,6 +268,37 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'support_email' => $supportEmail,
             'footer_note' => $footerNote,
         ];
+    }
+
+    /**
+     * Whether OIDC single sign-on is fully configured and unlocked for this
+     * workspace (plan feature + enabled + issuer/client credentials present).
+     */
+    public function ssoActive(): bool
+    {
+        return $this->planAllows(PlanFeatures::SSO)
+            && (bool) $this->sso_enabled
+            && is_string($this->sso_issuer) && $this->sso_issuer !== ''
+            && is_string($this->sso_client_id) && $this->sso_client_id !== ''
+            && is_string($this->sso_client_secret) && $this->sso_client_secret !== '';
+    }
+
+    /**
+     * The decrypted OIDC client secret, or null when unset/undecryptable.
+     */
+    public function ssoClientSecret(): ?string
+    {
+        $stored = $this->sso_client_secret;
+
+        if (! is_string($stored) || $stored === '') {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($stored);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
