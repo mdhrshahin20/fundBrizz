@@ -34,6 +34,25 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
+        {{-- Per-tenant Progressive Web App: branded manifest + installable shell --}}
+        @if(tenancy()->initialized)
+            @php($pwaBranding = tenant()->branding())
+            <link rel="manifest" href="/manifest.webmanifest">
+            <meta name="theme-color" content="{{ $pwaBranding['primary_color'] }}">
+            <meta name="mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-status-bar-style" content="default">
+            <meta name="apple-mobile-web-app-title" content="{{ tenant()->name }}">
+            <link rel="apple-touch-icon" href="/pwa-icon.svg">
+            <script>
+                if ('serviceWorker' in navigator) {
+                    window.addEventListener('load', function () {
+                        navigator.serviceWorker.register('/sw.js').catch(function () {});
+                    });
+                }
+            </script>
+        @endif
+
         {{-- Platform analytics keys (set in Global settings) --}}
         @php($gaId = \App\Support\PlatformSettings::get('google_analytics_id'))
         @if($gaId)

@@ -39,6 +39,8 @@ use App\Http\Controllers\Tenant\PublicRecurringController;
 use App\Http\Controllers\Tenant\PublicTicketController;
 use App\Http\Controllers\Tenant\PublicUnsubscribeController;
 use App\Http\Controllers\Tenant\PublicVolunteerController;
+use App\Http\Controllers\Tenant\PwaController;
+use App\Http\Controllers\Tenant\QrController;
 use App\Http\Controllers\Tenant\ReceiptController;
 use App\Http\Controllers\Tenant\RecurringDonationController;
 use App\Http\Controllers\Tenant\ReportController;
@@ -147,6 +149,16 @@ Route::middleware([
         ->name('public.receipt.show');
     Route::get('/r/{token}/pdf', [ReceiptController::class, 'download'])
         ->name('public.receipt.pdf');
+
+    // Progressive Web App shell (branded manifest, icon, service worker, offline).
+    Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])
+        ->name('public.pwa.manifest');
+    Route::get('/pwa-icon.svg', [PwaController::class, 'icon'])
+        ->name('public.pwa.icon');
+    Route::get('/sw.js', [PwaController::class, 'serviceWorker'])
+        ->name('public.pwa.sw');
+    Route::get('/offline', [PwaController::class, 'offline'])
+        ->name('public.pwa.offline');
 
     // Embeddable donation widget (iframe card + JS loader), frameable anywhere.
     Route::get('/embed.js', [EmbedController::class, 'script'])
@@ -374,6 +386,17 @@ Route::middleware([
             Route::get('/campaigns/{campaign}/analytics', [CampaignController::class, 'analytics'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
                 ->name('tenant.campaigns.analytics');
+
+            // Scan-to-donate QR codes: gallery, printable poster, SVG download.
+            Route::get('/qr-posters', [QrController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.qr.index');
+            Route::get('/qr-posters/{campaign}/poster', [QrController::class, 'poster'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.qr.poster');
+            Route::get('/qr-posters/{campaign}/download', [QrController::class, 'download'])
+                ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
+                ->name('tenant.qr.download');
             Route::put('/campaigns/{campaign}', [CampaignController::class, 'update'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_UPDATE)
                 ->name('tenant.campaigns.update');

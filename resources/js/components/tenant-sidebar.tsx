@@ -19,6 +19,7 @@ import {
     Mail,
     Megaphone,
     Palette,
+    QrCode,
     Repeat,
     Rocket,
     ScrollText,
@@ -67,6 +68,7 @@ import { edit as organizationEdit } from '@/routes/tenant/organization';
 import { index as organizationsIndex } from '@/routes/tenant/organizations';
 import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
+import { index as qrIndex } from '@/routes/tenant/qr';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
 import { index as reportsIndex } from '@/routes/tenant/reports';
 import { index as rolesIndex } from '@/routes/tenant/roles';
@@ -146,6 +148,11 @@ export function TenantSidebar() {
             title: 'Widgets',
             href: widgetsIndex(),
             icon: Code2,
+        },
+        can('campaigns.view') && {
+            title: 'QR posters',
+            href: qrIndex(),
+            icon: QrCode,
         },
         can('donations.view') && {
             title: 'Donations',
