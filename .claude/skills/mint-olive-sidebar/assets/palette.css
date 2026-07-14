@@ -1,0 +1,35 @@
+/* ============================================================
+   Mint + Olive palette
+   Drop these custom properties on :root and reference them by
+   var(--token). Every color the sidebar (and matching dashboard)
+   uses is defined here — change a value here, not in components.
+   ============================================================ */
+:root{
+  /* Surfaces */
+  --paper:#F4F5EF;        /* app background — soft green-tinted paper   */
+  --surface:#FFFFFF;      /* cards, sidebar, panels                     */
+  --surface-2:#FBFCF8;    /* subtle raised / hover fill                 */
+
+  /* Olive — structure, text, active states */
+  --olive-900:#2A311C;    /* near-black olive — headings                */
+  --olive-700:#3A4526;    /* deep olive — active nav pill, dark buttons */
+  --olive-500:#5C6B3C;    /* mid olive                                  */
+  --sage:#8A9A6B;         /* muted sage — group icons, secondary strokes*/
+
+  /* Mint — accent, positive signals */
+  --mint:#3FB983;         /* primary accent — progress, links, charts   */
+  --mint-600:#2FA773;     /* mint pressed / text-on-tint                */
+  --mint-tint:#E3F3EA;    /* mint highlight fill, badges, avatars       */
+
+  /* Tints, borders, text */
+  --olive-tint:#ECEFE2;   /* hover fill for nav items, chips            */
+  --border:#E5E8DC;       /* default 1px borders                        */
+  --border-2:#EEF0E7;     /* faint dividers                             */
+  --text:#2A2E22;         /* body text                                  */
+  --text-2:#6C7361;       /* secondary text                             */
+  --text-3:#9AA089;       /* muted labels, placeholders                 */
+
+  /* Optional danger (kept off the green scale so it reads clearly) */
+  --danger:#C7563E;
+  --danger-tint:#FBECE8;
+}

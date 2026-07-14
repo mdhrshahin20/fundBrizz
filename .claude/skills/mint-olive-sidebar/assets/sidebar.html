@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mint + Olive sidebar — reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Palette — same tokens as assets/palette.css (inlined so this file runs alone) */
+:root{
+  --paper:#F4F5EF;--surface:#FFFFFF;--surface-2:#FBFCF8;
+  --olive-900:#2A311C;--olive-700:#3A4526;--olive-500:#5C6B3C;--sage:#8A9A6B;
+  --mint:#3FB983;--mint-600:#2FA773;--mint-tint:#E3F3EA;
+  --olive-tint:#ECEFE2;--border:#E5E8DC;--border-2:#EEF0E7;
+  --text:#2A2E22;--text-2:#6C7361;--text-3:#9AA089;
+  --sidebar-w:266px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--paper);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+
+/* ---------- Sidebar shell ---------- */
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;transition:width .22s ease;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:18px 18px 16px}
+.brand .logo{
+  width:38px;height:38px;border-radius:11px;flex-shrink:0;
+  background:linear-gradient(150deg,var(--olive-700),var(--olive-900));
+  color:#EAF0DD;display:grid;place-items:center;font-weight:600;font-size:18px;
+}
+.brand .meta{overflow:hidden}
+.brand .name{font-weight:600;font-size:14.5px;color:var(--olive-900);white-space:nowrap}
+.brand .url{font-size:12px;color:var(--text-3);white-space:nowrap}
+
+.search{padding:0 14px 12px}
+.search .field{display:flex;align-items:center;gap:8px;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:10px;padding:8px 10px;color:var(--text-3);
+  transition:border-color .15s,background .15s}
+.search .field:focus-within{border-color:var(--sage);background:#fff}
+.search input{border:0;background:none;outline:0;font:inherit;font-size:13px;color:var(--text);width:100%}
+.search input::placeholder{color:var(--text-3)}
+.search kbd{font:inherit;font-size:10.5px;color:var(--text-3);border:1px solid var(--border);border-radius:5px;padding:1px 5px;background:#fff}
+
+.nav{flex:1;overflow-y:auto;padding:2px 10px 12px}
+.nav::-webkit-scrollbar{width:6px}
+.nav::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ---------- Nav items ---------- */
+.nav-item{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;
+  color:var(--text-2);font-weight:500;font-size:13.5px;cursor:pointer;position:relative;
+  white-space:nowrap;transition:background .13s,color .13s}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;stroke-width:1.9}
+.nav-item:hover{background:var(--olive-tint);color:var(--olive-900)}
+.nav-item.active{background:var(--olive-700);color:#F1F4E7;font-weight:600;
+  box-shadow:0 4px 10px -5px rgba(58,69,38,.6)}
+.nav-item.active svg{color:#CFE0AE}
+.nav-item .badge{margin-left:auto;font-size:11px;font-weight:600;background:var(--mint-tint);
+  color:var(--mint-600);padding:1px 7px;border-radius:20px}
+.nav-item.active .badge{background:rgba(255,255,255,.16);color:#EAF0DD}
+
+/* ---------- Collapsible group ---------- */
+.group{margin-top:4px}
+.group-head{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;
+  background:none;cursor:pointer;color:var(--text-3);font:inherit;font-size:11px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase}
+.group-head .gh-icon{width:16px;height:16px;color:var(--sage);flex-shrink:0}
+.group-head .chev{margin-left:auto;width:15px;height:15px;color:var(--text-3);transition:transform .2s ease}
+.group.open .chev{transform:rotate(90deg)}
+.group-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.group.open .group-body{grid-template-rows:1fr}
+.group-body > div{overflow:hidden}
+.group .nav-item{padding-left:34px;font-size:13px}
+
+/* ---------- Footer ---------- */
+.side-foot{border-top:1px solid var(--border);padding:12px 14px;display:flex;
+  align-items:center;gap:10px;cursor:pointer}
+.side-foot:hover{background:var(--surface-2)}
+.avatar{width:34px;height:34px;border-radius:9px;flex-shrink:0;background:var(--mint-tint);
+  color:var(--mint-600);display:grid;place-items:center;font-weight:600;font-size:13px}
+.side-foot .who{overflow:hidden;flex:1}
+.side-foot .who b{font-size:13px;font-weight:600;color:var(--olive-900);display:block;white-space:nowrap}
+.side-foot .who span{font-size:11.5px;color:var(--text-3)}
+.side-foot .sw{width:16px;height:16px;color:var(--text-3)}
+
+/* ---------- Collapsed icon rail ---------- */
+.app.rail .sidebar{--sidebar-w:74px}
+.app.rail .brand .meta,.app.rail .search,.app.rail .group-head span,
+.app.rail .group-head .chev,.app.rail .nav-item span,.app.rail .nav-item .badge,
+.app.rail .side-foot .who,.app.rail .side-foot .sw{display:none}
+.app.rail .brand{justify-content:center;padding:18px 0 16px}
+.app.rail .nav-item{justify-content:center;padding:10px 0}
+.app.rail .group .nav-item{padding-left:0}
+.app.rail .group-head{justify-content:center;padding:8px 0}
+.app.rail .side-foot{justify-content:center}
+
+/* rail toggle button (place anywhere in your app chrome) */
+.rail-btn{margin:16px;width:34px;height:34px;border-radius:9px;border:1px solid var(--border);
+  background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--text-2)}
+.rail-btn:hover{background:var(--olive-tint);color:var(--olive-900);border-color:var(--sage)}
+.rail-btn svg{width:17px;height:17px;stroke-width:1.9}
+
+/* ---------- Mobile: slide-over ---------- */
+@media(max-width:760px){
+  .sidebar{position:fixed;z-index:20;transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.2)}
+  .app.nav-open .sidebar{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">G</div>
+      <div class="meta">
+        <div class="name">Globex Corporation</div>
+        <div class="url">globex.localhost</div>
+      </div>
+    </div>
+
+    <div class="search">
+      <div class="field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input placeholder="Search or jump to…" />
+        <kbd>⌘K</kbd>
+      </div>
+    </div>
+
+    <!-- Nav is rendered from the model in the script below -->
+    <nav class="nav" id="nav"></nav>
+
+    <div class="side-foot">
+      <div class="avatar">DO</div>
+      <div class="who"><b>Dave Owner</b><span>Owner · Globex</span></div>
+      <svg class="sw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+    </div>
+  </aside>
+
+  <main style="flex:1">
+    <button class="rail-btn" id="railBtn" title="Collapse menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+    </button>
+    <div style="padding:0 24px;color:var(--text-2)">Page content goes here.</div>
+  </main>
+</div>
+
+<script>
+/* Return an inline SVG icon string from its inner paths. */
+function ic(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
+
+/* A tiny icon set — swap in your own paths as needed. */
+const I={
+  dash:ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  rocket:ic('<path d="M4.5 16.5 3 21l4.5-1.5"/><path d="M15 6c3-3 6-3 6-3s0 3-3 6l-6 6-3-3z"/><path d="M12 9 9 12"/>'),
+  raise:ic('<path d="M3 12a9 9 0 0 1 9-9v9z"/><path d="M12 3a9 9 0 1 1-9 9"/>'),
+  money:ic('<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/>'),
+  people:ic('<circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 8a3 3 0 0 1 0 6"/>'),
+  work:ic('<path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6"/>'),
+  dot:ic('<circle cx="12" cy="12" r="3"/>'),
+};
+
+/* Nav model: a flat list stays short by using 2 pinned links + collapsible groups.
+   type:'item'  -> always-visible link
+   type:'group' -> a titled, collapsible section of items                    */
+const NAV=[
+  {type:'item',icon:I.dash,label:'Dashboard',active:true},
+  {type:'item',icon:I.rocket,label:'Getting started'},
+  {type:'group',icon:I.raise,label:'Raise',open:true,items:[
+    ['Campaigns'],['Fundraisers'],['Events'],['Widgets'],['QR posters']
+  ]},
+  {type:'group',icon:I.money,label:'Money',open:true,items:[
+    ['Donations','12'],['Recurring']
+  ]},
+  {type:'group',icon:I.people,label:'People',items:[
+    ['Donors'],['Donor insights'],['Volunteers']
+  ]},
+  {type:'group',icon:I.work,label:'Workspace',items:[
+    ['Members'],['Roles'],['Organizations'],['Billing']
+  ]},
+];
+
+/* Build the sidebar navigation from the NAV model. */
+function renderNav(){
+  const nav=document.getElementById('nav');
+  const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>';
+  NAV.forEach(node=>{
+    if(node.type==='item'){
+      const a=document.createElement('div');
+      a.className='nav-item'+(node.active?' active':'');
+      a.innerHTML=node.icon+'<span>'+node.label+'</span>';
+      nav.appendChild(a);
+    }else{
+      const g=document.createElement('div');
+      g.className='group'+(node.open?' open':'');
+      const head=document.createElement('button');
+      head.className='group-head';
+      head.innerHTML='<span class="gh-icon">'+node.icon+'</span><span>'+node.label+'</span>'+chev;
+      head.onclick=()=>g.classList.toggle('open');
+      const body=document.createElement('div');body.className='group-body';
+      const inner=document.createElement('div');
+      node.items.forEach(([label,badge])=>{
+        const it=document.createElement('div');
+        it.className='nav-item';
+        it.innerHTML=I.dot+'<span>'+label+'</span>'+(badge?'<span class="badge">'+badge+'</span>':'');
+        inner.appendChild(it);
+      });
+      body.appendChild(inner);g.appendChild(head);g.appendChild(body);nav.appendChild(g);
+    }
+  });
+}
+
+/* Toggle the icon-only rail. */
+function initRail(){
+  document.getElementById('railBtn').onclick=()=>document.getElementById('app').classList.toggle('rail');
+}
+
+renderNav();
+initRail();
+</script>
+</body>
+</html>

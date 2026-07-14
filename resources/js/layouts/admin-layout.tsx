@@ -22,6 +22,16 @@ export default function AdminLayout({
 }) {
     const { flash } = usePage<AdminSharedProps>().props;
 
+    // Apply the house mint + olive palette to the whole document while in the
+    // admin panel; revert on leave (covers portaled UI like the mobile sidebar).
+    useEffect(() => {
+        document.documentElement.classList.add('theme-mint-olive');
+
+        return () => {
+            document.documentElement.classList.remove('theme-mint-olive');
+        };
+    }, []);
+
     useEffect(() => {
         if (flash.status) {
             toast.success(flash.status);

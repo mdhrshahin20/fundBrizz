@@ -25,6 +25,16 @@ export default function TenantLayout({
 }) {
     const { tenant, flash } = usePage<TenantSharedProps>().props;
 
+    // Apply the house mint + olive palette to the workspace admin (this layout
+    // only wraps the tenant/* admin pages, never the public hosted site).
+    useEffect(() => {
+        document.documentElement.classList.add('theme-mint-olive');
+
+        return () => {
+            document.documentElement.classList.remove('theme-mint-olive');
+        };
+    }, []);
+
     useEffect(() => {
         if (flash.status) {
             toast.success(flash.status);

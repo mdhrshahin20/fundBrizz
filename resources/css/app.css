@@ -132,6 +132,90 @@
     --sidebar-ring: oklch(0.439 0 0);
 }
 
+/* --- Mint + Olive theme (house style; scoped to the admin panel) ---
+   Applied by adding `.theme-mint-olive` to <html> while in /admin (see
+   admin-layout.tsx). Maps the mint + olive palette onto the semantic tokens so
+   the whole admin shell — sidebar, cards, buttons, charts — follows it. Olive
+   carries structure + the active nav pill; mint is the one accent. */
+.theme-mint-olive {
+    --background: #f4f5ef;
+    --foreground: #2a2e22;
+    --card: #ffffff;
+    --card-foreground: #2a2e22;
+    --popover: #ffffff;
+    --popover-foreground: #2a2e22;
+    --primary: #3a4526;
+    --primary-foreground: #f4f5ef;
+    --secondary: #ecefe2;
+    --secondary-foreground: #2a311c;
+    --muted: #fbfcf8;
+    --muted-foreground: #6c7361;
+    --accent: #e3f3ea;
+    --accent-foreground: #2fa773;
+    --destructive: #c7563e;
+    --destructive-foreground: #ffffff;
+    --border: #e5e8dc;
+    --input: #e5e8dc;
+    --ring: #8a9a6b;
+    --chart-1: #3fb983;
+    --chart-2: #5c6b3c;
+    --chart-3: #8a9a6b;
+    --chart-4: #2fa773;
+    --chart-5: #2a311c;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #2a2e22;
+    --sidebar-primary: #3a4526;
+    --sidebar-primary-foreground: #f4f5ef;
+    --sidebar-accent: #ecefe2;
+    --sidebar-accent-foreground: #2a311c;
+    --sidebar-border: #e5e8dc;
+    --sidebar-ring: #8a9a6b;
+}
+
+.dark.theme-mint-olive {
+    --background: #181c11;
+    --foreground: #ecefe2;
+    --card: #212617;
+    --card-foreground: #ecefe2;
+    --popover: #212617;
+    --popover-foreground: #ecefe2;
+    --primary: #3fb983;
+    --primary-foreground: #10231a;
+    --secondary: #2c331e;
+    --secondary-foreground: #ecefe2;
+    --muted: #252b18;
+    --muted-foreground: #9aa089;
+    --accent: #2c331e;
+    --accent-foreground: #7fd3a8;
+    --destructive: #c7563e;
+    --destructive-foreground: #ffffff;
+    --border: #333a24;
+    --input: #333a24;
+    --ring: #5c6b3c;
+    --chart-1: #3fb983;
+    --chart-2: #8a9a6b;
+    --chart-3: #5c6b3c;
+    --chart-4: #7fd3a8;
+    --chart-5: #b7c79a;
+    --sidebar: #1e2315;
+    --sidebar-foreground: #ecefe2;
+    --sidebar-primary: #4e5c33;
+    --sidebar-primary-foreground: #f4f5ef;
+    --sidebar-accent: #2c331e;
+    --sidebar-accent-foreground: #ecefe2;
+    --sidebar-border: #333a24;
+    --sidebar-ring: #5c6b3c;
+}
+
+/* The active nav item is the palette's one high-contrast moment: a solid olive
+   pill with light text (hover stays the quiet olive-tint wash). Scoped to admin
+   so the shared sidebar component is untouched. Unlayered → wins over the
+   Tailwind utility that would otherwise paint it with the light accent. */
+.theme-mint-olive [data-sidebar='menu-button'][data-active='true'] {
+    background-color: var(--sidebar-primary);
+    color: var(--sidebar-primary-foreground);
+}
+
 @layer base {
     * {
         @apply border-border;
