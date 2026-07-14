@@ -39,6 +39,8 @@ use App\Http\Controllers\Tenant\PublicRecurringController;
 use App\Http\Controllers\Tenant\PublicTicketController;
 use App\Http\Controllers\Tenant\PublicUnsubscribeController;
 use App\Http\Controllers\Tenant\PublicVolunteerController;
+use App\Http\Controllers\Tenant\PushBroadcastController;
+use App\Http\Controllers\Tenant\PushController;
 use App\Http\Controllers\Tenant\PwaController;
 use App\Http\Controllers\Tenant\QrController;
 use App\Http\Controllers\Tenant\ReceiptController;
@@ -149,6 +151,12 @@ Route::middleware([
         ->name('public.receipt.show');
     Route::get('/r/{token}/pdf', [ReceiptController::class, 'download'])
         ->name('public.receipt.pdf');
+
+    // Web-push subscription capture (guest — donors opt in on the hosted site).
+    Route::post('/push/subscribe', [PushController::class, 'subscribe'])
+        ->name('public.push.subscribe');
+    Route::post('/push/unsubscribe', [PushController::class, 'unsubscribe'])
+        ->name('public.push.unsubscribe');
 
     // Progressive Web App shell (branded manifest, icon, service worker, offline).
     Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])
@@ -386,6 +394,14 @@ Route::middleware([
             Route::get('/campaigns/{campaign}/analytics', [CampaignController::class, 'analytics'])
                 ->middleware('can:'.RolesAndPermissions::CAMPAIGNS_VIEW)
                 ->name('tenant.campaigns.analytics');
+
+            // Web-push broadcast composer (send a notification to subscribers).
+            Route::get('/push', [PushBroadcastController::class, 'index'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.push.index');
+            Route::post('/push', [PushBroadcastController::class, 'send'])
+                ->middleware('can:'.RolesAndPermissions::DONORS_VIEW)
+                ->name('tenant.push.send');
 
             // Scan-to-donate QR codes: gallery, printable poster, SVG download.
             Route::get('/qr-posters', [QrController::class, 'index'])

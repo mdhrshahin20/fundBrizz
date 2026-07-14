@@ -62,6 +62,7 @@ import {
     ai as settingsAi,
     edit as settingsEdit,
     email as settingsEmail,
+    push as settingsPush,
 } from '@/routes/admin/settings';
 import { index as staffIndex } from '@/routes/admin/staff';
 import { index as systemIndex } from '@/routes/admin/system';
@@ -203,6 +204,7 @@ const groups: { label: string; items: AdminNavItem[] }[] = [
                     { title: 'Global settings', href: settingsEdit() },
                     { title: 'Email settings', href: settingsEmail() },
                     { title: 'AI settings', href: settingsAi() },
+                    { title: 'Push settings', href: settingsPush() },
                 ],
             },
         ],

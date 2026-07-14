@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PublicNav } from '@/components/public-ui';
+import { PushSubscribe } from '@/components/push-subscribe';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -72,7 +73,12 @@ type WhiteLabel = {
 };
 
 type Props = {
-    tenant: { name: string; branding: Branding; white_label?: WhiteLabel };
+    tenant: {
+        name: string;
+        branding: Branding;
+        white_label?: WhiteLabel;
+        push_public_key?: string | null;
+    };
     seo: {
         title: string;
         description: string | null;
@@ -1147,6 +1153,13 @@ export default function PublicCampaign({
                     </div>
                 </div>
             </main>
+
+            {/* Opt-in to web-push updates for this workspace */}
+            {tenant.push_public_key && (
+                <div className="mx-auto flex max-w-6xl justify-center px-4 pt-8">
+                    <PushSubscribe publicKey={tenant.push_public_key} />
+                </div>
+            )}
 
             {/* White-label footer: org note, support contact, optional platform credit */}
             <footer className="mx-auto max-w-6xl px-4 pb-24 pt-8 text-center text-xs text-muted-foreground lg:pb-8">

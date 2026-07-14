@@ -15,6 +15,7 @@ use App\Models\Receipt;
 use App\Models\RecurringDonation;
 use App\Support\Payments\DonationCheckout;
 use App\Support\Payments\PayPalCheckout;
+use App\Support\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -134,6 +135,7 @@ class PublicCampaignController extends Controller
                 'name' => tenant()->name,
                 'branding' => tenant()->branding(),
                 'white_label' => tenant()->whiteLabel(),
+                'push_public_key' => ($vapid = (string) PlatformSettings::get('vapid_public_key')) !== '' ? $vapid : null,
             ],
             'seo' => $this->seoPayload($campaign),
             'campaign' => [

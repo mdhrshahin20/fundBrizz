@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Bell,
     Building2,
     CalendarDays,
     ChartColumn,
@@ -68,6 +69,7 @@ import { edit as organizationEdit } from '@/routes/tenant/organization';
 import { index as organizationsIndex } from '@/routes/tenant/organizations';
 import { index as p2pIndex } from '@/routes/tenant/p2p';
 import { show as paymentGatewayShow } from '@/routes/tenant/payment-gateway';
+import { index as pushIndex } from '@/routes/tenant/push';
 import { index as qrIndex } from '@/routes/tenant/qr';
 import { index as recurringIndex } from '@/routes/tenant/recurring';
 import { index as reportsIndex } from '@/routes/tenant/reports';
@@ -189,6 +191,11 @@ export function TenantSidebar() {
             title: 'Automations',
             href: automationsIndex(),
             icon: Workflow,
+        },
+        can('donors.view') && {
+            title: 'Push',
+            href: pushIndex(),
+            icon: Bell,
         },
         can('donations.view') && {
             title: 'Analytics',

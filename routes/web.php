@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\FeatureFlagController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\PushSettingsController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffController;
@@ -224,6 +225,11 @@ Route::middleware(['auth', 'platform'])->prefix('admin')->name('admin.')->group(
         // AI Assistant (Anthropic) configuration.
         Route::get('/settings/ai', [AiSettingsController::class, 'edit'])->name('settings.ai');
         Route::put('/settings/ai', [AiSettingsController::class, 'update'])->name('settings.ai.update');
+
+        // Web push (VAPID) configuration.
+        Route::get('/settings/push', [PushSettingsController::class, 'edit'])->name('settings.push');
+        Route::post('/settings/push/generate', [PushSettingsController::class, 'generate'])->name('settings.push.generate');
+        Route::put('/settings/push', [PushSettingsController::class, 'update'])->name('settings.push.update');
     });
 
     // Audit log + system health — the "Logs" permission group.

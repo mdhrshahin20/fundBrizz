@@ -36,6 +36,9 @@ class PlatformSettings
         'ai_provider' => 'anthropic',
         'ai_model' => 'claude-haiku-4-5-20251001',
         'ai_max_tokens' => '1200',
+        // Web push (VAPID). The private key is stored separately (encrypted).
+        'vapid_public_key' => '',
+        'vapid_subject' => 'mailto:support@bloom.test',
     ];
 
     /**

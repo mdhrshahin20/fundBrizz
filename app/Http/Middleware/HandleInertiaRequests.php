@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\FeatureFlags;
 use App\Support\PlanFeatures;
+use App\Support\PlatformSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -80,6 +81,8 @@ class HandleInertiaRequests extends Middleware
                 'features' => FeatureFlags::map((string) tenant()->getTenantKey()),
                 // Whether the current member has finished/skipped the guided tour.
                 'tour_completed' => (bool) $request->user()?->tour_completed_at,
+                // Web-push public (VAPID) key for opt-in subscriptions; null when unset.
+                'push_public_key' => ($k = (string) PlatformSettings::get('vapid_public_key')) !== '' ? $k : null,
             ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

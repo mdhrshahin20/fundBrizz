@@ -117,6 +117,33 @@ class PwaController extends Controller
                 );
             }
         });
+
+        self.addEventListener('push', (event) => {
+            let payload = {};
+            try { payload = event.data ? event.data.json() : {}; } catch (e) { payload = {}; }
+            const title = payload.title || 'Update';
+            event.waitUntil(
+                self.registration.showNotification(title, {
+                    body: payload.body || '',
+                    icon: '/pwa-icon.svg',
+                    badge: '/pwa-icon.svg',
+                    data: { url: payload.url || '/' }
+                })
+            );
+        });
+
+        self.addEventListener('notificationclick', (event) => {
+            event.notification.close();
+            const url = (event.notification.data && event.notification.data.url) || '/';
+            event.waitUntil(
+                self.clients.matchAll({ type: 'window' }).then((clients) => {
+                    for (const client of clients) {
+                        if ('focus' in client) { client.navigate(url); return client.focus(); }
+                    }
+                    return self.clients.openWindow(url);
+                })
+            );
+        });
         JS;
 
         return response($js)
