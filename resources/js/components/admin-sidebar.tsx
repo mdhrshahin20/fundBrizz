@@ -1,27 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
-    Activity,
-    Bell,
     Building2,
     ChevronRight,
-    Code2,
     CreditCard,
-    FileText,
-    KeyRound,
     LayoutGrid,
     LogOut,
-    MessageSquare,
     Newspaper,
-    Percent,
     ScrollText,
     Settings,
     ShieldCheck,
     SlidersHorizontal,
-    Tag,
-    Tags,
-    UserCog,
-    UsersRound,
-    Webhook,
 } from 'lucide-react';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -34,7 +22,6 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarGroup,
-    SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
@@ -71,142 +58,98 @@ import { index as tenantsIndex } from '@/routes/admin/tenants';
 import { index as webhooksIndex } from '@/routes/admin/webhooks';
 import type { NavItem } from '@/types';
 
-type AdminNavItem = NavItem & { group?: string; children?: NavItem[] };
+/** A destination inside a collapsible group; `group` gates it by platform role. */
+type AdminLeaf = { title: string; href: NavItem['href']; group?: string };
 
-const groups: { label: string; items: AdminNavItem[] }[] = [
+/** A titled, collapsible section of related admin destinations. */
+type AdminSection = {
+    label: string;
+    icon: NavItem['icon'];
+    items: AdminLeaf[];
+    defaultOpen?: boolean;
+};
+
+// One pinned link; everything else lives in a collapsible group so the panel
+// stays short. Each leaf's `group` is the platform-role permission that reveals it.
+const pinned: NavItem[] = [
+    { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+];
+
+const sections: AdminSection[] = [
     {
-        label: 'Overview',
-        items: [
-            { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
-            {
-                title: 'Tenants',
-                href: tenantsIndex(),
-                icon: Building2,
-                group: 'Customers',
-            },
-        ],
+        label: 'Customers',
+        icon: Building2,
+        defaultOpen: true,
+        items: [{ title: 'Tenants', href: tenantsIndex(), group: 'Customers' }],
     },
     {
         label: 'Revenue',
+        icon: CreditCard,
         items: [
-            { title: 'Plans', href: plansIndex(), icon: Tags, group: 'Plans' },
-            {
-                title: 'Coupons',
-                href: couponsIndex(),
-                icon: Tag,
-                group: 'Coupons',
-            },
-            {
-                title: 'Billing',
-                href: billingIndex(),
-                icon: CreditCard,
-                group: 'Billing',
-            },
+            { title: 'Plans', href: plansIndex(), group: 'Plans' },
+            { title: 'Coupons', href: couponsIndex(), group: 'Coupons' },
+            { title: 'Billing', href: billingIndex(), group: 'Billing' },
             {
                 title: 'Billing gateway',
                 href: billingGatewayShow(),
-                icon: KeyRound,
                 group: 'Billing',
             },
-            {
-                title: 'Invoices',
-                href: invoicesIndex(),
-                icon: FileText,
-                group: 'Invoices',
-            },
-            {
-                title: 'Taxes',
-                href: taxesIndex(),
-                icon: Percent,
-                group: 'Billing',
-            },
+            { title: 'Invoices', href: invoicesIndex(), group: 'Invoices' },
+            { title: 'Taxes', href: taxesIndex(), group: 'Billing' },
         ],
     },
     {
         label: 'Content',
+        icon: Newspaper,
         items: [
-            {
-                title: 'Blog',
-                href: blogIndex(),
-                icon: Newspaper,
-                group: 'Content',
-            },
-            {
-                title: 'Comments',
-                href: blogCommentsIndex(),
-                icon: MessageSquare,
-                group: 'Content',
-            },
+            { title: 'Blog', href: blogIndex(), group: 'Content' },
+            { title: 'Comments', href: blogCommentsIndex(), group: 'Content' },
         ],
     },
     {
         label: 'Platform',
+        icon: SlidersHorizontal,
         items: [
             {
                 title: 'Feature flags',
                 href: featuresIndex(),
-                icon: SlidersHorizontal,
                 group: 'Settings',
             },
-            {
-                title: 'Webhooks',
-                href: webhooksIndex(),
-                icon: Webhook,
-                group: 'Settings',
-            },
-            {
-                title: 'API keys',
-                href: apiKeysIndex(),
-                icon: Code2,
-                group: 'Settings',
-            },
-        ],
-    },
-    {
-        label: 'System',
-        items: [
+            { title: 'Webhooks', href: webhooksIndex(), group: 'Settings' },
+            { title: 'API keys', href: apiKeysIndex(), group: 'Settings' },
             {
                 title: 'Notifications',
                 href: notificationsIndex(),
-                icon: Bell,
                 group: 'Settings',
             },
+            { title: 'Roles', href: rolesIndex(), group: 'Settings' },
+            { title: 'Staff', href: staffIndex(), group: 'Settings' },
+        ],
+    },
+    {
+        label: 'Logs',
+        icon: ScrollText,
+        items: [
+            { title: 'Audit log', href: auditIndex(), group: 'Logs' },
+            { title: 'System health', href: systemIndex(), group: 'Logs' },
+        ],
+    },
+    {
+        label: 'Settings',
+        icon: Settings,
+        items: [
             {
-                title: 'Roles',
-                href: rolesIndex(),
-                icon: UsersRound,
-                group: 'Settings',
-            },
-            {
-                title: 'Staff',
-                href: staffIndex(),
-                icon: UserCog,
-                group: 'Settings',
-            },
-            {
-                title: 'Audit log',
-                href: auditIndex(),
-                icon: ScrollText,
-                group: 'Logs',
-            },
-            {
-                title: 'System health',
-                href: systemIndex(),
-                icon: Activity,
-                group: 'Logs',
-            },
-            {
-                title: 'Settings',
+                title: 'Global settings',
                 href: settingsEdit(),
-                icon: Settings,
                 group: 'Settings',
-                children: [
-                    { title: 'Global settings', href: settingsEdit() },
-                    { title: 'Email settings', href: settingsEmail() },
-                    { title: 'AI settings', href: settingsAi() },
-                    { title: 'Push settings', href: settingsPush() },
-                ],
             },
+            {
+                title: 'Email settings',
+                href: settingsEmail(),
+                group: 'Settings',
+            },
+            { title: 'AI settings', href: settingsAi(), group: 'Settings' },
+            { title: 'Push settings', href: settingsPush(), group: 'Settings' },
         ],
     },
 ];
@@ -217,17 +160,19 @@ export function AdminSidebar() {
         usePage<{ auth: { platform: { groups: string[] } | null } }>().props
             .auth.platform?.groups ?? null;
 
-    const visibleGroups = groups
-        .map((group) => ({
-            ...group,
-            items: group.items.filter(
+    // Keep only the destinations this staff member's platform role can reach,
+    // then drop any section left empty.
+    const visibleSections = sections
+        .map((section) => ({
+            ...section,
+            items: section.items.filter(
                 (item) =>
                     !item.group ||
                     accessible === null ||
                     accessible.includes(item.group),
             ),
         }))
-        .filter((group) => group.items.length > 0);
+        .filter((section) => section.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -254,87 +199,81 @@ export function AdminSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                {visibleGroups.map((group) => (
-                    <SidebarGroup key={group.label} className="px-2 py-0">
-                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-                        <SidebarMenu>
-                            {group.items.map((item) =>
-                                item.children && item.children.length > 0 ? (
-                                    <Collapsible
-                                        key={item.title}
-                                        asChild
-                                        defaultOpen={item.children.some((c) =>
-                                            isCurrentOrParentUrl(c.href),
-                                        )}
-                                        className="group/collapsible"
-                                    >
-                                        <SidebarMenuItem>
-                                            <CollapsibleTrigger asChild>
-                                                <SidebarMenuButton
-                                                    tooltip={{
-                                                        children: item.title,
-                                                    }}
-                                                >
-                                                    {item.icon && <item.icon />}
-                                                    <span>{item.title}</span>
-                                                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                                                </SidebarMenuButton>
-                                            </CollapsibleTrigger>
-                                            <CollapsibleContent>
-                                                <SidebarMenuSub>
-                                                    {item.children.map(
-                                                        (child) => (
-                                                            <SidebarMenuSubItem
-                                                                key={
-                                                                    child.title
-                                                                }
-                                                            >
-                                                                <SidebarMenuSubButton
-                                                                    asChild
-                                                                    isActive={isCurrentUrl(
-                                                                        child.href,
-                                                                    )}
-                                                                >
-                                                                    <Link
-                                                                        href={
-                                                                            child.href
-                                                                        }
-                                                                        prefetch
-                                                                    >
-                                                                        <span>
-                                                                            {
-                                                                                child.title
-                                                                            }
-                                                                        </span>
-                                                                    </Link>
-                                                                </SidebarMenuSubButton>
-                                                            </SidebarMenuSubItem>
-                                                        ),
-                                                    )}
-                                                </SidebarMenuSub>
-                                            </CollapsibleContent>
-                                        </SidebarMenuItem>
-                                    </Collapsible>
-                                ) : (
-                                    <SidebarMenuItem key={item.title}>
+                {/* Pinned link — always visible, no group header. */}
+                <SidebarGroup className="px-2 py-0">
+                    <SidebarMenu>
+                        {pinned.map((link) => (
+                            <SidebarMenuItem key={link.title}>
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={isCurrentUrl(link.href)}
+                                    tooltip={{ children: link.title }}
+                                >
+                                    <Link href={link.href} prefetch>
+                                        {link.icon && <link.icon />}
+                                        <span>{link.title}</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarMenu>
+                </SidebarGroup>
+
+                {/* Collapsible groups — open the one holding the current page. */}
+                <SidebarGroup className="px-2 py-0">
+                    <SidebarMenu>
+                        {visibleSections.map((section) => (
+                            <Collapsible
+                                key={section.label}
+                                asChild
+                                defaultOpen={
+                                    section.defaultOpen ||
+                                    section.items.some((item) =>
+                                        isCurrentOrParentUrl(item.href),
+                                    )
+                                }
+                                className="group/collapsible"
+                            >
+                                <SidebarMenuItem>
+                                    <CollapsibleTrigger asChild>
                                         <SidebarMenuButton
-                                            asChild
-                                            isActive={isCurrentOrParentUrl(
-                                                item.href,
-                                            )}
-                                            tooltip={{ children: item.title }}
+                                            tooltip={{ children: section.label }}
                                         >
-                                            <Link href={item.href} prefetch>
-                                                {item.icon && <item.icon />}
-                                                <span>{item.title}</span>
-                                            </Link>
+                                            {section.icon && <section.icon />}
+                                            <span>{section.label}</span>
+                                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                                         </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                ),
-                            )}
-                        </SidebarMenu>
-                    </SidebarGroup>
-                ))}
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent>
+                                        <SidebarMenuSub>
+                                            {section.items.map((item) => (
+                                                <SidebarMenuSubItem
+                                                    key={item.title}
+                                                >
+                                                    <SidebarMenuSubButton
+                                                        asChild
+                                                        isActive={isCurrentUrl(
+                                                            item.href,
+                                                        )}
+                                                    >
+                                                        <Link
+                                                            href={item.href}
+                                                            prefetch
+                                                        >
+                                                            <span>
+                                                                {item.title}
+                                                            </span>
+                                                        </Link>
+                                                    </SidebarMenuSubButton>
+                                                </SidebarMenuSubItem>
+                                            ))}
+                                        </SidebarMenuSub>
+                                    </CollapsibleContent>
+                                </SidebarMenuItem>
+                            </Collapsible>
+                        ))}
+                    </SidebarMenu>
+                </SidebarGroup>
             </SidebarContent>
 
             <SidebarFooter>

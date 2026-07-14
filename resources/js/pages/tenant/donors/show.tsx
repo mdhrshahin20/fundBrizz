@@ -200,7 +200,7 @@ export default function DonorShow({ donor, donations, can }: Props) {
                                     <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                         {group.month}
                                     </div>
-                                    <ul className="overflow-hidden rounded-2xl border border-border">
+                                    <ul className="overflow-hidden rounded-2xl border border-border bg-card">
                                         {group.items.map((d) => (
                                             <li
                                                 key={d.id}

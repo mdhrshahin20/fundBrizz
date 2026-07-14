@@ -439,7 +439,7 @@ export default function AdminFeatures({
                     <h2 className="mb-3 text-sm font-medium">
                         Plan entitlements (reference)
                     </h2>
-                    <div className="overflow-hidden rounded-2xl border border-border">
+                    <div className="overflow-hidden rounded-2xl border border-border bg-card">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>

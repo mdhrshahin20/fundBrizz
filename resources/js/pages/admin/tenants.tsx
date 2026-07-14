@@ -68,7 +68,7 @@ return <Badge variant="secondary">Trial</Badge>;
             <div className="flex flex-col gap-6">
                 <h1 className="text-2xl font-semibold">Workspaces</h1>
 
-                <div className="overflow-hidden rounded-xl border border-border">
+                <div className="overflow-hidden rounded-xl border border-border bg-card">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left text-muted-foreground">
                             <tr>

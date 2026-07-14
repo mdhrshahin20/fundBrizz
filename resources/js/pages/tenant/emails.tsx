@@ -378,7 +378,7 @@ ${header}
                 <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Preview
                 </span>
-                <div className="overflow-hidden rounded-2xl border border-border">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
                     <div className="border-b border-border bg-muted/40 px-4 py-2 text-sm">
                         <span className="text-muted-foreground">Subject: </span>
                         <span className="font-medium">

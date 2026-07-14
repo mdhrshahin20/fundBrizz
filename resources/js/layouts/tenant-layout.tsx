@@ -23,7 +23,8 @@ export default function TenantLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const { tenant, flash } = usePage<TenantSharedProps>().props;
+    const page = usePage<TenantSharedProps>();
+    const { tenant, flash } = page.props;
 
     // Apply the house mint + olive palette to the workspace admin (this layout
     // only wraps the tenant/* admin pages, never the public hosted site).
@@ -59,7 +60,13 @@ export default function TenantLayout({
                 {/* One consistent content frame for every workspace-admin page —
                     pages fill this and must not set their own page-level max-width. */}
                 <div className="flex-1 p-4 md:p-6">
-                    <div className="mx-auto w-full max-w-6xl">{children}</div>
+                    {/* Keyed by URL so each navigation gets a subtle fade-in. */}
+                    <div
+                        key={page.url}
+                        className="mx-auto w-full max-w-6xl animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
+                    >
+                        {children}
+                    </div>
                 </div>
             </AppContent>
         </AppShell>

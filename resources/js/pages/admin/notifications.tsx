@@ -36,7 +36,7 @@ export default function AdminNotifications({ notifications }: Props) {
                     </p>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-border">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
                     <ul className="divide-y divide-border">
                         {notifications.map((n) => (
                             <li

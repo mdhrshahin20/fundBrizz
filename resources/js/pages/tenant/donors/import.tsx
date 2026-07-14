@@ -224,7 +224,7 @@ return;
                                     </span>
                                 )}
                             </div>
-                            <div className="overflow-hidden rounded-2xl border border-border">
+                            <div className="overflow-hidden rounded-2xl border border-border bg-card">
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted/50 text-left text-muted-foreground">
                                         <tr>

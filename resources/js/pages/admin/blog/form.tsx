@@ -529,7 +529,7 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                         </Card>
 
                         <Card title="Cover image">
-                            <div className="overflow-hidden rounded-xl border border-border">
+                            <div className="overflow-hidden rounded-xl border border-border bg-card">
                                 {coverPreview ? (
                                     <img
                                         src={coverPreview}

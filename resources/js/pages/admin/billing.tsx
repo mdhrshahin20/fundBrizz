@@ -126,7 +126,7 @@ return <Badge variant="secondary">Trialing</Badge>;
 
                 <div>
                     <h2 className="mb-3 font-medium">All subscriptions</h2>
-                    <div className="overflow-hidden rounded-xl border border-border">
+                    <div className="overflow-hidden rounded-xl border border-border bg-card">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>

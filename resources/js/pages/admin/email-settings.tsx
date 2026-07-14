@@ -558,7 +558,7 @@ return;
                     </div>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-border">
+                <div className="overflow-hidden rounded-xl border border-border bg-card">
                     {/* client header */}
                     <div className="space-y-1 border-b border-border bg-muted/40 px-4 py-3 text-xs">
                         <div className="flex gap-2">

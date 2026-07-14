@@ -20,7 +20,8 @@ export default function AdminLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const { flash } = usePage<AdminSharedProps>().props;
+    const page = usePage<AdminSharedProps>();
+    const { flash } = page.props;
 
     // Apply the house mint + olive palette to the whole document while in the
     // admin panel; revert on leave (covers portaled UI like the mobile sidebar).
@@ -54,7 +55,13 @@ export default function AdminLayout({
                 {/* One consistent content frame for every admin page — pages
                     fill this and must not set their own page-level max-width. */}
                 <div className="flex-1 p-4 md:p-6">
-                    <div className="mx-auto w-full max-w-6xl">{children}</div>
+                    {/* Keyed by URL so each navigation gets a subtle fade-in. */}
+                    <div
+                        key={page.url}
+                        className="mx-auto w-full max-w-6xl animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
+                    >
+                        {children}
+                    </div>
                 </div>
             </AppContent>
         </AppShell>

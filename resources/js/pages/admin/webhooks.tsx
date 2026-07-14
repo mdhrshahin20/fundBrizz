@@ -179,7 +179,7 @@ export default function AdminWebhooks({
                         <h2 className="mb-3 text-sm font-medium">
                             Recent deliveries
                         </h2>
-                        <div className="overflow-hidden rounded-2xl border border-border">
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
                             <table className="w-full text-sm">
                                 <tbody className="divide-y divide-border">
                                     {recentDeliveries.map((d) => (
