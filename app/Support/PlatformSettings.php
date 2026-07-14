@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\SystemSetting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Typed accessor for platform-wide (super-admin) settings, backed by the
@@ -59,6 +60,17 @@ class PlatformSettings
     public static function get(string $key, ?string $default = null): ?string
     {
         return self::all()[$key] ?? $default ?? self::DEFAULTS[$key] ?? null;
+    }
+
+    /**
+     * The public URL of the uploaded platform logo, or null when none is set.
+     * Doubles as the platform favicon on central (non-tenant) pages.
+     */
+    public static function logoUrl(): ?string
+    {
+        $path = self::get('platform_logo');
+
+        return $path !== null && $path !== '' ? Storage::disk('public')->url($path) : null;
     }
 
     public static function bool(string $key): bool

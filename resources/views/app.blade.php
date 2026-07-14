@@ -30,8 +30,15 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        {{-- Favicon: the tenant's uploaded favicon on a workspace subdomain, the
+             platform logo on central pages, otherwise the built-in default. --}}
+        @php($appFavicon = tenancy()->initialized ? tenant()->faviconUrl() : \App\Support\PlatformSettings::logoUrl())
+        @if ($appFavicon)
+            <link rel="icon" href="{{ $appFavicon }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @endif
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         {{-- Per-tenant Progressive Web App: branded manifest + installable shell --}}
