@@ -148,7 +148,7 @@ export default function EventForm({ event, stats }: Props) {
 
             <form
                 onSubmit={submit}
-                className="mx-auto flex max-w-3xl flex-col gap-6"
+                className="flex flex-col gap-6"
             >
                 <div>
                     <Link

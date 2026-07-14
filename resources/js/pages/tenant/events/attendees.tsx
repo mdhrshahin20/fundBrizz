@@ -86,7 +86,7 @@ export default function EventAttendees({ event, registrations, stats }: Props) {
         <>
             <Head title={`Attendees — ${event.title}`} />
 
-            <div className="mx-auto flex max-w-4xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <Link
                         href={index()}

@@ -5,8 +5,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { destroy, store, update } from '@/routes/admin/staff';
 import { cn } from '@/lib/utils';
+import { destroy, store, update } from '@/routes/admin/staff';
 
 type Role = {
     name: string;
@@ -66,7 +66,10 @@ export default function AdminStaff({ staff, roles }: Props) {
     };
 
     const copyPassword = () => {
-        if (!newPassword) return;
+        if (!newPassword) {
+return;
+}
+
         navigator.clipboard.writeText(newPassword);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
@@ -82,8 +85,8 @@ export default function AdminStaff({ staff, roles }: Props) {
                         Platform staff
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Invite operators and control which platform sections each
-                        can access.
+                        Invite operators and control which platform sections
+                        each can access.
                     </p>
                 </div>
 
@@ -91,8 +94,8 @@ export default function AdminStaff({ staff, roles }: Props) {
                 {newPassword && (
                     <div className="rounded-2xl border border-emerald-500/40 bg-emerald-50 p-5 dark:bg-emerald-950/30">
                         <div className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
-                            Operator added. Share this one-time password securely —
-                            it won't be shown again.
+                            Operator added. Share this one-time password
+                            securely — it won't be shown again.
                         </div>
                         <div className="mt-3 flex items-center gap-2">
                             <code className="flex-1 rounded-md border border-emerald-500/30 bg-background px-3 py-2 font-mono text-sm">
@@ -123,7 +126,9 @@ export default function AdminStaff({ staff, roles }: Props) {
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left text-muted-foreground">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Operator</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Operator
+                                </th>
                                 <th className="px-4 py-3 font-medium">
                                     Access level
                                 </th>
@@ -156,14 +161,17 @@ export default function AdminStaff({ staff, roles }: Props) {
                                     </td>
                                     <td className="px-4 py-3">
                                         {u.is_self ? (
-                                            <span className="capitalize text-muted-foreground">
+                                            <span className="text-muted-foreground capitalize">
                                                 {roleLabel(roles, u.role)}
                                             </span>
                                         ) : (
                                             <select
                                                 value={u.role}
                                                 onChange={(e) =>
-                                                    changeRole(u, e.target.value)
+                                                    changeRole(
+                                                        u,
+                                                        e.target.value,
+                                                    )
                                                 }
                                                 className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
                                             >

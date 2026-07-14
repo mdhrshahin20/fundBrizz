@@ -11,7 +11,8 @@ import {
     Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { AreaChart, type ChartPoint } from '@/components/area-chart';
+import { AreaChart  } from '@/components/area-chart';
+import type {ChartPoint} from '@/components/area-chart';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { edit, index as campaignsIndex } from '@/routes/tenant/campaigns';
@@ -66,12 +67,23 @@ function money(cents: number, currency = 'USD'): string {
 }
 
 function timeAgo(iso: string | null): string {
-    if (!iso) return '';
+    if (!iso) {
+return '';
+}
+
     const diff = Math.max(0, Date.now() - new Date(iso).getTime());
     const d = Math.floor(diff / 86400000);
-    if (d > 0) return `${d}d ago`;
+
+    if (d > 0) {
+return `${d}d ago`;
+}
+
     const h = Math.floor(diff / 3600000);
-    if (h > 0) return `${h}h ago`;
+
+    if (h > 0) {
+return `${h}h ago`;
+}
+
     return 'just now';
 }
 
@@ -106,6 +118,7 @@ function Kpi({
 
 function SourceCard({ title, rows }: { title: string; rows: Group[] }) {
     const max = Math.max(1, ...rows.map((r) => r.count));
+
     return (
         <div className="rounded-2xl border border-border bg-card p-5">
             <h3 className="text-sm font-medium">{title}</h3>

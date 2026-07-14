@@ -45,14 +45,14 @@ const controlClass =
     'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring';
 
 function escapeHtml(s: string): string {
-    return s
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function fillTags(text: string, ctx: Record<string, string>): string {
-    return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, k) => ctx[k] ?? `{{ ${k} }}`);
+    return text.replace(
+        /\{\{\s*(\w+)\s*\}\}/g,
+        (_m, k) => ctx[k] ?? `{{ ${k} }}`,
+    );
 }
 
 export default function Emails({
@@ -73,7 +73,7 @@ export default function Emails({
         <>
             <Head title="Email notifications" />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
                         Email notifications
@@ -238,10 +238,13 @@ function TemplateEditor({
     const insertTag = (tag: string) => {
         const el = bodyRef.current;
         const token = `{{ ${tag} }}`;
+
         if (!el) {
             setBody((b) => b + token);
+
             return;
         }
+
         const start = el.selectionStart;
         const end = el.selectionEnd;
         setBody((b) => b.slice(0, start) + token + b.slice(end));
@@ -280,6 +283,7 @@ function TemplateEditor({
                       ? `<img src="${branding.logo_url}" style="max-height:40px;display:block">`
                       : `<span style="color:#fff;font-size:18px;font-weight:700">${escapeHtml(sampleContext.organization ?? '')}</span>`
               }</td></tr>`;
+
         return `<!doctype html><html><body style="margin:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:24px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px;overflow:hidden">
@@ -295,7 +299,9 @@ ${header}
             <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-sm font-medium">{template.label}</h2>
+                        <h2 className="text-sm font-medium">
+                            {template.label}
+                        </h2>
                         <p className="text-xs text-muted-foreground">
                             {template.description}
                         </p>
@@ -327,7 +333,7 @@ ${header}
                         id="body"
                         ref={bodyRef}
                         rows={9}
-                        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:ring-1 focus:ring-ring focus:outline-none"
                         value={body}
                         onChange={(e) => setBody(e.target.value)}
                     />
@@ -369,7 +375,7 @@ ${header}
 
             {/* Live preview */}
             <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Preview
                 </span>
                 <div className="overflow-hidden rounded-2xl border border-border">

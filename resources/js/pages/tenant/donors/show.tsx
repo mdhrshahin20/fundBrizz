@@ -53,6 +53,7 @@ function groupByMonth(
     donations: Donation[],
 ): { month: string; items: Donation[] }[] {
     const groups: { month: string; items: Donation[] }[] = [];
+
     for (const d of donations) {
         const month = d.donated_at
             ? new Date(d.donated_at).toLocaleDateString('en-US', {
@@ -61,12 +62,14 @@ function groupByMonth(
               })
             : 'Undated';
         const last = groups[groups.length - 1];
+
         if (last && last.month === month) {
             last.items.push(d);
         } else {
             groups.push({ month, items: [d] });
         }
     }
+
     return groups;
 }
 
@@ -81,7 +84,7 @@ export default function DonorShow({ donor, donations, can }: Props) {
         <>
             <Head title={donor.name} />
 
-            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <Link
                     href={index()}
                     className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"

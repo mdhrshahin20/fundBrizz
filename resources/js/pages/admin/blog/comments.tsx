@@ -1,8 +1,20 @@
 import { Head, router } from '@inertiajs/react';
-import { Check, ExternalLink, MessageCircle, ShieldAlert, Trash2 } from 'lucide-react';
-import { Pagination, type Paginated } from '@/components/pagination';
+import {
+    Check,
+    ExternalLink,
+    MessageCircle,
+    ShieldAlert,
+    Trash2,
+} from 'lucide-react';
+import { Pagination  } from '@/components/pagination';
+import type {Paginated} from '@/components/pagination';
 import { cn } from '@/lib/utils';
-import { approve, destroy, index as commentsIndex, spam } from '@/routes/admin/blog-comments';
+import {
+    approve,
+    destroy,
+    index as commentsIndex,
+    spam,
+} from '@/routes/admin/blog-comments';
 
 type Comment = {
     id: number;
@@ -163,10 +175,16 @@ export default function BlogComments({ comments, filters, counts }: Props) {
                                             type="button"
                                             title="Delete"
                                             onClick={() => {
-                                                if (confirm('Delete this comment?')) {
+                                                if (
+                                                    confirm(
+                                                        'Delete this comment?',
+                                                    )
+                                                ) {
                                                     router.delete(
                                                         destroy(c.id).url,
-                                                        { preserveScroll: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
                                                     );
                                                 }
                                             }}

@@ -80,7 +80,9 @@ export default function AdminWebhooks({
                             id="url"
                             placeholder="https://example.com/webhooks/bloom"
                             value={form.data.url}
-                            onChange={(e) => form.setData('url', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('url', e.target.value)
+                            }
                         />
                         <InputError message={form.errors.url} />
                     </div>

@@ -70,14 +70,14 @@ export default function Organization({
         <>
             <Head title="Organization settings" />
 
-            <div className="mx-auto flex max-w-4xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
                         Organization
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Manage your organization’s profile, branding, and regional
-                        settings.
+                        Manage your organization’s profile, branding, and
+                        regional settings.
                     </p>
                 </div>
 
@@ -179,7 +179,9 @@ function ProfileTab({
                     <Input
                         id="tagline"
                         value={form.data.tagline}
-                        onChange={(e) => form.setData('tagline', e.target.value)}
+                        onChange={(e) =>
+                            form.setData('tagline', e.target.value)
+                        }
                         placeholder="Clean water for every child."
                         disabled={!canManage}
                     />
@@ -234,7 +236,10 @@ function BrandingTab({
 
     const pickLogo = (file: File | null) => {
         setPreview((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
+            if (prev) {
+URL.revokeObjectURL(prev);
+}
+
             return file ? URL.createObjectURL(file) : null;
         });
         form.setData((d) => ({ ...d, logo: file, remove_logo: false }));
@@ -242,11 +247,17 @@ function BrandingTab({
 
     const removeLogo = () => {
         setPreview((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
+            if (prev) {
+URL.revokeObjectURL(prev);
+}
+
             return null;
         });
         form.setData((d) => ({ ...d, logo: null, remove_logo: true }));
-        if (inputRef.current) inputRef.current.value = '';
+
+        if (inputRef.current) {
+inputRef.current.value = '';
+}
     };
 
     const submit = (e: React.FormEvent) => {
@@ -262,7 +273,8 @@ function BrandingTab({
     };
 
     const color = form.data.primary_color;
-    const logoSrc = preview ?? (form.data.remove_logo ? null : organization.logo_url);
+    const logoSrc =
+        preview ?? (form.data.remove_logo ? null : organization.logo_url);
 
     return (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -276,7 +288,10 @@ function BrandingTab({
                                 aria-label="Primary color"
                                 value={color}
                                 onChange={(e) =>
-                                    form.setData('primary_color', e.target.value)
+                                    form.setData(
+                                        'primary_color',
+                                        e.target.value,
+                                    )
                                 }
                                 disabled={!canManage}
                                 className="size-10 shrink-0 cursor-pointer rounded-md border border-border bg-transparent"
@@ -285,7 +300,10 @@ function BrandingTab({
                                 id="primary_color"
                                 value={color}
                                 onChange={(e) =>
-                                    form.setData('primary_color', e.target.value)
+                                    form.setData(
+                                        'primary_color',
+                                        e.target.value,
+                                    )
                                 }
                                 className="font-mono"
                                 disabled={!canManage}
@@ -315,7 +333,9 @@ function BrandingTab({
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => inputRef.current?.click()}
+                                        onClick={() =>
+                                            inputRef.current?.click()
+                                        }
                                     >
                                         <Upload className="size-4" />
                                         Upload logo
@@ -446,7 +466,9 @@ function RegionalTab({
                         id="currency"
                         className={controlClass}
                         value={form.data.currency}
-                        onChange={(e) => form.setData('currency', e.target.value)}
+                        onChange={(e) =>
+                            form.setData('currency', e.target.value)
+                        }
                         disabled={!canManage}
                     >
                         {Object.entries(options.currencies).map(
@@ -465,7 +487,9 @@ function RegionalTab({
                         id="timezone"
                         className={controlClass}
                         value={form.data.timezone}
-                        onChange={(e) => form.setData('timezone', e.target.value)}
+                        onChange={(e) =>
+                            form.setData('timezone', e.target.value)
+                        }
                         disabled={!canManage}
                     >
                         {options.timezones.map((tz) => (

@@ -97,7 +97,10 @@ export default function AdminCoupons({ coupons, plans }: Props) {
                             placeholder="WELCOME50"
                             value={form.data.code}
                             onChange={(e) =>
-                                form.setData('code', e.target.value.toUpperCase())
+                                form.setData(
+                                    'code',
+                                    e.target.value.toUpperCase(),
+                                )
                             }
                         />
                         <InputError message={form.errors.code} />
@@ -108,7 +111,9 @@ export default function AdminCoupons({ coupons, plans }: Props) {
                             id="type"
                             className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
                             value={form.data.type}
-                            onChange={(e) => form.setData('type', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('type', e.target.value)
+                            }
                         >
                             <option value="percentage">Percentage</option>
                             <option value="fixed">Fixed amount</option>
@@ -206,12 +211,18 @@ export default function AdminCoupons({ coupons, plans }: Props) {
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Code</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Code
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Discount
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Plan</th>
-                                    <th className="px-4 py-3 font-medium">Uses</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Plan
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Uses
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Expires
                                     </th>
@@ -223,15 +234,18 @@ export default function AdminCoupons({ coupons, plans }: Props) {
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {coupons.map((c) => (
-                                    <tr key={c.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={c.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-mono font-medium">
                                             {c.code}
                                         </td>
                                         <td className="px-4 py-3">{c.label}</td>
-                                        <td className="px-4 py-3 capitalize text-muted-foreground">
+                                        <td className="px-4 py-3 text-muted-foreground capitalize">
                                             {c.plan_id ?? 'Any'}
                                         </td>
-                                        <td className="px-4 py-3 tabular-nums text-muted-foreground">
+                                        <td className="px-4 py-3 text-muted-foreground tabular-nums">
                                             {c.redeemed_count}
                                             {c.max_redemptions
                                                 ? ` / ${c.max_redemptions}`

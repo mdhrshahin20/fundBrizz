@@ -21,7 +21,12 @@ type Branding = {
     social_preview_url: string | null;
 };
 
-type Font = { key: string; label: string; stack: string; google: string | null };
+type Font = {
+    key: string;
+    label: string;
+    stack: string;
+    google: string | null;
+};
 
 type Props = {
     canManage: boolean;
@@ -29,7 +34,8 @@ type Props = {
     fonts: Font[];
 };
 
-type AssetKey = 'logo' | 'banner' | 'favicon' | 'email_header' | 'social_preview';
+type AssetKey =
+    'logo' | 'banner' | 'favicon' | 'email_header' | 'social_preview';
 
 const ASSETS: {
     key: AssetKey;
@@ -108,14 +114,17 @@ export default function Branding({ canManage, branding, fonts }: Props) {
     const pickFile = (key: AssetKey, file: File | null) => {
         setPreviews((prev) => {
             const next = { ...prev };
+
             if (next[key]) {
                 URL.revokeObjectURL(next[key] as string);
             }
+
             if (file) {
                 next[key] = URL.createObjectURL(file);
             } else {
                 delete next[key];
             }
+
             return next;
         });
         form.setData((data) => ({
@@ -128,10 +137,12 @@ export default function Branding({ canManage, branding, fonts }: Props) {
     const removeAsset = (key: AssetKey) => {
         setPreviews((prev) => {
             const next = { ...prev };
+
             if (next[key]) {
                 URL.revokeObjectURL(next[key] as string);
                 delete next[key];
             }
+
             return next;
         });
         form.setData((data) => ({
@@ -149,9 +160,11 @@ export default function Branding({ canManage, branding, fonts }: Props) {
         if (previews[key]) {
             return previews[key] as string;
         }
+
         if (form.data.remove.includes(key)) {
             return null;
         }
+
         return (branding[urlKey] as string | null) ?? null;
     };
 
@@ -163,13 +176,17 @@ export default function Branding({ canManage, branding, fonts }: Props) {
     // Load the chosen Google Font so the preview renders with the real face.
     useEffect(() => {
         const g = selectedFont?.google;
+
         if (!g) {
             return;
         }
+
         const href = `https://fonts.googleapis.com/css2?family=${g}&display=swap`;
+
         if (document.querySelector(`link[href="${href}"]`)) {
             return;
         }
+
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = href;
@@ -188,7 +205,14 @@ export default function Branding({ canManage, branding, fonts }: Props) {
             forceFormData: true,
             onSuccess: () => {
                 setPreviews({});
-                form.reset('logo', 'banner', 'favicon', 'email_header', 'social_preview', 'remove');
+                form.reset(
+                    'logo',
+                    'banner',
+                    'favicon',
+                    'email_header',
+                    'social_preview',
+                    'remove',
+                );
             },
         });
     };
@@ -197,14 +221,14 @@ export default function Branding({ canManage, branding, fonts }: Props) {
         <>
             <Head title="Branding studio" />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
                         Branding studio
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Upload your assets and tune colours, typography, and dark
-                        mode. The preview updates instantly.
+                        Upload your assets and tune colours, typography, and
+                        dark mode. The preview updates instantly.
                     </p>
                 </div>
 
@@ -251,7 +275,9 @@ export default function Branding({ canManage, branding, fonts }: Props) {
                                 />
                                 <ColorField
                                     label="Secondary color"
-                                    value={form.data.secondary_color || '#64748b'}
+                                    value={
+                                        form.data.secondary_color || '#64748b'
+                                    }
                                     disabled={!canManage}
                                     error={form.errors.secondary_color}
                                     onChange={(v) =>
@@ -269,7 +295,7 @@ export default function Branding({ canManage, branding, fonts }: Props) {
                                     onChange={(e) =>
                                         form.setData('font', e.target.value)
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:ring-1 focus:ring-ring focus:outline-none"
                                 >
                                     {fonts.map((f) => (
                                         <option key={f.key} value={f.key}>
@@ -306,7 +332,10 @@ export default function Branding({ canManage, branding, fonts }: Props) {
 
                         {canManage && (
                             <div className="flex items-center gap-3">
-                                <Button type="submit" disabled={form.processing}>
+                                <Button
+                                    type="submit"
+                                    disabled={form.processing}
+                                >
                                     {form.processing
                                         ? 'Saving…'
                                         : 'Save branding'}
@@ -326,7 +355,9 @@ export default function Branding({ canManage, branding, fonts }: Props) {
                         tagline={branding.tagline}
                         primary={form.data.primary_color}
                         secondary={form.data.secondary_color || '#64748b'}
-                        fontStack={selectedFont?.stack ?? 'system-ui, sans-serif'}
+                        fontStack={
+                            selectedFont?.stack ?? 'system-ui, sans-serif'
+                        }
                         dark={form.data.dark_mode}
                         logoUrl={assetUrl('logo', 'logo_url')}
                         bannerUrl={assetUrl('banner', 'banner_url')}
@@ -441,7 +472,7 @@ function ColorField({
                     value={value}
                     disabled={disabled}
                     onChange={(e) => onChange(e.target.value)}
-                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 font-mono text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 font-mono text-sm shadow-sm focus:ring-1 focus:ring-ring focus:outline-none"
                 />
             </div>
             <InputError message={error} />
@@ -470,7 +501,7 @@ function LivePreview({
 }) {
     return (
         <div className="flex flex-col gap-3">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 Live preview
             </span>
             <div

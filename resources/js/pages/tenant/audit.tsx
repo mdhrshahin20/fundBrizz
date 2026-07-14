@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Lock, ScrollText } from 'lucide-react';
-import { Pagination  } from '@/components/pagination';
-import type {Paginated} from '@/components/pagination';
+import { Pagination } from '@/components/pagination';
+import type { Paginated } from '@/components/pagination';
 import { index as auditIndex } from '@/routes/tenant/audit';
 
 type Log = {
@@ -47,7 +47,7 @@ export default function TenantAudit({
         <>
             <Head title="Audit log" />
 
-            <div className="mx-auto flex max-w-5xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                         <ScrollText className="size-5 text-primary" />
@@ -63,9 +63,9 @@ export default function TenantAudit({
                     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-16 text-center">
                         <Lock className="size-6 text-muted-foreground" />
                         <p className="max-w-sm text-sm text-muted-foreground">
-                            The workspace audit log is available on higher plans.
-                            Activity is being recorded now — upgrade to review the
-                            full history.
+                            The workspace audit log is available on higher
+                            plans. Activity is being recorded now — upgrade to
+                            review the full history.
                         </p>
                     </div>
                 ) : (

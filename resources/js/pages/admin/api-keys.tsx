@@ -88,7 +88,9 @@ export default function AdminApiKeys({ keys }: Props) {
                             id="name"
                             placeholder="Zapier integration"
                             value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
                         />
                         <InputError message={form.errors.name} />
                     </div>
@@ -109,8 +111,12 @@ export default function AdminApiKeys({ keys }: Props) {
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Name</th>
-                                    <th className="px-4 py-3 font-medium">Key</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Name
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Key
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Last used
                                     </th>
@@ -122,7 +128,10 @@ export default function AdminApiKeys({ keys }: Props) {
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {keys.map((k) => (
-                                    <tr key={k.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={k.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-medium">
                                             {k.name}
                                         </td>

@@ -7,10 +7,12 @@ import {
     PillGroup,
     SearchField,
     SelectField,
-    type SelectOption,
-    useListFilters,
+    
+    useListFilters
 } from '@/components/list-filters';
-import { Pagination, type Paginated } from '@/components/pagination';
+import type {SelectOption} from '@/components/list-filters';
+import { Pagination  } from '@/components/pagination';
+import type {Paginated} from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

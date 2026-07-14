@@ -105,9 +105,11 @@ function loadPaddle(token: string, sandbox: boolean): Promise<Window['Paddle']> 
             if (!window.Paddle) {
                 return reject(new Error('Paddle failed to load'));
             }
+
             if (sandbox) {
                 window.Paddle.Environment.set('sandbox');
             }
+
             window.Paddle.Initialize({ token });
             resolve(window.Paddle);
         };
@@ -115,6 +117,7 @@ function loadPaddle(token: string, sandbox: boolean): Promise<Window['Paddle']> 
         if (window.Paddle) {
             return init();
         }
+
         const s = document.createElement('script');
         s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
         s.onload = init;
@@ -146,8 +149,12 @@ export default function Billing({
 
     // Annual savings vs monthly, per plan and the best across plans.
     const savingsPct = (plan: Plan): number => {
-        if (!plan.monthly_price || !plan.yearly_price) return 0;
+        if (!plan.monthly_price || !plan.yearly_price) {
+return 0;
+}
+
         const yearlyIfMonthly = plan.monthly_price * 12;
+
         return Math.max(
             0,
             Math.round(
@@ -172,6 +179,7 @@ export default function Billing({
 
     const displayPrice = (plan: Plan) => {
         const p = periodOf(plan);
+
         return { cents: priceFor(plan, p) ?? plan.price, period: p };
     };
 
@@ -181,6 +189,7 @@ export default function Billing({
 
         if (provider === 'stripe') {
             router.post(checkout().url, { plan: plan.id, period: p, coupon });
+
             return;
         }
 
@@ -198,9 +207,11 @@ export default function Billing({
                 body: JSON.stringify({ period: p }),
                 credentials: 'same-origin',
             });
+
             if (!res.ok) {
                 return;
             }
+
             const { options } = await res.json();
             const pad = await loadPaddle(
                 paddle.client_token ?? '',
@@ -222,6 +233,7 @@ export default function Billing({
         if (confirmText && !confirm(confirmText)) {
             return;
         }
+
         router.post(url, {}, { preserveScroll: true });
     };
 

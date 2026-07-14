@@ -228,7 +228,7 @@ export default function CheckIn({
         <>
             <Head title={`Check in · ${event.title}`} />
 
-            <div className="mx-auto flex max-w-xl flex-col gap-5">
+            <div className="flex flex-col gap-5">
                 <div>
                     <Link
                         href={index()}

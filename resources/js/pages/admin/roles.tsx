@@ -4,8 +4,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { destroy, store, update } from '@/routes/admin/roles';
 import { cn } from '@/lib/utils';
+import { destroy, store, update } from '@/routes/admin/roles';
 
 type Role = {
     id: number;
@@ -57,11 +57,18 @@ export default function AdminRoles({ roles, groups }: Props) {
     });
 
     const togglePermission = (role: Role, group: string) => {
-        if (role.locked) return;
+        if (role.locked) {
+return;
+}
+
         const permissions = role.permissions.includes(group)
             ? role.permissions.filter((g) => g !== group)
             : [...role.permissions, group];
-        router.put(update(role.id).url, { permissions }, { preserveScroll: true });
+        router.put(
+            update(role.id).url,
+            { permissions },
+            { preserveScroll: true },
+        );
     };
 
     const toggleAddPermission = (group: string) => {

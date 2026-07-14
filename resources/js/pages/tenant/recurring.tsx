@@ -65,13 +65,18 @@ export default function Recurring({ stats, plans, canManage }: Props) {
             String(plan.amount / 100),
         );
         const value = input ? parseFloat(input) : NaN;
+
         if (!Number.isNaN(value) && value >= 1) {
             act(plan, 'set_amount', value);
         }
     };
 
     const cards = [
-        { label: 'Monthly recurring revenue', value: money(stats.mrr), icon: TrendingUp },
+        {
+            label: 'Monthly recurring revenue',
+            value: money(stats.mrr),
+            icon: TrendingUp,
+        },
         { label: 'Active', value: stats.active, icon: Repeat },
         { label: 'Paused', value: stats.paused, icon: Pause },
         { label: 'Needs attention', value: stats.failing, icon: AlertTriangle },
@@ -133,7 +138,9 @@ export default function Recurring({ stats, plans, canManage }: Props) {
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Donor</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Donor
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Campaign
                                     </th>
@@ -151,10 +158,13 @@ export default function Recurring({ stats, plans, canManage }: Props) {
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {plans.map((plan) => (
-                                    <tr key={plan.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={plan.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-medium">
                                             {plan.donor ?? (
-                                                <span className="italic text-muted-foreground">
+                                                <span className="text-muted-foreground italic">
                                                     Anonymous
                                                 </span>
                                             )}
@@ -202,7 +212,9 @@ export default function Recurring({ stats, plans, canManage }: Props) {
                                                             size="icon"
                                                             title="Change amount"
                                                             onClick={() =>
-                                                                changeAmount(plan)
+                                                                changeAmount(
+                                                                    plan,
+                                                                )
                                                             }
                                                         >
                                                             <Pencil className="size-4" />

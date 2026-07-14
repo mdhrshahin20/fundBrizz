@@ -51,7 +51,11 @@ export default function AdminLayout({
                     <span className="text-sm font-medium">Platform Admin</span>
                 </header>
 
-                <div className="flex-1 p-4 md:p-6">{children}</div>
+                {/* One consistent content frame for every admin page — pages
+                    fill this and must not set their own page-level max-width. */}
+                <div className="flex-1 p-4 md:p-6">
+                    <div className="mx-auto w-full max-w-6xl">{children}</div>
+                </div>
             </AppContent>
         </AppShell>
     );

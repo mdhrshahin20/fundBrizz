@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { exportMethod, index as reportsIndex } from '@/routes/tenant/reports';
 import { issue } from '@/routes/tenant/receipts';
+import { exportMethod, index as reportsIndex } from '@/routes/tenant/reports';
 
 type DonationRow = {
     id: number;
@@ -125,7 +125,9 @@ export default function Reports({
                             <tr>
                                 <th className="px-4 py-3 font-medium">Date</th>
                                 <th className="px-4 py-3 font-medium">Donor</th>
-                                <th className="px-4 py-3 font-medium">Campaign</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Campaign
+                                </th>
                                 <th className="px-4 py-3 text-right font-medium">
                                     Amount
                                 </th>
@@ -144,7 +146,7 @@ export default function Reports({
                                     </td>
                                     <td className="px-4 py-3">
                                         {d.donor ?? (
-                                            <span className="italic text-muted-foreground">
+                                            <span className="text-muted-foreground italic">
                                                 Anonymous
                                             </span>
                                         )}

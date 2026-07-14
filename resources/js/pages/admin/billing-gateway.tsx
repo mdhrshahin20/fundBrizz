@@ -4,8 +4,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { update } from '@/routes/admin/billing-gateway';
 import { cn } from '@/lib/utils';
+import { update } from '@/routes/admin/billing-gateway';
 
 type Props = {
     provider: string;
@@ -23,7 +23,11 @@ type Props = {
     };
 };
 
-export default function AdminBillingGateway({ provider, stripe, paddle }: Props) {
+export default function AdminBillingGateway({
+    provider,
+    stripe,
+    paddle,
+}: Props) {
     const form = useForm({
         provider: provider ?? 'stripe',
         stripe_key: stripe.key ?? '',
@@ -47,7 +51,7 @@ export default function AdminBillingGateway({ provider, stripe, paddle }: Props)
         <>
             <Head title="Billing gateway" />
 
-            <form onSubmit={submit} className="mx-auto flex max-w-3xl flex-col gap-6">
+            <form onSubmit={submit} className="flex flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
                         Billing gateway

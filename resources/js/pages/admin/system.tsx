@@ -27,7 +27,11 @@ const statusMeta: Record<
         tone: 'text-amber-600 dark:text-amber-400',
         label: 'Attention',
     },
-    down: { icon: XCircle, tone: 'text-red-600 dark:text-red-400', label: 'Down' },
+    down: {
+        icon: XCircle,
+        tone: 'text-red-600 dark:text-red-400',
+        label: 'Down',
+    },
 };
 
 export default function AdminSystem({ checks, runtime }: Props) {
@@ -69,6 +73,7 @@ export default function AdminSystem({ checks, runtime }: Props) {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {checks.map((c) => {
                         const meta = statusMeta[c.status] ?? statusMeta.down;
+
                         return (
                             <div
                                 key={c.name}
@@ -98,7 +103,9 @@ export default function AdminSystem({ checks, runtime }: Props) {
                             <dd className="font-mono">{runtime.laravel}</dd>
                         </div>
                         <div className="flex justify-between">
-                            <dt className="text-muted-foreground">Environment</dt>
+                            <dt className="text-muted-foreground">
+                                Environment
+                            </dt>
                             <dd className="font-mono">{runtime.environment}</dd>
                         </div>
                         <div className="flex justify-between">

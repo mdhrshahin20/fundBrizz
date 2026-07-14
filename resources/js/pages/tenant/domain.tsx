@@ -50,7 +50,7 @@ export default function Domain({ canManage, subdomainUrl, domain }: Props) {
         <>
             <Head title="Connect your domain" />
 
-            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
                         Connect your domain
@@ -61,9 +61,7 @@ export default function Domain({ canManage, subdomainUrl, domain }: Props) {
                     </p>
                 </div>
 
-                {flash.status && (
-                    <Banner tone="success">{flash.status}</Banner>
-                )}
+                {flash.status && <Banner tone="success">{flash.status}</Banner>}
                 {flash.error && <Banner tone="error">{flash.error}</Banner>}
 
                 {/* Default address */}

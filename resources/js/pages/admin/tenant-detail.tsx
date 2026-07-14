@@ -1,5 +1,12 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Check, LogIn, Minus, RefreshCw, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    Check,
+    LogIn,
+    Minus,
+    RefreshCw,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -152,16 +159,26 @@ export default function TenantDetail({
     });
 
     const post = (url: string, confirmText?: string) => {
-        if (confirmText && !confirm(confirmText)) return;
+        if (confirmText && !confirm(confirmText)) {
+return;
+}
+
         router.post(url, {}, { preserveScroll: true });
     };
 
     const status = () => {
-        if (tenant.suspended)
-            return <Badge variant="destructive">Suspended</Badge>;
-        if (subscription.active) return <Badge>Subscribed</Badge>;
-        if (subscription.on_trial)
-            return <Badge variant="secondary">Trial</Badge>;
+        if (tenant.suspended) {
+return <Badge variant="destructive">Suspended</Badge>;
+}
+
+        if (subscription.active) {
+return <Badge>Subscribed</Badge>;
+}
+
+        if (subscription.on_trial) {
+return <Badge variant="secondary">Trial</Badge>;
+}
+
         return <Badge variant="outline">Inactive</Badge>;
     };
 
@@ -174,7 +191,10 @@ export default function TenantDetail({
     };
 
     const transfer = () => {
-        if (!newOwner) return;
+        if (!newOwner) {
+return;
+}
+
         router.post(
             transferOwnership(tenant.id).url,
             { email: newOwner },
@@ -249,9 +269,7 @@ export default function TenantDetail({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                                post(resetTrial(tenant.id).url)
-                            }
+                            onClick={() => post(resetTrial(tenant.id).url)}
                         >
                             <RefreshCw className="size-4" />
                             Reset trial
@@ -347,7 +365,10 @@ export default function TenantDetail({
                                         id="phone"
                                         value={form.data.phone}
                                         onChange={(e) =>
-                                            form.setData('phone', e.target.value)
+                                            form.setData(
+                                                'phone',
+                                                e.target.value,
+                                            )
                                         }
                                     />
                                 </div>
@@ -396,8 +417,14 @@ export default function TenantDetail({
                                     label="Organization"
                                     value={tenant.name}
                                 />
-                                <Field label="Owner" value={tenant.owner_name} />
-                                <Field label="Email" value={tenant.owner_email} />
+                                <Field
+                                    label="Owner"
+                                    value={tenant.owner_name}
+                                />
+                                <Field
+                                    label="Email"
+                                    value={tenant.owner_email}
+                                />
                                 <Field label="Phone" value={tenant.phone} />
                                 <Field label="Country" value={tenant.country} />
                                 <Field
@@ -452,7 +479,7 @@ export default function TenantDetail({
                                     <span className="font-medium">
                                         Activation checklist
                                     </span>
-                                    <span className="tabular-nums text-muted-foreground">
+                                    <span className="text-muted-foreground tabular-nums">
                                         {onboarding.checklist.completed}/
                                         {onboarding.checklist.total} ·{' '}
                                         {onboarding.checklist.percent}%
@@ -531,10 +558,12 @@ export default function TenantDetail({
                                     <div className="flex items-center gap-2">
                                         <Swatch
                                             color={
-                                                onboarding.branding.primary_color
+                                                onboarding.branding
+                                                    .primary_color
                                             }
                                         />
-                                        {onboarding.branding.secondary_color && (
+                                        {onboarding.branding
+                                            .secondary_color && (
                                             <Swatch
                                                 color={
                                                     onboarding.branding
@@ -674,7 +703,9 @@ export default function TenantDetail({
 
                     {/* Usage */}
                     <section className="rounded-xl border border-border p-5">
-                        <h2 className="mb-3 font-medium">Usage vs. plan limits</h2>
+                        <h2 className="mb-3 font-medium">
+                            Usage vs. plan limits
+                        </h2>
                         <dl className="grid grid-cols-2 gap-y-2 text-sm">
                             <dt className="text-muted-foreground">Members</dt>
                             <dd>{fmtLimit(usage.members)}</dd>
@@ -693,11 +724,15 @@ export default function TenantDetail({
                         </p>
                         <div className="mt-3 flex items-end gap-2">
                             <div className="grid flex-1 gap-1.5">
-                                <Label htmlFor="owner">Transfer to member</Label>
+                                <Label htmlFor="owner">
+                                    Transfer to member
+                                </Label>
                                 <select
                                     id="owner"
                                     value={newOwner}
-                                    onChange={(e) => setNewOwner(e.target.value)}
+                                    onChange={(e) =>
+                                        setNewOwner(e.target.value)
+                                    }
                                     className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
                                 >
                                     <option value="">Choose a member…</option>
@@ -769,7 +804,7 @@ export default function TenantDetail({
                                                 {money(inv.total, inv.currency)}
                                             </td>
                                             <td className="py-2 text-right">
-                                                <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize text-muted-foreground">
+                                                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground capitalize">
                                                     {inv.status}
                                                 </span>
                                             </td>

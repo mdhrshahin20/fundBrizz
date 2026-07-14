@@ -17,17 +17,15 @@ import {
     PillGroup,
     SearchField,
     SelectField,
-    type SelectOption,
-    useListFilters,
+    
+    useListFilters
 } from '@/components/list-filters';
-import { Pagination, type Paginated } from '@/components/pagination';
+import type {SelectOption} from '@/components/list-filters';
+import { Pagination  } from '@/components/pagination';
+import type {Paginated} from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import {
-    store as storeCategory,
-    destroy as destroyCategory,
-} from '@/routes/admin/blog-categories';
 import {
     create,
     destroy,
@@ -36,6 +34,10 @@ import {
     index as blogIndex,
     toggle,
 } from '@/routes/admin/blog';
+import {
+    store as storeCategory,
+    destroy as destroyCategory,
+} from '@/routes/admin/blog-categories';
 
 type Post = {
     id: number;
@@ -195,7 +197,9 @@ export default function AdminBlogIndex({
                                         type="button"
                                         aria-label={`Delete ${c.label}`}
                                         onClick={() =>
-                                            confirm(`Delete category "${c.label}"?`) &&
+                                            confirm(
+                                                `Delete category "${c.label}"?`,
+                                            ) &&
                                             router.delete(
                                                 destroyCategory(c.id).url,
                                                 { preserveScroll: true },
@@ -250,7 +254,9 @@ export default function AdminBlogIndex({
                     <div className="flex flex-wrap items-center gap-2">
                         <SearchField
                             value={values.search ?? ''}
-                            onChange={(v) => set('search', v, { debounce: true })}
+                            onChange={(v) =>
+                                set('search', v, { debounce: true })
+                            }
                             placeholder="Search posts…"
                         />
                         <SelectField
@@ -310,7 +316,9 @@ export default function AdminBlogIndex({
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Post</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Post
+                                    </th>
                                     <th className="hidden px-4 py-3 font-medium md:table-cell">
                                         Category
                                     </th>
@@ -325,7 +333,10 @@ export default function AdminBlogIndex({
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {posts.data.map((post) => (
-                                    <tr key={post.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={post.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-3">
                                                 {post.cover_url ? (
@@ -339,7 +350,7 @@ export default function AdminBlogIndex({
                                                         <FileText className="size-4" />
                                                     </div>
                                                 )}
-                                                <div className="min-w-0 max-w-[18rem]">
+                                                <div className="max-w-[18rem] min-w-0">
                                                     <div className="flex items-center gap-1.5">
                                                         <Link
                                                             href={edit(post.id)}
@@ -352,8 +363,8 @@ export default function AdminBlogIndex({
                                                         )}
                                                     </div>
                                                     <div className="text-xs text-muted-foreground">
-                                                        {post.reading_minutes} min
-                                                        read
+                                                        {post.reading_minutes}{' '}
+                                                        min read
                                                         {post.author
                                                             ? ` · ${post.author}`
                                                             : ''}
@@ -375,7 +386,7 @@ export default function AdminBlogIndex({
                                                 {post.status}
                                             </span>
                                         </td>
-                                        <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">
+                                        <td className="hidden px-4 py-3 text-right text-muted-foreground tabular-nums sm:table-cell">
                                             {post.views.toLocaleString()}
                                         </td>
                                         <td className="px-4 py-3">
@@ -402,7 +413,9 @@ export default function AdminBlogIndex({
                                                         router.post(
                                                             toggle(post.id).url,
                                                             {},
-                                                            { preserveScroll: true },
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
                                                         )
                                                     }
                                                     className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -425,7 +438,8 @@ export default function AdminBlogIndex({
                                                     title="Duplicate"
                                                     onClick={() =>
                                                         router.post(
-                                                            duplicate(post.id).url,
+                                                            duplicate(post.id)
+                                                                .url,
                                                         )
                                                     }
                                                     className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"

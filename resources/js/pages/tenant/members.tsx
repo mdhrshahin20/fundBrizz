@@ -46,6 +46,7 @@ export default function Members({
         if (role === member.role) {
             return;
         }
+
         router.patch(update(member.id).url, { role }, { preserveScroll: true });
     };
 
@@ -113,7 +114,9 @@ export default function Members({
                                         <select
                                             id="role"
                                             name="role"
-                                            defaultValue={assignableRoles.at(-1)}
+                                            defaultValue={assignableRoles.at(
+                                                -1,
+                                            )}
                                             className={selectClass}
                                         >
                                             {assignableRoles.map((role) => (
@@ -138,9 +141,13 @@ export default function Members({
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left text-muted-foreground">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Member</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Member
+                                </th>
                                 <th className="px-4 py-3 font-medium">Role</th>
-                                <th className="px-4 py-3 font-medium">Joined</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Joined
+                                </th>
                                 <th className="px-4 py-3" />
                             </tr>
                         </thead>
@@ -226,4 +233,3 @@ export default function Members({
         </>
     );
 }
-

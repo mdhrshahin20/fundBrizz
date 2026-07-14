@@ -31,15 +31,19 @@ const money = (cents: number, currency: string) =>
 
 const periodPrices = (plan: Plan) => {
     const parts: string[] = [];
+
     if (plan.monthly_price !== null) {
         parts.push(`${money(plan.monthly_price, plan.currency)}/mo`);
     }
+
     if (plan.yearly_price !== null) {
         parts.push(`${money(plan.yearly_price, plan.currency)}/yr`);
     }
+
     if (plan.lifetime_price !== null) {
         parts.push(`${money(plan.lifetime_price, plan.currency)} lifetime`);
     }
+
     return parts;
 };
 
@@ -49,8 +53,10 @@ export default function AdminPlans({ plans }: Props) {
             alert(
                 `${plan.name} has ${plan.tenants_count} workspace(s) on it. Deactivate it instead of deleting.`,
             );
+
             return;
         }
+
         if (confirm(`Delete the ${plan.name} plan?`)) {
             router.delete(destroy(plan.id).url, { preserveScroll: true });
         }
@@ -80,7 +86,9 @@ export default function AdminPlans({ plans }: Props) {
                                 <th className="px-4 py-3 font-medium">
                                     Workspaces
                                 </th>
-                                <th className="px-4 py-3 font-medium">Status</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Status
+                                </th>
                                 <th className="px-4 py-3 text-right font-medium">
                                     Actions
                                 </th>
@@ -139,7 +147,9 @@ export default function AdminPlans({ plans }: Props) {
                                                     router.post(
                                                         toggle(plan.id).url,
                                                         {},
-                                                        { preserveScroll: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
                                                     )
                                                 }
                                             >

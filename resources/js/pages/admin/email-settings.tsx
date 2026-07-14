@@ -63,7 +63,10 @@ const SAMPLE: Record<string, string> = {
 };
 
 function interpolate(text: string): string {
-    return text.replace(/{{\s*(\w+)\s*}}/g, (_, k) => SAMPLE[k] ?? `{{ ${k} }}`);
+    return text.replace(
+        /{{\s*(\w+)\s*}}/g,
+        (_, k) => SAMPLE[k] ?? `{{ ${k} }}`,
+    );
 }
 
 /** Render just the branded email body inside its shell (subject shown separately). */
@@ -111,6 +114,7 @@ export default function EmailSettings({ mail, presets, templates }: Props) {
     const chooseProvider = (provider: string) => {
         form.setData('provider', provider);
         const preset = presets[provider];
+
         if (preset) {
             form.setData('host', preset.host);
             form.setData('port', String(preset.port));
@@ -118,7 +122,10 @@ export default function EmailSettings({ mail, presets, templates }: Props) {
     };
 
     const sendTest = () => {
-        if (!testEmail) return;
+        if (!testEmail) {
+return;
+}
+
         router.post(
             emailTest().url,
             { email: testEmail },
@@ -130,7 +137,7 @@ export default function EmailSettings({ mail, presets, templates }: Props) {
         <>
             <Head title="Email settings" />
 
-            <div className="mx-auto flex max-w-5xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <Link
                     href={settingsEdit()}
                     className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -247,7 +254,9 @@ export default function EmailSettings({ mail, presets, templates }: Props) {
                                     id="password"
                                     type="password"
                                     placeholder={
-                                        mail.password_set ? '•••••••• saved' : ''
+                                        mail.password_set
+                                            ? '•••••••• saved'
+                                            : ''
                                     }
                                     value={form.data.password}
                                     onChange={(e) =>
@@ -314,6 +323,7 @@ export default function EmailSettings({ mail, presets, templates }: Props) {
                         <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-2 shadow-sm">
                             {templates.map((t) => {
                                 const customized = !!(t.subject || t.body);
+
                                 return (
                                     <button
                                         key={t.key}
@@ -326,7 +336,9 @@ export default function EmailSettings({ mail, presets, templates }: Props) {
                                                 : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                                         )}
                                     >
-                                        <span className="truncate">{t.name}</span>
+                                        <span className="truncate">
+                                            {t.name}
+                                        </span>
                                         {customized && (
                                             <Check className="size-3.5 shrink-0 text-emerald-500" />
                                         )}
@@ -391,7 +403,11 @@ function TemplateEditor({
 
     const wrap = (before: string, after: string) => {
         const el = bodyRef.current;
-        if (!el) return;
+
+        if (!el) {
+return;
+}
+
         const { selectionStart: s, selectionEnd: e, value } = el;
         const next =
             value.slice(0, s) +
@@ -408,7 +424,11 @@ function TemplateEditor({
     };
 
     const tools = [
-        { icon: Bold, action: () => wrap('<strong>', '</strong>'), label: 'Bold' },
+        {
+            icon: Bold,
+            action: () => wrap('<strong>', '</strong>'),
+            label: 'Bold',
+        },
         { icon: Italic, action: () => wrap('<em>', '</em>'), label: 'Italic' },
         {
             icon: Heading,
@@ -451,7 +471,9 @@ function TemplateEditor({
                         id={`subject-${template.key}`}
                         placeholder={`${template.name} (using default subject)`}
                         value={form.data.subject}
-                        onChange={(e) => form.setData('subject', e.target.value)}
+                        onChange={(e) =>
+                            form.setData('subject', e.target.value)
+                        }
                     />
                 </div>
 
@@ -477,7 +499,9 @@ function TemplateEditor({
                             className="min-h-40 w-full resize-y bg-transparent px-3 py-2 font-mono text-xs focus:outline-none"
                             placeholder="Write the email body — HTML and {{ variables }} are supported."
                             value={form.data.body}
-                            onChange={(e) => form.setData('body', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('body', e.target.value)
+                            }
                         />
                     </div>
                 </div>
@@ -573,7 +597,8 @@ function TemplateEditor({
                     </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                    Preview uses sample data (workspace “Acme Inc”, 3 days left…).
+                    Preview uses sample data (workspace “Acme Inc”, 3 days
+                    left…).
                 </p>
             </div>
         </div>

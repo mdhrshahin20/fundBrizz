@@ -107,7 +107,7 @@ export default function AutomationShow({
 
             <form
                 onSubmit={save}
-                className="mx-auto flex max-w-3xl flex-col gap-6"
+                className="flex flex-col gap-6"
             >
                 <div>
                     <Link

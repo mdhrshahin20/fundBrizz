@@ -98,7 +98,7 @@ export default function DonorInsightsPage({ insights, aiAvailable }: Props) {
         <>
             <Head title="Donor insights" />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
@@ -140,7 +140,10 @@ export default function DonorInsightsPage({ insights, aiAvailable }: Props) {
                     />
                     <StatCard
                         label="Upgrade upside"
-                        value={dollars(summary.upgrade_potential_uplift, currency)}
+                        value={dollars(
+                            summary.upgrade_potential_uplift,
+                            currency,
+                        )}
                         hint="If every suggested ask lands"
                     />
                 </div>
@@ -210,7 +213,11 @@ function StatCard({
 }
 
 function EmptyRow({ text }: { text: string }) {
-    return <p className="px-5 py-8 text-center text-sm text-muted-foreground">{text}</p>;
+    return (
+        <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+            {text}
+        </p>
+    );
 }
 
 function DonorTable({
@@ -257,7 +264,9 @@ function DonorTable({
                                     </div>
                                 )}
                             </td>
-                            <td className="px-3 py-3 tabular-nums">{d.gifts}</td>
+                            <td className="px-3 py-3 tabular-nums">
+                                {d.gifts}
+                            </td>
                             <td className="px-3 py-3 tabular-nums">
                                 {money(d.lifetime, currency)}
                             </td>
@@ -319,7 +328,9 @@ function StrategyDrawer({ onClose }: { onClose: () => void }) {
                 if (!data.available) {
                     setError('AI is not enabled for this workspace yet.');
                 } else if (!data.ok) {
-                    setError('The strategy could not be generated — try again.');
+                    setError(
+                        'The strategy could not be generated — try again.',
+                    );
                 } else {
                     setStrategy(data.strategy as Strategy);
                 }

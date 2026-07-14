@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ScrollText } from 'lucide-react';
-import { Pagination, type Paginated } from '@/components/pagination';
+import { Pagination  } from '@/components/pagination';
+import type {Paginated} from '@/components/pagination';
 import { index as auditIndex } from '@/routes/admin/audit';
 
 type Log = {
@@ -23,11 +24,10 @@ type Props = {
 
 export default function AdminAudit({ logs, modules, activeModule }: Props) {
     const filter = (module: string) => {
-        router.get(
-            auditIndex().url,
-            module ? { module } : {},
-            { preserveState: true, preserveScroll: true },
-        );
+        router.get(auditIndex().url, module ? { module } : {}, {
+            preserveState: true,
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -85,11 +85,15 @@ export default function AdminAudit({ logs, modules, activeModule }: Props) {
                                     <th className="px-4 py-3 font-medium">
                                         Action
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Actor</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Actor
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Subject
                                     </th>
-                                    <th className="px-4 py-3 font-medium">IP</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        IP
+                                    </th>
                                     <th className="px-4 py-3 text-right font-medium">
                                         When
                                     </th>
@@ -97,12 +101,15 @@ export default function AdminAudit({ logs, modules, activeModule }: Props) {
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {logs.data.map((log) => (
-                                    <tr key={log.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={log.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3">
                                             <span className="font-medium">
                                                 {log.action}
                                             </span>
-                                            <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] capitalize text-muted-foreground">
+                                            <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground capitalize">
                                                 {log.module}
                                             </span>
                                         </td>

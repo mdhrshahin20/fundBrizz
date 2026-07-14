@@ -5,8 +5,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { destroy, store, update } from '@/routes/admin/features';
 import { cn } from '@/lib/utils';
+import { destroy, store, update } from '@/routes/admin/features';
 
 type FlagStatus = 'on' | 'off' | 'partial';
 
@@ -54,8 +54,10 @@ function UsageBar({ used, limit }: { used: number; limit: number | null }) {
             </span>
         );
     }
+
     const pct = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
     const over = used > limit;
+
     return (
         <div>
             <div className="mb-1 flex justify-between text-xs">
@@ -456,7 +458,10 @@ export default function AdminFeatures({
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {flags.map((f) => (
-                                    <tr key={f.key} className="hover:bg-muted/30">
+                                    <tr
+                                        key={f.key}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-medium">
                                             {f.label}
                                         </td>
@@ -499,7 +504,7 @@ export default function AdminFeatures({
                                         <span className="font-medium">
                                             {u.tenant}
                                         </span>
-                                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize text-muted-foreground">
+                                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground capitalize">
                                             {u.plan ?? 'trial'}
                                         </span>
                                     </div>

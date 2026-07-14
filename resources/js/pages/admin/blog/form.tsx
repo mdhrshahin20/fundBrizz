@@ -102,6 +102,7 @@ export default function BlogForm({ post, categories, allTags }: Props) {
 
     const onTitle = (v: string) => {
         setData('title', v);
+
         if (!slugTouched) {
             setData('slug', slugify(v));
         }
@@ -109,9 +110,11 @@ export default function BlogForm({ post, categories, allTags }: Props) {
 
     const addTag = (raw: string) => {
         const t = raw.trim().replace(/,$/, '');
+
         if (t && !data.tags.includes(t)) {
             setData('tags', [...data.tags, t]);
         }
+
         setTagDraft('');
     };
 
@@ -123,7 +126,10 @@ export default function BlogForm({ post, categories, allTags }: Props) {
 
     const seo = useMemo(() => {
         const host =
-            typeof window !== 'undefined' ? window.location.host : 'example.com';
+            typeof window !== 'undefined'
+                ? window.location.host
+                : 'example.com';
+
         return {
             title: data.meta_title || data.title || 'Untitled post',
             url: `${host}/blog/${data.slug || 'your-post'}`,
@@ -132,7 +138,13 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                 data.excerpt ||
                 'Add a meta description to control how this post appears in search results.',
         };
-    }, [data.meta_title, data.title, data.slug, data.meta_description, data.excerpt]);
+    }, [
+        data.meta_title,
+        data.title,
+        data.slug,
+        data.meta_description,
+        data.excerpt,
+    ]);
 
     return (
         <>
@@ -161,7 +173,11 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                     </div>
                     <div className="flex items-center gap-2">
                         {isEdit && post!.status === 'published' && (
-                            <a href={post!.public_url} target="_blank" rel="noopener noreferrer">
+                            <a
+                                href={post!.public_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
                                 <Button type="button" variant="outline">
                                     View
                                 </Button>
@@ -204,7 +220,10 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                         value={data.slug}
                                         onChange={(e) => {
                                             setSlugTouched(true);
-                                            setData('slug', slugify(e.target.value));
+                                            setData(
+                                                'slug',
+                                                slugify(e.target.value),
+                                            );
                                         }}
                                         className="flex-1 rounded-md border border-input bg-transparent px-2 py-1 text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                     />
@@ -265,7 +284,9 @@ export default function BlogForm({ post, categories, allTags }: Props) {
 
                             <div className="flex flex-col gap-2">
                                 <div className="flex items-center justify-between">
-                                    <Label htmlFor="meta_title">Meta title</Label>
+                                    <Label htmlFor="meta_title">
+                                        Meta title
+                                    </Label>
                                     <span
                                         className={cn(
                                             'text-xs',
@@ -283,7 +304,9 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                     onChange={(e) =>
                                         setData('meta_title', e.target.value)
                                     }
-                                    placeholder={data.title || 'Defaults to the title'}
+                                    placeholder={
+                                        data.title || 'Defaults to the title'
+                                    }
                                     className="h-10 rounded-lg"
                                 />
                             </div>
@@ -308,7 +331,10 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                     id="meta_description"
                                     value={data.meta_description}
                                     onChange={(e) =>
-                                        setData('meta_description', e.target.value)
+                                        setData(
+                                            'meta_description',
+                                            e.target.value,
+                                        )
                                     }
                                     rows={2}
                                     placeholder="Defaults to the excerpt"
@@ -385,7 +411,10 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                         type="datetime-local"
                                         value={data.published_at}
                                         onChange={(e) =>
-                                            setData('published_at', e.target.value)
+                                            setData(
+                                                'published_at',
+                                                e.target.value,
+                                            )
                                         }
                                         className="h-10 rounded-lg"
                                     />
@@ -475,7 +504,9 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                     id="tags"
                                     list="tag-suggestions"
                                     value={tagDraft}
-                                    onChange={(e) => setTagDraft(e.target.value)}
+                                    onChange={(e) =>
+                                        setTagDraft(e.target.value)
+                                    }
                                     onKeyDown={(e) => {
                                         if (
                                             e.key === 'Enter' ||
@@ -546,8 +577,8 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                 )}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                JPG, PNG or WebP · used as the social share image
-                                too.
+                                JPG, PNG or WebP · used as the social share
+                                image too.
                             </p>
                         </Card>
                     </div>
@@ -563,9 +594,7 @@ export default function BlogForm({ post, categories, allTags }: Props) {
                                         'Delete this post? This cannot be undone.',
                                     )
                                 ) {
-                                    router.delete(
-                                        `/admin/blog/${post!.id}`,
-                                    );
+                                    router.delete(`/admin/blog/${post!.id}`);
                                 }
                             }}
                             className="text-sm font-medium text-destructive hover:underline"

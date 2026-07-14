@@ -52,12 +52,22 @@ export default function AdminBilling({
     ];
 
     const statusBadge = (sub: Subscription) => {
-        if (sub.canceled) return <Badge variant="outline">Canceled</Badge>;
-        if (sub.on_grace_period)
-            return <Badge variant="secondary">Grace period</Badge>;
-        if (sub.status === 'active') return <Badge>Active</Badge>;
-        if (sub.status === 'trialing')
-            return <Badge variant="secondary">Trialing</Badge>;
+        if (sub.canceled) {
+return <Badge variant="outline">Canceled</Badge>;
+}
+
+        if (sub.on_grace_period) {
+return <Badge variant="secondary">Grace period</Badge>;
+}
+
+        if (sub.status === 'active') {
+return <Badge>Active</Badge>;
+}
+
+        if (sub.status === 'trialing') {
+return <Badge variant="secondary">Trialing</Badge>;
+}
+
         return <Badge variant="outline">{sub.status ?? '—'}</Badge>;
     };
 
@@ -123,14 +133,18 @@ export default function AdminBilling({
                                     <th className="px-4 py-3 font-medium">
                                         Workspace
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Plan</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Plan
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Price
                                     </th>
                                     <th className="px-4 py-3 font-medium">
                                         Status
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Ends</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Ends
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">

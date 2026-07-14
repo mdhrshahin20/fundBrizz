@@ -58,7 +58,7 @@ export default function Organizations({
         <>
             <Head title="Organizations" />
 
-            <div className="mx-auto flex max-w-5xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                         <Building2 className="size-5 text-primary" />
@@ -155,7 +155,8 @@ export default function Organizations({
                                             </td>
                                             <td className="px-4 py-3 text-right">
                                                 {w.url &&
-                                                    w.id !== currentTenantId && (
+                                                    w.id !==
+                                                        currentTenantId && (
                                                         <a
                                                             href={w.url}
                                                             className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
@@ -188,13 +189,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
     );
 }
 
-function EmptyState({
-    icon,
-    text,
-}: {
-    icon: React.ReactNode;
-    text: string;
-}) {
+function EmptyState({ icon, text }: { icon: React.ReactNode; text: string }) {
     return (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-16 text-center text-muted-foreground">
             {icon}

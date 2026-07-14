@@ -29,7 +29,9 @@ type Props = {
 
 export default function AdminTenants({ tenants }: Props) {
     const toggleSuspend = (tenant: Tenant) => {
-        const action = tenant.suspended ? unsuspend(tenant.id) : suspend(tenant.id);
+        const action = tenant.suspended
+            ? unsuspend(tenant.id)
+            : suspend(tenant.id);
         router.post(action.url, {}, { preserveScroll: true });
     };
 
@@ -44,10 +46,18 @@ export default function AdminTenants({ tenants }: Props) {
     };
 
     const status = (tenant: Tenant) => {
-        if (tenant.suspended)
-            return <Badge variant="destructive">Suspended</Badge>;
-        if (tenant.subscribed) return <Badge>Subscribed</Badge>;
-        if (tenant.on_trial) return <Badge variant="secondary">Trial</Badge>;
+        if (tenant.suspended) {
+return <Badge variant="destructive">Suspended</Badge>;
+}
+
+        if (tenant.subscribed) {
+return <Badge>Subscribed</Badge>;
+}
+
+        if (tenant.on_trial) {
+return <Badge variant="secondary">Trial</Badge>;
+}
+
         return <Badge variant="outline">Inactive</Badge>;
     };
 
@@ -66,8 +76,12 @@ export default function AdminTenants({ tenants }: Props) {
                                     Workspace
                                 </th>
                                 <th className="px-4 py-3 font-medium">Plan</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 font-medium">Created</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Status
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Created
+                                </th>
                                 <th className="px-4 py-3 text-right font-medium">
                                     Actions
                                 </th>
@@ -102,7 +116,9 @@ export default function AdminTenants({ tenants }: Props) {
                                     <td className="px-4 py-3 text-muted-foreground">
                                         {tenant.plan ?? '—'}
                                     </td>
-                                    <td className="px-4 py-3">{status(tenant)}</td>
+                                    <td className="px-4 py-3">
+                                        {status(tenant)}
+                                    </td>
                                     <td className="px-4 py-3 text-muted-foreground">
                                         {tenant.created_at ?? '—'}
                                     </td>

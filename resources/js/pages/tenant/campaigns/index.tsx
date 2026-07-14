@@ -13,11 +13,13 @@ import {
     PillGroup,
     SearchField,
     SelectField,
-    type SelectOption,
-    useListFilters,
+    
+    useListFilters
 } from '@/components/list-filters';
+import type {SelectOption} from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { show as publicShow } from '@/routes/public/campaign';
 import {
     analytics,
     clone,
@@ -26,7 +28,6 @@ import {
     edit,
     index as campaignsIndex,
 } from '@/routes/tenant/campaigns';
-import { show as publicShow } from '@/routes/public/campaign';
 
 type Campaign = {
     id: number;

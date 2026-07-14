@@ -59,7 +59,9 @@ export default function AdminNotifications({ notifications }: Props) {
                                 <button
                                     onClick={() => toggle(n)}
                                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-                                        n.enabled ? 'bg-emerald-600' : 'bg-muted'
+                                        n.enabled
+                                            ? 'bg-emerald-600'
+                                            : 'bg-muted'
                                     }`}
                                 >
                                     <span

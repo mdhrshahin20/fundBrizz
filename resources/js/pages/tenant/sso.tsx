@@ -59,15 +59,15 @@ export default function Sso({
         <>
             <Head title="Single sign-on" />
 
-            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                         <KeyRound className="size-5 text-primary" />
                         Single sign-on (OIDC)
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Let your team sign in with your identity provider — Google
-                        Workspace, Okta, Azure AD, Auth0, and more.
+                        Let your team sign in with your identity provider —
+                        Google Workspace, Okta, Azure AD, Auth0, and more.
                     </p>
                 </div>
 
@@ -93,8 +93,14 @@ export default function Sso({
                     <h2 className="text-sm font-semibold">
                         Register these URLs with your provider
                     </h2>
-                    <CopyRow label="Redirect / callback URL" value={callbackUrl} />
-                    <CopyRow label="Sign-in URL (share with your team)" value={loginUrl} />
+                    <CopyRow
+                        label="Redirect / callback URL"
+                        value={callbackUrl}
+                    />
+                    <CopyRow
+                        label="Sign-in URL (share with your team)"
+                        value={loginUrl}
+                    />
                 </div>
 
                 <form
@@ -116,7 +122,9 @@ export default function Sso({
                             className="mt-1 size-4 shrink-0 accent-primary"
                             checked={data.enabled}
                             disabled={locked}
-                            onChange={(e) => setData('enabled', e.target.checked)}
+                            onChange={(e) =>
+                                setData('enabled', e.target.checked)
+                            }
                         />
                     </label>
 
@@ -143,7 +151,9 @@ export default function Sso({
                             id="client_id"
                             value={data.client_id}
                             disabled={locked}
-                            onChange={(e) => setData('client_id', e.target.value)}
+                            onChange={(e) =>
+                                setData('client_id', e.target.value)
+                            }
                         />
                         <InputError message={errors.client_id} />
                     </div>
@@ -177,7 +187,10 @@ export default function Sso({
                                     checked={data.clear_secret}
                                     disabled={locked}
                                     onChange={(e) =>
-                                        setData('clear_secret', e.target.checked)
+                                        setData(
+                                            'clear_secret',
+                                            e.target.checked,
+                                        )
                                     }
                                 />
                                 Remove the saved secret

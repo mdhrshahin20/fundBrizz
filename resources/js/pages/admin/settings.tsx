@@ -58,15 +58,15 @@ export default function AdminSettings({
         <>
             <Head title="Global settings" />
 
-            <div className="mx-auto flex max-w-2xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div className="flex items-start justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">
                             Global settings
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Platform-wide branding, regional defaults, analytics,
-                            and maintenance.
+                            Platform-wide branding, regional defaults,
+                            analytics, and maintenance.
                         </p>
                     </div>
                     <Link href={email()}>
@@ -114,7 +114,9 @@ export default function AdminSettings({
                         <Button
                             type="submit"
                             size="sm"
-                            disabled={!logoForm.data.logo || logoForm.processing}
+                            disabled={
+                                !logoForm.data.logo || logoForm.processing
+                            }
                         >
                             Upload
                         </Button>
@@ -133,7 +135,10 @@ export default function AdminSettings({
                                 id="platform_name"
                                 value={form.data.platform_name}
                                 onChange={(e) =>
-                                    form.setData('platform_name', e.target.value)
+                                    form.setData(
+                                        'platform_name',
+                                        e.target.value,
+                                    )
                                 }
                             />
                             <InputError message={form.errors.platform_name} />
@@ -145,7 +150,10 @@ export default function AdminSettings({
                                 type="email"
                                 value={form.data.support_email}
                                 onChange={(e) =>
-                                    form.setData('support_email', e.target.value)
+                                    form.setData(
+                                        'support_email',
+                                        e.target.value,
+                                    )
                                 }
                             />
                             <InputError message={form.errors.support_email} />
@@ -176,7 +184,9 @@ export default function AdminSettings({
                                     ),
                                 )}
                             </select>
-                            <InputError message={form.errors.default_currency} />
+                            <InputError
+                                message={form.errors.default_currency}
+                            />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="default_timezone">
@@ -199,13 +209,17 @@ export default function AdminSettings({
                                     </option>
                                 ))}
                             </select>
-                            <InputError message={form.errors.default_timezone} />
+                            <InputError
+                                message={form.errors.default_timezone}
+                            />
                         </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-3">
                         <div className="grid gap-1.5">
-                            <Label htmlFor="default_trial_days">Trial days</Label>
+                            <Label htmlFor="default_trial_days">
+                                Trial days
+                            </Label>
                             <div className="flex items-center gap-2">
                                 <Input
                                     id="default_trial_days"
@@ -268,12 +282,17 @@ export default function AdminSettings({
                             />
                         </div>
                         <div className="grid gap-1.5">
-                            <Label htmlFor="invoice_prefix">Invoice prefix</Label>
+                            <Label htmlFor="invoice_prefix">
+                                Invoice prefix
+                            </Label>
                             <Input
                                 id="invoice_prefix"
                                 value={form.data.invoice_prefix}
                                 onChange={(e) =>
-                                    form.setData('invoice_prefix', e.target.value)
+                                    form.setData(
+                                        'invoice_prefix',
+                                        e.target.value,
+                                    )
                                 }
                             />
                             <InputError message={form.errors.invoice_prefix} />

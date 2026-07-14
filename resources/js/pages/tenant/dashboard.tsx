@@ -15,22 +15,31 @@ import {
     Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { AreaChart, type ChartPoint } from '@/components/area-chart';
+import { AreaChart  } from '@/components/area-chart';
+import type {ChartPoint} from '@/components/area-chart';
 import DashboardTour from '@/components/dashboard-tour';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { gettingStarted } from '@/routes/tenant';
 import { index as analyticsIndex } from '@/routes/tenant/analytics';
 import {
     create as newCampaign,
     edit as editCampaign,
     index as campaignsIndex,
 } from '@/routes/tenant/campaigns';
-import { create as newDonation, index as donationsIndex } from '@/routes/tenant/donations';
-import { gettingStarted } from '@/routes/tenant';
+import {
+    create as newDonation,
+    index as donationsIndex,
+} from '@/routes/tenant/donations';
 
 type Kpi = { value: number; change: number | null };
 
-type SeriesPoint = { date: string; label: string; raised: number; count: number };
+type SeriesPoint = {
+    date: string;
+    label: string;
+    raised: number;
+    count: number;
+};
 
 type RecentDonation = {
     id: number;
@@ -112,23 +121,31 @@ function timeAgo(iso: string | null): string {
     if (!iso) {
         return '';
     }
+
     const then = new Date(iso).getTime();
     const diff = Math.max(0, Date.now() - then);
     const mins = Math.round(diff / 60000);
+
     if (mins < 1) {
         return 'just now';
     }
+
     if (mins < 60) {
         return `${mins}m ago`;
     }
+
     const hours = Math.round(mins / 60);
+
     if (hours < 24) {
         return `${hours}h ago`;
     }
+
     const days = Math.round(hours / 24);
+
     if (days < 30) {
         return `${days}d ago`;
     }
+
     return new Date(iso).toLocaleDateString();
 }
 
@@ -158,7 +175,9 @@ function ChangeChip({ change }: { change: number | null }) {
             </span>
         );
     }
+
     const up = change >= 0;
+
     return (
         <span
             className={cn(
@@ -344,8 +363,8 @@ export default function TenantDashboard({
                                         Finish setting up your workspace
                                     </p>
                                     <p className="text-muted-foreground">
-                                        {setup.completed} of {setup.total} done ·{' '}
-                                        {setup.percent}%
+                                        {setup.completed} of {setup.total} done
+                                        · {setup.percent}%
                                     </p>
                                 </div>
                             </div>
@@ -539,6 +558,7 @@ export default function TenantDashboard({
                                               ),
                                           )
                                         : 0;
+
                                 return (
                                     <li
                                         key={c.id}
@@ -555,8 +575,9 @@ export default function TenantDashboard({
                                                 <span
                                                     className={cn(
                                                         'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium capitalize',
-                                                        statusStyles[c.status] ??
-                                                            statusStyles.draft,
+                                                        statusStyles[
+                                                            c.status
+                                                        ] ?? statusStyles.draft,
                                                     )}
                                                 >
                                                     {c.status}
@@ -584,7 +605,11 @@ export default function TenantDashboard({
                                                 {money(c.raised, c.currency)}
                                             </p>
                                             <p className="text-xs text-muted-foreground tabular-nums">
-                                                of {money(c.goal_amount, c.currency)}
+                                                of{' '}
+                                                {money(
+                                                    c.goal_amount,
+                                                    c.currency,
+                                                )}
                                             </p>
                                         </div>
                                     </li>

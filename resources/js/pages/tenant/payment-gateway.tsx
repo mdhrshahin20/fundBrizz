@@ -62,6 +62,7 @@ function StatusPill({
             </span>
         );
     }
+
     return (
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
             {configured ? 'Configured' : 'Not set up'}
@@ -174,14 +175,14 @@ export default function PaymentGateway({
         <>
             <Head title="Payment gateway" />
 
-            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
                         How would you like to accept donations?
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        This is critical — pick how gifts are collected. Only one
-                        method is active at a time.
+                        This is critical — pick how gifts are collected. Only
+                        one method is active at a time.
                     </p>
                 </div>
 
@@ -260,7 +261,10 @@ export default function PaymentGateway({
                     )}
 
                     {canManage ? (
-                        <form onSubmit={submitKeys} className="flex flex-col gap-4">
+                        <form
+                            onSubmit={submitKeys}
+                            className="flex flex-col gap-4"
+                        >
                             <div className="grid gap-2">
                                 <Label htmlFor="publishable_key">
                                     Publishable key
@@ -294,7 +298,9 @@ export default function PaymentGateway({
                                         )
                                     }
                                 />
-                                <InputError message={keysForm.errors.secret_key} />
+                                <InputError
+                                    message={keysForm.errors.secret_key}
+                                />
                             </div>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -341,7 +347,9 @@ export default function PaymentGateway({
                             className="flex flex-col gap-4"
                         >
                             <div className="grid gap-2">
-                                <Label htmlFor="paypal_client_id">Client ID</Label>
+                                <Label htmlFor="paypal_client_id">
+                                    Client ID
+                                </Label>
                                 <Input
                                     id="paypal_client_id"
                                     placeholder="AeA1QI…"
@@ -381,7 +389,7 @@ export default function PaymentGateway({
                                 </Label>
                                 <select
                                     id="paypal_environment"
-                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:ring-1 focus:ring-ring focus:outline-none"
                                     value={paypalForm.data.paypal_environment}
                                     onChange={(e) =>
                                         paypalForm.setData(
@@ -396,13 +404,17 @@ export default function PaymentGateway({
                                     <option value="live">Live</option>
                                 </select>
                                 <InputError
-                                    message={paypalForm.errors.paypal_environment}
+                                    message={
+                                        paypalForm.errors.paypal_environment
+                                    }
                                 />
                             </div>
                             <div className="flex items-center gap-2">
                                 <Button
                                     type="submit"
-                                    variant={paypalActive ? 'outline' : 'default'}
+                                    variant={
+                                        paypalActive ? 'outline' : 'default'
+                                    }
                                     disabled={paypalForm.processing}
                                     className="self-start"
                                 >
@@ -443,7 +455,7 @@ export default function PaymentGateway({
                                     placeholder={
                                         'e.g. Bank transfer to Acme Charity\nSort code 00-00-00 · Account 12345678\nReference: your name'
                                     }
-                                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:ring-1 focus:ring-ring focus:outline-none"
                                     value={offlineForm.data.instructions}
                                     onChange={(e) =>
                                         offlineForm.setData(
@@ -462,7 +474,9 @@ export default function PaymentGateway({
                             <div className="flex items-center gap-2">
                                 <Button
                                     type="submit"
-                                    variant={offlineActive ? 'outline' : 'default'}
+                                    variant={
+                                        offlineActive ? 'outline' : 'default'
+                                    }
                                     disabled={offlineForm.processing}
                                     className="self-start"
                                 >

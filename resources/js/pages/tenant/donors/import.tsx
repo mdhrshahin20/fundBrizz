@@ -20,6 +20,7 @@ function parseCsv(text: string): string[][] {
 
     for (let i = 0; i < text.length; i++) {
         const c = text[i];
+
         if (inQuotes) {
             if (c === '"') {
                 if (text[i + 1] === '"') {
@@ -37,7 +38,10 @@ function parseCsv(text: string): string[][] {
             row.push(field);
             field = '';
         } else if (c === '\n' || c === '\r') {
-            if (c === '\r' && text[i + 1] === '\n') i++;
+            if (c === '\r' && text[i + 1] === '\n') {
+i++;
+}
+
             row.push(field);
             rows.push(row);
             row = [];
@@ -46,10 +50,12 @@ function parseCsv(text: string): string[][] {
             field += c;
         }
     }
+
     if (field !== '' || row.length > 0) {
         row.push(field);
         rows.push(row);
     }
+
     return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
 }
 
@@ -57,6 +63,7 @@ function guessColumn(headers: string[], field: Field): number {
     const idx = headers.findIndex((h) =>
         h.toLowerCase().includes(field === 'name' ? 'name' : field),
     );
+
     return idx;
 }
 
@@ -69,16 +76,25 @@ export default function DonorImport() {
         phone: -1,
     });
 
-    const form = useForm<{ rows: { name: string; email: string; phone: string }[] }>({
+    const form = useForm<{
+        rows: { name: string; email: string; phone: string }[];
+    }>({
         rows: [],
     });
 
     const onFile = (file: File | undefined) => {
-        if (!file) return;
+        if (!file) {
+return;
+}
+
         const reader = new FileReader();
         reader.onload = () => {
             const parsed = parseCsv(String(reader.result));
-            if (parsed.length === 0) return;
+
+            if (parsed.length === 0) {
+return;
+}
+
             const [head, ...rest] = parsed;
             setHeaders(head);
             setDataRows(rest);
@@ -95,11 +111,16 @@ export default function DonorImport() {
         () =>
             dataRows
                 .map((r) => ({
-                    name: mapping.name >= 0 ? (r[mapping.name] ?? '').trim() : '',
+                    name:
+                        mapping.name >= 0 ? (r[mapping.name] ?? '').trim() : '',
                     email:
-                        mapping.email >= 0 ? (r[mapping.email] ?? '').trim() : '',
+                        mapping.email >= 0
+                            ? (r[mapping.email] ?? '').trim()
+                            : '',
                     phone:
-                        mapping.phone >= 0 ? (r[mapping.phone] ?? '').trim() : '',
+                        mapping.phone >= 0
+                            ? (r[mapping.phone] ?? '').trim()
+                            : '',
                 }))
                 .filter((r) => r.name !== ''),
         [dataRows, mapping],
@@ -114,7 +135,7 @@ export default function DonorImport() {
         <>
             <Head title="Import donors" />
 
-            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <Link
                     href={index()}
                     className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"

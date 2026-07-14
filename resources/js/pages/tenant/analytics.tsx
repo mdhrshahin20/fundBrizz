@@ -11,7 +11,8 @@ import {
     Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { AreaChart, type ChartPoint } from '@/components/area-chart';
+import { AreaChart  } from '@/components/area-chart';
+import type {ChartPoint} from '@/components/area-chart';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,7 +21,12 @@ import { edit as campaignEdit } from '@/routes/tenant/campaigns';
 
 type Stat = { value: number; previous: number; change: number | null };
 
-type SeriesPoint = { date: string; label: string; raised: number; count: number };
+type SeriesPoint = {
+    date: string;
+    label: string;
+    raised: number;
+    count: number;
+};
 
 type TopCampaign = {
     id: number;
@@ -330,11 +336,14 @@ export default function Analytics({
                                               ),
                                           )
                                         : 0;
+
                                     return (
                                         <div key={c.id}>
                                             <div className="mb-1.5 flex items-baseline justify-between gap-3">
                                                 <Link
-                                                    href={campaignEdit(c.id).url}
+                                                    href={
+                                                        campaignEdit(c.id).url
+                                                    }
                                                     className="truncate text-sm font-medium hover:underline"
                                                 >
                                                     {c.title}
@@ -422,7 +431,9 @@ export default function Analytics({
 
                 {/* Recent activity */}
                 <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                    <h2 className="mb-4 text-sm font-medium">Recent activity</h2>
+                    <h2 className="mb-4 text-sm font-medium">
+                        Recent activity
+                    </h2>
                     {recent.length === 0 ? (
                         <p className="py-8 text-center text-sm text-muted-foreground">
                             No donations in this range.

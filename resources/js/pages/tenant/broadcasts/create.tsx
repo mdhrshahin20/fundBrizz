@@ -74,7 +74,7 @@ export default function BroadcastsCreate({
         <>
             <Head title="New broadcast" />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <a
                         href={index().url}
@@ -111,7 +111,9 @@ export default function BroadcastsCreate({
                                 className={controlClass}
                                 placeholder="e.g. March newsletter"
                                 value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
+                                onChange={(e) =>
+                                    setData('name', e.target.value)
+                                }
                             />
                             <InputError message={errors.name} />
                         </div>
@@ -167,7 +169,9 @@ export default function BroadcastsCreate({
                                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:ring-2 focus:ring-ring focus:outline-none"
                                 placeholder="Hi {{ first_name }}, …"
                                 value={data.body}
-                                onChange={(e) => setData('body', e.target.value)}
+                                onChange={(e) =>
+                                    setData('body', e.target.value)
+                                }
                             />
                             <InputError message={errors.body} />
                             <p className="text-xs text-muted-foreground">
@@ -260,10 +264,8 @@ export default function BroadcastsCreate({
                             </div>
                             <div className="px-5 py-4">
                                 <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                                    {renderPreview(
-                                        data.subject,
-                                        tenant.name,
-                                    ) || 'Your subject line'}
+                                    {renderPreview(data.subject, tenant.name) ||
+                                        'Your subject line'}
                                 </p>
                                 <div className="mt-3 text-sm whitespace-pre-line text-neutral-700 dark:text-neutral-300">
                                     {renderPreview(data.body, tenant.name) ||

@@ -31,7 +31,7 @@ export default function Push({ configured, subscriberCount }: Props) {
         <>
             <Head title="Push notifications" />
 
-            <div className="mx-auto flex max-w-2xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                         <Bell className="size-5 text-primary" />
@@ -119,7 +119,8 @@ export default function Push({ configured, subscriberCount }: Props) {
                             onChange={(e) => setData('url', e.target.value)}
                         />
                         <p className="text-xs text-muted-foreground">
-                            Where supporters land when they tap the notification.
+                            Where supporters land when they tap the
+                            notification.
                         </p>
                         <InputError message={errors.url} />
                     </div>
@@ -127,7 +128,11 @@ export default function Push({ configured, subscriberCount }: Props) {
                     <div>
                         <Button
                             type="submit"
-                            disabled={processing || !configured || subscriberCount === 0}
+                            disabled={
+                                processing ||
+                                !configured ||
+                                subscriberCount === 0
+                            }
                         >
                             <Send className="size-4" />
                             {processing ? 'Sending…' : 'Send notification'}

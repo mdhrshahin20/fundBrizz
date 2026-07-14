@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
-import { Pagination, type Paginated } from '@/components/pagination';
+import { Pagination  } from '@/components/pagination';
+import type {Paginated} from '@/components/pagination';
 
 type Invoice = {
     id: number;
@@ -97,11 +98,15 @@ export default function AdminInvoices({ summary, invoices }: Props) {
                                     <th className="px-4 py-3 font-medium">
                                         Workspace
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Plan</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Plan
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Status
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Date</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Date
+                                    </th>
                                     <th className="px-4 py-3 text-right font-medium">
                                         Total
                                     </th>
@@ -109,12 +114,17 @@ export default function AdminInvoices({ summary, invoices }: Props) {
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {invoices.data.map((i) => (
-                                    <tr key={i.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={i.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-mono font-medium">
                                             {i.number}
                                         </td>
-                                        <td className="px-4 py-3">{i.tenant}</td>
-                                        <td className="px-4 py-3 capitalize text-muted-foreground">
+                                        <td className="px-4 py-3">
+                                            {i.tenant}
+                                        </td>
+                                        <td className="px-4 py-3 text-muted-foreground capitalize">
                                             {i.plan ?? '—'}
                                         </td>
                                         <td className="px-4 py-3">

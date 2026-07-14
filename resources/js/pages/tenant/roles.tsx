@@ -41,7 +41,7 @@ export default function Roles({ roles, groups, planAllows, canManage }: Props) {
         <>
             <Head title="Roles & permissions" />
 
-            <div className="mx-auto flex max-w-5xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
@@ -49,8 +49,8 @@ export default function Roles({ roles, groups, planAllows, canManage }: Props) {
                             Roles & permissions
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Control exactly what each role can do. The Owner role
-                            always keeps full access.
+                            Control exactly what each role can do. The Owner
+                            role always keeps full access.
                         </p>
                     </div>
                     {planAllows && canManage && (
@@ -250,7 +250,9 @@ function RoleCard({ role, groups }: { role: Role; groups: Group[] }) {
                                     />
                                     <span
                                         className={
-                                            granted ? '' : 'text-muted-foreground'
+                                            granted
+                                                ? ''
+                                                : 'text-muted-foreground'
                                         }
                                     >
                                         {permission.label}

@@ -28,15 +28,15 @@ export default function QrPosters({ campaigns, org }: Props) {
         <>
             <Head title="QR posters" />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                         <QrCode className="size-5 text-primary" />
                         Scan-to-donate QR codes
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Print a poster for events, tables, and flyers — supporters
-                        scan and land straight on your donation page.
+                        Print a poster for events, tables, and flyers —
+                        supporters scan and land straight on your donation page.
                     </p>
                 </div>
 
@@ -65,7 +65,8 @@ export default function QrPosters({ campaigns, org }: Props) {
                     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-16 text-center text-muted-foreground">
                         <QrCode className="size-6" />
                         <p className="text-sm">
-                            Create a campaign to generate its scan-to-donate code.
+                            Create a campaign to generate its scan-to-donate
+                            code.
                         </p>
                     </div>
                 ) : (

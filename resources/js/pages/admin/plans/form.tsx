@@ -60,14 +60,18 @@ export default function PlanForm({ plan, catalogue }: Props) {
         features: (plan?.features ?? []).join('\n'),
         flags: catalogue.flags.reduce<Record<string, boolean>>((acc, f) => {
             acc[f.key] = plan?.flags?.[f.key] ?? false;
+
             return acc;
         }, {}),
         limits: catalogue.limits.reduce<Record<string, string>>((acc, l) => {
             const value = plan?.limits?.[l.key];
-            acc[l.key] = value === null || value === undefined ? '' : String(value);
+            acc[l.key] =
+                value === null || value === undefined ? '' : String(value);
+
             return acc;
         }, {}),
-        permissions: plan?.permissions ?? catalogue.permissions.map((p) => p.key),
+        permissions:
+            plan?.permissions ?? catalogue.permissions.map((p) => p.key),
         is_active: plan?.is_active ?? true,
         is_popular: plan?.is_popular ?? false,
         is_recommended: plan?.is_recommended ?? false,
@@ -107,7 +111,7 @@ export default function PlanForm({ plan, catalogue }: Props) {
         <>
             <Head title={editing ? `Edit ${plan?.name}` : 'New plan'} />
 
-            <div className="mx-auto flex max-w-2xl flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <Link
                     href={index()}
                     className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -130,13 +134,17 @@ export default function PlanForm({ plan, catalogue }: Props) {
                             <Input
                                 id="name"
                                 value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
+                                onChange={(e) =>
+                                    setData('name', e.target.value)
+                                }
                             />
                             <InputError message={errors.name} />
                             {editing && (
                                 <p className="text-xs text-muted-foreground">
                                     Slug{' '}
-                                    <code className="font-mono">{plan?.id}</code>{' '}
+                                    <code className="font-mono">
+                                        {plan?.id}
+                                    </code>{' '}
                                     can't be changed.
                                 </p>
                             )}
@@ -281,16 +289,20 @@ export default function PlanForm({ plan, catalogue }: Props) {
                                     placeholder="—"
                                     value={data.lifetime_price}
                                     onChange={(e) =>
-                                        setData('lifetime_price', e.target.value)
+                                        setData(
+                                            'lifetime_price',
+                                            e.target.value,
+                                        )
                                     }
                                 />
                             </div>
                         </div>
                         <InputError message={errors.monthly_price} />
                         <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                            Prices are managed here. The matching gateway product &
-                            price are created automatically (Stripe/Paddle) the
-                            first time a period is purchased — no price IDs to copy.
+                            Prices are managed here. The matching gateway
+                            product & price are created automatically
+                            (Stripe/Paddle) the first time a period is purchased
+                            — no price IDs to copy.
                         </div>
                     </section>
 
@@ -305,7 +317,9 @@ export default function PlanForm({ plan, catalogue }: Props) {
                         <textarea
                             className={`${selectClass} h-28 py-2`}
                             value={data.features}
-                            onChange={(e) => setData('features', e.target.value)}
+                            onChange={(e) =>
+                                setData('features', e.target.value)
+                            }
                             placeholder={'Up to 25 members\n50 GB storage'}
                         />
                     </section>
@@ -350,14 +364,18 @@ export default function PlanForm({ plan, catalogue }: Props) {
                     {/* Feature flags + permissions */}
                     <section className="flex flex-col gap-5 rounded-xl border border-border p-5">
                         <div>
-                            <h2 className="font-medium">Features & permissions</h2>
+                            <h2 className="font-medium">
+                                Features & permissions
+                            </h2>
                             <p className="text-sm text-muted-foreground">
                                 What tenants on this plan can actually do.
                             </p>
                         </div>
 
                         <div className="flex flex-col gap-3">
-                            <h3 className="text-sm font-medium">Feature flags</h3>
+                            <h3 className="text-sm font-medium">
+                                Feature flags
+                            </h3>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 {catalogue.flags.map((flag) => (
                                     <label
@@ -365,11 +383,14 @@ export default function PlanForm({ plan, catalogue }: Props) {
                                         className="flex items-center gap-2 text-sm"
                                     >
                                         <Checkbox
-                                            checked={data.flags[flag.key] ?? false}
+                                            checked={
+                                                data.flags[flag.key] ?? false
+                                            }
                                             onCheckedChange={(checked) =>
                                                 setData('flags', {
                                                     ...data.flags,
-                                                    [flag.key]: checked === true,
+                                                    [flag.key]:
+                                                        checked === true,
                                                 })
                                             }
                                         />

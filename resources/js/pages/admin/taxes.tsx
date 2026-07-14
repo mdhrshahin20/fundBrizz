@@ -59,8 +59,8 @@ export default function AdminTaxes({ rates, stripeTax }: Props) {
                             Use Stripe Tax
                         </span>
                         <span className="mt-1 block text-xs text-muted-foreground">
-                            Let Stripe calculate tax automatically. When off, your
-                            configured rates below apply.
+                            Let Stripe calculate tax automatically. When off,
+                            your configured rates below apply.
                         </span>
                     </span>
                     <button
@@ -95,7 +95,9 @@ export default function AdminTaxes({ rates, stripeTax }: Props) {
                             id="name"
                             placeholder="UK VAT"
                             value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
                         />
                         <InputError message={form.errors.name} />
                     </div>
@@ -118,7 +120,9 @@ export default function AdminTaxes({ rates, stripeTax }: Props) {
                             id="type"
                             className="h-9 rounded-md border border-input bg-transparent px-2 text-sm uppercase"
                             value={form.data.type}
-                            onChange={(e) => form.setData('type', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('type', e.target.value)
+                            }
                         >
                             <option value="vat">VAT</option>
                             <option value="gst">GST</option>
@@ -174,12 +178,18 @@ export default function AdminTaxes({ rates, stripeTax }: Props) {
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left text-muted-foreground">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Name</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Name
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Country
                                     </th>
-                                    <th className="px-4 py-3 font-medium">Type</th>
-                                    <th className="px-4 py-3 font-medium">Rate</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Type
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Rate
+                                    </th>
                                     <th className="px-4 py-3 font-medium">
                                         Reverse charge
                                     </th>
@@ -188,14 +198,17 @@ export default function AdminTaxes({ rates, stripeTax }: Props) {
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {rates.map((r) => (
-                                    <tr key={r.id} className="hover:bg-muted/30">
+                                    <tr
+                                        key={r.id}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-medium">
                                             {r.name}
                                         </td>
                                         <td className="px-4 py-3 text-muted-foreground">
                                             {r.country ?? 'Default'}
                                         </td>
-                                        <td className="px-4 py-3 uppercase text-muted-foreground">
+                                        <td className="px-4 py-3 text-muted-foreground uppercase">
                                             {r.type}
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">
@@ -211,7 +224,9 @@ export default function AdminTaxes({ rates, stripeTax }: Props) {
                                                 onClick={() =>
                                                     router.delete(
                                                         destroy(r.id).url,
-                                                        { preserveScroll: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
                                                     )
                                                 }
                                             >

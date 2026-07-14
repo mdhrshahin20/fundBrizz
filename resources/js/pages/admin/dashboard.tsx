@@ -13,7 +13,8 @@ import {
     Wallet,
     XCircle,
 } from 'lucide-react';
-import { AreaChart, type ChartPoint } from '@/components/area-chart';
+import { AreaChart  } from '@/components/area-chart';
+import type {ChartPoint} from '@/components/area-chart';
 import { show as tenantShow } from '@/routes/admin/tenants';
 
 type Money = { value: number; change: number | null };
@@ -69,6 +70,7 @@ function Trend({ change }: { change: number | null }) {
             </span>
         );
     }
+
     const up = change > 0;
     const flat = change === 0;
     const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
@@ -77,6 +79,7 @@ function Trend({ change }: { change: number | null }) {
         : up
           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
           : 'bg-red-500/10 text-red-600 dark:text-red-400';
+
     return (
         <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}
@@ -96,6 +99,7 @@ function AcquisitionCard({
     rows: Array<{ label: string; count: number }>;
 }) {
     const max = Math.max(1, ...rows.map((r) => r.count));
+
     return (
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="mb-4 text-sm font-medium">{title}</h2>
@@ -107,14 +111,16 @@ function AcquisitionCard({
                         <li key={r.label} className="flex flex-col gap-1">
                             <div className="flex items-center justify-between text-sm">
                                 <span className="truncate">{r.label}</span>
-                                <span className="tabular-nums text-muted-foreground">
+                                <span className="text-muted-foreground tabular-nums">
                                     {r.count}
                                 </span>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                                 <div
                                     className="h-full rounded-full bg-emerald-500"
-                                    style={{ width: `${(r.count / max) * 100}%` }}
+                                    style={{
+                                        width: `${(r.count / max) * 100}%`,
+                                    }}
                                 />
                             </div>
                         </li>
@@ -208,8 +214,8 @@ export default function AdminDashboard({
                         Platform overview
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Recurring revenue, subscriptions, and workspace lifecycle
-                        across the platform.
+                        Recurring revenue, subscriptions, and workspace
+                        lifecycle across the platform.
                     </p>
                 </div>
 
@@ -387,7 +393,7 @@ export default function AdminDashboard({
                                         </div>
                                         <div className="shrink-0 text-right">
                                             {t.plan && (
-                                                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium capitalize text-muted-foreground">
+                                                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground capitalize">
                                                     {t.plan}
                                                 </span>
                                             )}
