@@ -211,7 +211,8 @@
    pill with light text (hover stays the quiet olive-tint wash). Scoped to admin
    so the shared sidebar component is untouched. Unlayered → wins over the
    Tailwind utility that would otherwise paint it with the light accent. */
-.theme-mint-olive [data-sidebar='menu-button'][data-active='true'] {
+.theme-mint-olive [data-sidebar='menu-button'][data-active='true'],
+.theme-mint-olive [data-sidebar='menu-sub-button'][data-active='true'] {
     background-color: var(--sidebar-primary);
     color: var(--sidebar-primary-foreground);
 }
